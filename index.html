@@ -1272,7 +1272,7 @@ else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show(
 else start();
 async function start(){
   let createClient;
-  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');return}
+  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');return}
   const sb=createClient(CFG.url,CFG.key); N.sb=sb; N.state='on';
   let timer=0;
   N.queueSave=()=>{if(!N.user)return;clearTimeout(timer);timer=setTimeout(push,3000)};
