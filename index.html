@@ -1151,6 +1151,7 @@ async function attach(g,bone,file,rar,side){
   const gl=await load('items/'+file), obj=gl.scene.clone(true), mats=[];
   obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=o.material.clone();mats.push(o.material);
     const R=rar!=null?AS.RAR[rar]:null; tint(o.material,R&&rar>0?C(R.c):null,R?.35:0,R&&rar>=3?C(R.c).multiplyScalar(.45):null)}});
+  if(file==='axe_1handed')obj.rotation.y=Math.PI;
   bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats};
 }
 function heroLook(F){
@@ -1213,7 +1214,7 @@ function sync(F,o,dt){
   const a=F.act, n=a?a.name:null, p=a?Math.min(1,a.t/a.A.dur):0;
   g.grp.position.set((F.x-200)*U*SX,Math.max(0,-o.dy*U*(n==='leap'?.55:1)),0); g.grp.scale.setScalar(F.sc);
   let yaw=F.face>0?Math.PI/2-.35:-Math.PI/2+.35;
-  if(n==='whirl'&&p>.12&&p<.9)yaw+=(p-.12)/.78*Math.PI*4;
+  if(n==='whirl'&&p>.1&&p<.92){const q=(p-.1)/.82;yaw+=(q<.5?2*q*q:1-(-2*q+2)**2/2)*Math.PI*4}
   g.grp.rotation.y=yaw;
   if(n==='roll'){g.pivot.position.y=0;g.m.position.y=0;g.pivot.rotation.x=-.35*Math.sin(p*Math.PI)}else{g.pivot.position.y=0;g.m.position.y=0;g.pivot.rotation.x=0}
   const fresh=a!==g.actRef; g.actRef=a;
@@ -1230,8 +1231,8 @@ function sync(F,o,dt){
     const b=F.base, B=g.bones, d=k=>o[k]-b[k];
     const flex=v=>Math.min(0,v), bend=v=>Math.max(0,v);
     addRot(B.spine,d('tor')*.4); addRot(B.chest,d('tor')*.4);
-    addRot(B.upperarmr,d('shF')*.8); addRot(B.lowerarmr,flex(d('elF'))*.7);
-    addRot(B.upperarml,d('shB')*.8); addRot(B.lowerarml,flex(d('elB'))*.7);
+    if(n!=='whirl'){addRot(B.upperarmr,d('shF')*.8); addRot(B.lowerarmr,flex(d('elF'))*.7);
+    addRot(B.upperarml,d('shB')*.8); addRot(B.lowerarml,flex(d('elB'))*.7)}
     if(legK){addRot(B.upperlegr,d('thF')*legK); addRot(B.lowerlegr,bend(d('knF'))*legK); addRot(B.upperlegl,d('thB')*legK); addRot(B.lowerlegl,bend(d('knB'))*legK)}
   }
   const t=AS.R.time||0, pulse=.75+.25*Math.sin(t*4);
