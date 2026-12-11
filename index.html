@@ -187,6 +187,12 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .netrow{display:flex;gap:8px;flex-wrap:wrap}.netrow input{flex:1 1 200px;min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#15120f;color:var(--ink)}
 .netgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.netgrid .btn{line-height:1.3;font-size:14px}
 .gemc{font-family:Cinzel,serif;font-size:22px;color:#7fe7ff;margin:4px 0}.netmsg{background:#2a2216;border-radius:10px;padding:8px 10px;margin:0 0 8px;font-weight:700}
+.board{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+.board th{font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:4px 6px}
+.board td{padding:7px 6px;border-top:1px solid var(--line)}
+.board td.n{text-align:right;font-family:Cinzel,serif;white-space:nowrap}
+.board tr.me td{background:#2a2216;color:var(--gold)}
+.board .rk{width:2.2em;color:var(--mute)}.board tr:nth-child(2) .rk,.board tr:nth-child(3) .rk,.board tr:nth-child(4) .rk{color:var(--gold)}
 .arena.mine{background:linear-gradient(#102428,#0b1517 62%,#132a2c 62%,#0b1a1c)}
 </style>
 <section id="homeView" aria-label="Camp">
@@ -197,6 +203,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
     <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Gem Mine</h3><p class="sub">Smash 5 crystal golems for gems. Socket gems into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
   </div>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
+  <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
 </section>
 <div id="battleView" hidden>
 <section class="arena" id="arena" aria-label="Battlefield">
@@ -1120,6 +1127,7 @@ load();
 if(!H.items.length)starter();
 window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){return R},get HE(){return HE},get FO(){return FO},
   goldPack:()=>250*Math.max(1,H.stage),
+  power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   replaceSave(d){H=d;norm();try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}if(window.G3&&G3.ok)G3.refresh();drawAll()},
   grant(it){if(it==='key')H.keys++;if(it==='stash')H.stashBonus=(H.stashBonus||0)+10;if(it==='gold')H.gold+=250*Math.max(1,H.stage);save();drawAll()},
   onReady(){$('stage').style.display='none';if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
@@ -1298,21 +1306,32 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
 
 <script type="module">
 {
-const AS=window.AS, CFG=window.NET_CFG||{}, box=document.getElementById('netBody');
+const AS=window.AS, CFG=window.NET_CFG||{}, box=document.getElementById('netBody'), board=document.getElementById('boardBody');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=window.NET={state:'off',user:null,gems:null,queueSave(){}};
 const show=h=>{if(box)box.innerHTML=h};
 const note=t=>{N.note=t;render()};
-if(!CFG.url||!CFG.key){show('<p class="sub">Accounts, cloud saves and the gem store turn on once your Supabase project is connected.</p>')}
-else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show('<p class="sub">Accounts and the store work on your GitHub link, not inside Claude.</p>')}
+const boardMsg=t=>{if(board)board.innerHTML=`<p class="sub">${t}</p>`};
+if(!CFG.url||!CFG.key){show('<p class="sub">Accounts, cloud saves and the gem store turn on once your Supabase project is connected.</p>');boardMsg('The leaderboard turns on once your Supabase project is connected.')}
+else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show('<p class="sub">Accounts and the store work on your GitHub link, not inside Claude.</p>');boardMsg('The leaderboard shows on your GitHub link.')}
 else start();
 async function start(){
   let createClient;
-  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');return}
+  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');boardMsg('Leaderboard unavailable offline.');return}
   const sb=createClient(CFG.url,CFG.key); N.sb=sb; N.state='on';
   let timer=0;
   N.queueSave=()=>{if(!N.user)return;clearTimeout(timer);timer=setTimeout(push,3000)};
-  async function push(){if(!N.user)return;const H=AS.H;const {error}=await sb.from('saves').upsert({user_id:N.user.id,data:H,updated_at:new Date(H.savedAt||Date.now()).toISOString()});N.synced=error?'Cloud save failed: '+error.message:'Saved to the cloud';render()}
+  async function push(){if(!N.user)return;const H=AS.H;const {error}=await sb.from('saves').upsert({user_id:N.user.id,data:H,updated_at:new Date(H.savedAt||Date.now()).toISOString()});N.synced=error?'Cloud save failed: '+error.message:'Saved to the cloud';render();
+    const r=await sb.from('leaderboard').upsert({user_id:N.user.id,name:String(H.name||'Hero').slice(0,16),stage:Math.max(1,H.best||H.stage||1),level:H.lvl||1,power:AS.power(),updated_at:new Date().toISOString()});
+    N.boardErr=r.error?r.error.message:'';loadBoard()}
+  async function loadBoard(){
+    const {data,error}=await sb.from('leaderboard').select('user_id,name,stage,level,power').order('stage',{ascending:false}).order('level',{ascending:false}).order('power',{ascending:false}).limit(20);
+    if(error){boardMsg('Leaderboard not set up yet: '+esc(error.message));return}
+    if(!data.length){boardMsg('No one on the board yet. Sign in and play to claim the top spot.');return}
+    const me=N.user&&N.user.id;
+    board.innerHTML=`<table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Stage</th><th style="text-align:right">Level</th><th style="text-align:right">Power</th></tr></thead><tbody>${data.map((r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td><td class="n">${r.stage|0}</td><td class="n">${r.level|0}</td><td class="n">${r.power|0}</td></tr>`).join('')}</tbody></table>${N.boardErr?`<p class="sub">Could not post your score: ${esc(N.boardErr)}</p>`:N.user?'':'<p class="sub">Sign in to get your hero on the board.</p>'}`;
+  }
+  N.loadBoard=loadBoard;
   async function wallet(){if(!N.user)return;const {data}=await sb.from('wallets').select('gems').eq('user_id',N.user.id).maybeSingle();N.gems=data?data.gems:0;render()}
   async function pull(){
     const {data,error}=await sb.from('saves').select('data,updated_at').eq('user_id',N.user.id).maybeSingle();
@@ -1324,7 +1343,7 @@ async function start(){
   }
   async function onUser(u){N.user=u||null;if(N.user){await pull();await wallet()}else{N.gems=null}render()}
   sb.auth.onAuthStateChange((_e,s)=>{const u=s?s.user:null;if((u&&u.id)!==(N.user&&N.user.id))onUser(u)});
-  const {data:{session}}=await sb.auth.getSession(); await onUser(session?session.user:null);
+  const {data:{session}}=await sb.auth.getSession(); await onUser(session?session.user:null); loadBoard();
   const q=new URLSearchParams(location.search);
   if(q.has('paid')){history.replaceState(null,'',location.pathname);
     if(q.get('paid')==='1'){note('Payment received. Your gems arrive in a few seconds.');for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,2500));await wallet()}}
