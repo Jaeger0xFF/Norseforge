@@ -1879,16 +1879,23 @@ async function start(){
     if(data){N.gems=data.wallet;N.guest=!!data.guest;N.email=data.email}
     return data;
   };
-  async function loadHero(){
+  let loading=null;
+  async function loadHero(){ if(loading)return loading; loading=loadHero0().finally(()=>{loading=null}); return loading }
+  async function loadHero0(){
+    // a saved login for an account that no longer exists: drop it and start fresh as a guest
+    const {error:ue}=await sb.auth.getUser();
+    if(ue&&/not exist|not found|invalid|expired|JWT/i.test(ue.message||'')){await sb.auth.signOut({scope:'local'}).catch(()=>{});N.user=null;return onUser(null)}
     try{window.BOOT&&BOOT.msg('Calling your hero…');const r=await N.call('state');N.ready=true;AS.setState(r,true);window.BOOT&&BOOT.set('net');
       if(r.bonus)note('Welcome! +500 gems and a boss key for adding your email.');else render();
       loadBoard()}
     catch(e){N.ready=false;note('Could not reach the game server: '+e.message);window.BOOT&&BOOT.fail('Could not reach the game server. Check your connection.')}
   }
+  let starting=false;
   async function onUser(u){
     N.user=u||null;N.ready=false;
     if(!N.user){ // everyone plays with an account: start a guest one
-      const {error}=await sb.auth.signInAnonymously();
+      if(starting)return; starting=true;
+      const {error}=await sb.auth.signInAnonymously(); starting=false;
       if(error){note('Guest play is not switched on yet. Sign in with your email to play.');window.BOOT&&BOOT.set('net')}
       return}
     await loadHero();
