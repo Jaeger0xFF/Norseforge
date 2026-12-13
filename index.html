@@ -1889,8 +1889,11 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     const ew=el.offsetWidth,eh=el.offsetHeight,cl=(x,a,b)=>Math.max(a,Math.min(b,x));
     const avoid=[...box.querySelectorAll('h2,.tag,.ctop,.hot:not(#hot-rift)')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden').map(rel);
     const spots=[[cx-ew/2,cy-r-eh],[cx+r,cy-eh/2],[cx-ew/2,cy+r],[cx-r-ew,cy-eh/2]].map(([x,y])=>[cl(x,4,w-ew-4),cl(y,4,h-eh-4)]);
-    const hit=([x,y])=>avoid.reduce((n,a)=>n+Math.max(0,Math.min(x+ew,a.r)-Math.max(x,a.l))*Math.max(0,Math.min(y+eh,a.b)-Math.max(y,a.t)),0);
-    let best=spots[0],bh=1/0;for(const sp of spots){const v=hit(sp);if(v<bh){bh=v;best=sp}if(!v)break}
+    const M=10,hit=([x,y])=>avoid.reduce((n,a)=>n+Math.max(0,Math.min(x+ew+M,a.r)-Math.max(x-M,a.l))*Math.max(0,Math.min(y+eh+M,a.b)-Math.max(y-M,a.t)),0);
+    // pick a side once per screen size, so the gentle camera sway can't make it flip back and forth
+    const key=`${w}x${h}x${ew}x${eh}`;
+    if(el._rk!==key){let bi=0,bh=1/0;spots.forEach((sp,i)=>{const v=hit(sp);if(v<bh){bh=v;bi=i}});if(bh===0)bi=spots.findIndex(sp=>!hit(sp));el._rk=key;el._ri=bi}
+    const best=spots[el._ri];
     el.style.transform='none';el.style.left=best[0]+'px';el.style.top=best[1]+'px';el.style.visibility='visible'};
   // The volcano grows as tall as the screen allows: up to 70% taller, but its peak always stays
   // at least 15% below the top edge (checked at the camera's highest sway), so rotating never cuts it off.
