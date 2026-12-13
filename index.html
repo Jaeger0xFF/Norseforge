@@ -467,6 +467,19 @@ function gen(boss,force,lair){
 }
 
 /* ---------- stats ---------- */
+/* Combat rating: damage per second x how much damage you can take, at a given stage (armor counts less at higher stages).
+   "Needs" numbers come from thousands of test fights on the server's rules: at the Main Path number you win about 85% of the time. */
+// Scaled so each stage needs 100 more: stage 30 needs 3,000, stage 31 needs 3,100.
+const RL=Math.log(1.1947);
+// powers count too: how much each one is worth was measured in test fights
+const POWV={thorns:1.2,rage:1.2,execute:1.35,frenzy:1.25,twin:1.16,vamp:1.5,bulwark:1.25,undying:1.4};
+function rating(t){const s=calc(worn()),dr=Math.min(.85,s.arm/(s.arm+60+12*t));let m=1;new Set(s.pow).forEach(p=>m*=POWV[p]||1);
+  return Math.max(1,Math.round(100+100*Math.log(Math.sqrt(m*s.dps*s.maxLife/(1-dr)/(1-s.blk/100)/(1-s.dodge/100))/23.2)/RL))}
+const needMain=t=>100*t, needLair=t=>100*t+75, needWave=w=>Math.max(0,100*w-614);
+function reachWave(){let w=1;while(w<300&&rating(w+1)>=needWave(w+1))w++;return w}
+const kfmt=n=>Math.round(n).toLocaleString();
+const rcol=(have,need)=>have>=need?'#7fe08a':have>=need-100?'#ffd36b':'#ff7a6a';
+const rline=(have,need)=>`<span style="color:${rcol(have,need)}">${kfmt(have)}</span> / ${kfmt(need)}`;
 function calc(g){
   const s={str:10+H.attr.str,dex:10+H.attr.dex,vit:10+H.attr.vit,life:0,dmg:0,arm:0,spd:0,crit:5,cdmg:50,leech:0,block:0,dodge:0,pow:[]};
   for(const sl of SLOTS){const it=g[sl];if(!it)continue;const k=1+.08*it.upg;
@@ -577,7 +590,8 @@ function drawSheet(){
   $('attr').innerHTML=(H.pts?`<span style="color:var(--gold);font-weight:800">${H.pts} points to spend:</span>`:'<span class="sub" style="margin:0">Level up to earn attribute points.</span>')+
     A.map(([k,l])=>`<button class="btn sm" data-act="pt" data-k="${k}"${H.pts?'':' disabled'}>+ ${l} (${Math.round(s[k])})</button>`).join('');
   const row=(l,v)=>`<div class="st"><dt>${l}</dt><dd>${v}</dd></div>`;
-  $('stats').innerHTML=row('Max life',s.maxLife)+row('Damage per hit',s.hit.toFixed(1))+row('Attacks/sec',s.aps.toFixed(2))+row('DPS',s.dps.toFixed(1))+
+  const cr=rating(H.stage),nm=needMain(H.stage);
+  $('stats').innerHTML=`<div class="st" style="grid-column:1/-1;flex-direction:column;align-items:flex-start;gap:2px"><dt>Combat rating</dt><dd style="font-size:26px;color:${rcol(cr,nm)}">${cr.toLocaleString()}</dd><span class="sub" style="margin:0;font-size:13px">Stage ${H.stage} needs about ${nm.toLocaleString()}. ${cr>=nm?'You are ready.':cr>=nm-100?'Close: a lucky run can win.':'Upgrade gear, socket crystals or spend points first.'} Endless Rift: about wave ${reachWave()}.</span></div>`+row('Max life',s.maxLife)+row('Damage per hit',s.hit.toFixed(1))+row('Attacks/sec',s.aps.toFixed(2))+row('DPS',s.dps.toFixed(1))+
     row('Crit chance',s.critC.toFixed(1)+'%')+row('Crit damage','+'+Math.round(s.critD)+'%')+row('Armor',Math.round(s.arm))+row('Damage reduction',Math.round(s.dr*100)+'%')+
     row('Block chance',s.blk.toFixed(1)+'%')+row('Life steal',s.leech.toFixed(1)+'%')+row('Dodge chance',s.dodge.toFixed(1)+'%');
   $('pws').innerHTML=s.pow.length?'Powers: '+s.pow.map(p=>`<b>${POW[p].n}</b>`).join(' · '):'';
@@ -647,7 +661,10 @@ function guideHTML(){
     <h3>Keys</h3><ul><li>Main Path bosses drop 1</li><li>1 free key every day (Central time)</li><li>Add your email: 1 key + 500 gems, once</li><li>Store: 25 gems</li></ul>
     <h3>Levels</h3><p>Every level gives 5 points to spend on Strength, Dexterity or Vitality.</p>`;
   if(itab==='stats')return `<table><tbody>${Object.entries(AF).map(([k,a])=>`<tr><td><b>${a.l}</b></td><td>${STATDESC[k]||''}</td></tr>`).join('')}</tbody></table>
-    <p>Armor matters less at higher stages, so keep upgrading it. Crit chance caps at 75%.</p>`;
+    <p>Armor matters less at higher stages, so keep upgrading it. Crit chance caps at 75%.</p>
+    <h3>Combat rating</h3><p>One number for how strong your hero is: damage per second combined with how much damage you can take, measured at a stage. Each stage needs 100 more. At the "needs" number you win a Main Path stage about 85% of the time; 100 short is about one stage too hard.</p>
+    <table><thead><tr><th>Stage / wave</th><th class="n">Main Path</th><th class="n">Boss Lair</th><th class="n">Endless</th><th class="n">You</th></tr></thead><tbody>
+    ${[...new Set([1,10,20,30,40,50,75,100,H.stage])].sort((a,b)=>a-b).map(t=>`<tr${t===H.stage?' class="you"':''}><td>${t}${t===H.stage?' ★':''}</td><td class="n">${kfmt(needMain(t))}</td><td class="n">${kfmt(needLair(t))}</td><td class="n">${kfmt(needWave(t))}</td><td class="n" style="color:${rcol(rating(t),needMain(t))}">${kfmt(rating(t))}</td></tr>`).join('')}</tbody></table>`;
   return '';
 }
 const fmtR=(k,a,b)=>AF[k].pct?`${a.toFixed(1)}–${b.toFixed(1)}%`:k==='dmg'&&b<10?`${a.toFixed(1)}–${b.toFixed(1)}`:`${Math.round(a)}–${Math.round(b)}`;
@@ -678,7 +695,7 @@ function drawArena(){
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
   if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
   $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
-  $('encLbl').textContent=EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  $('encLbl').textContent=EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
   $('skipBtn').hidden=!(R.on&&EL);
@@ -707,11 +724,11 @@ function campHot(three){
   const cleared=H.stage-1, t=Math.max(1,Math.min(H.lairT,cleared||1)), gt=Math.max(1,H.stage-1);
   const opts=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===t?' selected':''}>${i+1}</option>`).join('');
   return top+hero+
-   `<div class="hot" id="hot-main"><button class="hotb" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>${H.stage>1?`<button class="hotr" data-act="mode" data-m="replay">↺ Replay ${H.stage-1}</button>`:''}</div>`+
+   `<div class="hot" id="hot-main"><button class="hotb" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage} · ${rline(rating(H.stage),needMain(H.stage))}</button>${H.stage>1?`<button class="hotr" data-act="mode" data-m="replay">↺ Replay ${H.stage-1}</button>`:''}</div>`+
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
-     (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}`)+`</div>`+
-   `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt}</button>`+
-   `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run ready':'1 key per run'} · Best ${(H.endless&&H.endless.best)||0}</button><button class="hotr" data-act="vshop">Valor shop · ${H.valor||0}</button></div>`;
+     (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}<br>${rline(rating(t),needLair(t))}`)+`</div>`+
+   `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt} · ${rline(rating(gt),needMain(gt))}</button>`+
+   `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run ready':'1 key per run'} · Best ${(H.endless&&H.endless.best)||0}<br>You can reach about wave ${reachWave()}</button><button class="hotr" data-act="vshop">Valor shop · ${H.valor||0}</button></div>`;
 }
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
@@ -777,7 +794,7 @@ function drawHome(){
   $('homeView').classList.toggle('c3',!!$('scene3'));
   const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;drawHome()});
   if($('scene3'))try{G3.preview('scene3')}catch(e){console.warn('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
-  $('mainInfo').textContent=`Next: Stage ${H.stage}`; $('replayBtn').hidden=H.stage<2; $('replayBtn').textContent=`Replay stage ${H.stage-1}`;
+  $('mainInfo').textContent=`Next: Stage ${H.stage} · rating ${kfmt(rating(H.stage))} / needs ${kfmt(needMain(H.stage))}`; $('replayBtn').hidden=H.stage<2; $('replayBtn').textContent=`Replay stage ${H.stage-1}`;
   const cleared=H.stage-1, sel=$('lairTier');
   H.lairT=Math.max(1,Math.min(H.lairT,cleared||1));
   sel.innerHTML=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===H.lairT?' selected':''}>${i+1}</option>`).join('');
