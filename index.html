@@ -198,7 +198,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 <section id="homeView" aria-label="Camp">
   <div class="scene" id="scene"></div>
   <div class="portals">
-    <article class="portal p-main"><svg class="pi"><use href="#i-weapon"/></svg><h3>Main Path</h3><p class="sub">Push deeper into the mountain: 3 fights and a boss per stage. Every boss drops a key.</p><p class="info" id="mainInfo"></p><button class="btn go" data-act="mode" data-m="main">Enter</button></article>
+    <article class="portal p-main"><svg class="pi"><use href="#i-weapon"/></svg><h3>Main Path</h3><p class="sub">Push deeper into the mountain: 3 fights and a boss per stage. Every boss drops a key.</p><p class="info" id="mainInfo"></p><button class="btn go" data-act="mode" data-m="main">Enter</button><button class="btn sm" id="replayBtn" data-act="mode" data-m="replay" style="margin-top:8px;width:100%">Replay previous stage</button></article>
     <article class="portal p-boss"><svg class="pi"><use href="#i-skull"/></svg><h3>Boss Lair</h3><p class="sub">One tough boss with 3 drops, at least one Rare, and better Legendary and Mythic odds. Costs 1 key.</p><label class="info" for="lairTier">Tier <select id="lairTier"></select></label><p class="info" id="bossInfo" style="margin-top:0"></p><button class="btn go" id="bossGo" data-act="mode" data-m="boss">Enter</button></article>
     <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Crystal Mine</h3><p class="sub">Smash 5 crystal golems for crystals. Socket crystals into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
   </div>
@@ -258,6 +258,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 .hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:10px;padding:4px 10px 5px;min-height:40px;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
 .hot b{display:block;font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
 .hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
+.hot .hotr{display:block;margin:4px auto 0;font:inherit;font-size:11.5px;color:#ffd9a8;background:rgba(255,140,60,.14);border:1px solid rgba(255,160,80,.45);border-radius:7px;padding:3px 8px;cursor:pointer}
 .hot select{font-size:12px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:1px 2px;min-height:28px}
 .c3 #hot-hero{transform:translate(-50%,8px)}
 .hot.flat{visibility:visible;top:auto;bottom:14px;transform:translateX(-50%)}
@@ -582,6 +583,7 @@ function bars(d){
   $('heroHp').textContent=`${Math.ceil(hp)} / ${d.maxLife}`;
   const f=R.foe; $('foeBar').style.width=f?100*f.hp/f.max+'%':'0'; $('foeHp').textContent=f?`${Math.ceil(f.hp)} / ${f.max}`:'';
 }
+function dailyKey(){const d=new Date().toDateString();if(H.made&&H.dailyKey!==d){H.dailyKey=d;H.keys++;save();window.DAILY=1;return true}return false}
 function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
   const hero=`<button class="hot${three?'':' flat'}" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`;
@@ -590,14 +592,14 @@ function campHot(three){
   const cleared=H.stage-1, t=Math.max(1,Math.min(H.lairT,cleared||1)), gt=Math.max(1,H.stage-1);
   const opts=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===t?' selected':''}>${i+1}</option>`).join('');
   return cog+rot+hero+
-   `<button class="hot" id="hot-main" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>`+
+   `<div class="hot" id="hot-main"><button class="hotb" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>${H.stage>1?`<button class="hotr" data-act="mode" data-m="replay">↺ Replay ${H.stage-1}</button>`:''}</div>`+
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}`)+`</div>`+
    `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt}</button>`;
 }
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
-  if(window.G3&&G3.ok&&!window.CAMP2D)return `<div class="bg3" id="scene3"></div><h2>Norseforge Camp</h2><p class="tag">Tap the fire, the banner or the crystals.</p>${campHot(true)}`;
+  if(window.G3&&G3.ok&&!window.CAMP2D)return `<div class="bg3" id="scene3"></div><h2>Norseforge Camp</h2><p class="tag">${window.DAILY?'🗝 Your free daily key is here!':'Tap the fire, the banner or the crystals.'}</p>${campHot(true)}`;
   const hero=heroSVG(H,worn()).replace('<svg viewBox','<svg x="210" y="196" width="104" height="143" viewBox');
   return `<svg class="bg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120403"/><stop offset=".75" stop-color="#5a1a0c"/></linearGradient>
@@ -618,7 +620,7 @@ function sceneSVG(){
     <path d="M0 0H800V74Q730 46 670 92Q590 34 500 64Q420 24 340 58Q250 28 170 84Q90 44 0 96z" fill="#0b0605"/>
     <path d="M60 60l12 50 10-46zM230 50l8 40 9-38zM520 56l10 46 8-44zM700 70l9 34 8-32zM400 40l6 30 7-30z" fill="#0b0605"/>
     <path d="M0 0V360H110Q80 260 140 190Q96 130 70 0z" fill="#0b0605"/><path d="M800 0V360H690Q720 260 660 190Q704 130 730 0z" fill="#0b0605"/>
-  </svg><h2>Norseforge Camp</h2><p class="tag">${esc(H.name)}, level ${H.lvl}. Choose your path.</p>${campHot(false)}`;
+  </svg><h2>Norseforge Camp</h2><p class="tag">${window.DAILY?'🗝 Your free daily key is here!':`${esc(H.name)}, level ${H.lvl}. Choose your path.`}</p>${campHot(false)}`;
 }
 function arenaBG(m){
   const em=(n,cols,x0,x1,y)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="ember" cx="${rand(x0,x1).toFixed(0)}" cy="${y}" r="${rand(.8,2.2).toFixed(1)}" fill="${pick(cols)}" style="--d:${rand(3,6).toFixed(1)}s;--dl:-${rand(0,6).toFixed(1)}s;--dx:${rand(-40,40).toFixed(0)}px"/>`;return o};
@@ -655,11 +657,12 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 function drawHome(){
+  if(dailyKey())drawHeader();
   $('scene').innerHTML=sceneSVG();
   $('homeView').classList.toggle('c3',!!$('scene3'));
   const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;save();drawHome()});
   if($('scene3'))try{G3.preview('scene3')}catch(e){console.warn('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
-  $('mainInfo').textContent=`Next: Stage ${H.stage}`;
+  $('mainInfo').textContent=`Next: Stage ${H.stage}`; $('replayBtn').hidden=H.stage<2; $('replayBtn').textContent=`Replay stage ${H.stage-1}`;
   const cleared=H.stage-1, sel=$('lairTier');
   H.lairT=Math.max(1,Math.min(H.lairT,cleared||1));
   sel.innerHTML=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===H.lairT?' selected':''}>${i+1}</option>`).join('');
@@ -733,10 +736,11 @@ function spawn(){
 function rollGem(){const gt=R.tier,b=Math.min(4,Math.floor((gt-1)/4)+(Math.random()<.15?1:0));return `${pick(Object.keys(GEM))}:${b}`}
 function enter(m){
   if(R.on) return;
-  const tier=m==='main'?H.stage:m==='boss'?H.lairT:Math.max(1,H.stage-1);
+  const rp=m==='replay'; if(rp){if(H.stage<2)return;m='main'} R.replay=rp;
+  const tier=rp?H.stage-1:m==='main'?H.stage:m==='boss'?H.lairT:Math.max(1,H.stage-1);
   if(m==='boss'){if(H.stage<2||H.keys<1)return;H.keys--;save()}
   Object.assign(R,{mode:m,tier,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-  showView('battle'); say(m==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:m==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`Stage ${tier}. Fight!`);
+  showView('battle'); say(m==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:m==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${rp?'Replaying stage':'Stage'} ${tier}. Fight!`);
   drawAll(); startEnc();
 }
 /* ---------- rigged side-view fighters ---------- */
@@ -1082,7 +1086,7 @@ function win(){
   else{const n=m==='boss'?3:f.boss?2:(Math.random()<.4?1:0);for(let i=0;i<n;i++)drops.push(gen(f.boss,null,m==='boss'));
     if(m==='boss'&&drops.every(d=>d.r<2)){drops[0]=gen(true,{r:2,slot:pick(SLOTS)})}}
   gems.forEach(k=>H.gems[k]=(H.gems[k]||0)+1); if(gems.length)sfx('gem',.8);
-  if(f.boss&&m==='main')H.keys++;
+  if(f.boss&&m==='main'&&!R.replay)H.keys++;
   let auto=0, sv=0;
   drops.forEach(it=>{unlock(it);
     if((H.autoScrap!==false&&!better(it))||H.items.length>=capN()){sv+=salv(it);auto++}
@@ -1091,15 +1095,15 @@ function win(){
   R.recent=R.recent.slice(0,6);
   const best=drops.sort((a,b)=>b.r-a.r)[0];
   if(best&&best.r>=3)beam(best);
-  const loot=[best?`Dropped: ${best.name}${drops.length>1?` and ${drops.length-1} more`:''}`:'',gems.length?`Crystals: ${gems.map(gemName).join(', ')}`:'',f.boss&&m==='main'?'+1 key':''].filter(Boolean).join('. ');
+  const loot=[best?`Dropped: ${best.name}${drops.length>1?` and ${drops.length-1} more`:''}`:'',gems.length?`Crystals: ${gems.map(gemName).join(', ')}`:'',f.boss&&m==='main'&&!R.replay?'+1 key':''].filter(Boolean).join('. ');
   say(`${f.n} defeated. +${gold} gold, +${xp} XP${loot?'. '+loot:''}${auto?`. Auto-scrapped ${auto} weaker item${auto>1?'s':''} (+${sv} scrap)`:''}.`);
   if(R.enc>=ENCS[m]-1){
     vo(!R.stageDmg?'flawless_victory':'you_win');
-    if(m==='main'){H.stage++;H.best=Math.max(H.best,H.stage)}
+    if(m==='main'&&!R.replay){H.stage++;H.best=Math.max(H.best,H.stage)}
     R.enc=0; R.hp=null; R.und=false; R.foe=null;
     const again=R.auto&&(m!=='boss'||H.keys>0);
-    if(again){if(m==='boss')H.keys--;if(m==='main')R.tier=H.stage;save();drawAll();setTimeout(()=>{if(R.on)startEnc()},900)}
-    else {R.on=false;save();drawAll();say(m==='main'?`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`:m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`)}
+    if(again){if(m==='boss')H.keys--;if(m==='main'&&!R.replay)R.tier=H.stage;save();drawAll();setTimeout(()=>{if(R.on)startEnc()},900)}
+    else {R.on=false;save();drawAll();say(m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`)}
   } else {
     R.enc++; R.hp=Math.min(R.d.maxLife,R.hp+R.d.maxLife*.25); save(); drawAll(); setTimeout(()=>{if(R.on)startEnc()},400/R.speed);
   }
@@ -1150,7 +1154,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&H.made)closeM(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('on')&&H.made)closeM()});
 $('fightBtn').addEventListener('click',()=>{
   if(R.on) return retreat('You retreated. Progress on this run is reset.');
-  enter(R.mode);
+  enter(R.replay&&R.mode==='main'?'replay':R.mode);
 });
 function retreat(msg){R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
 $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
