@@ -279,12 +279,12 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
 @media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border-radius:0;border:0}#homeView.c3 .scene h2{font-size:22px}#homeView.c3 .scene .tag{font-size:13px;top:42px}}
-.hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:8px;padding:3px 7px 4px;min-height:0;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:10.5px;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
-.hot b{display:block;font-family:Cinzel,serif;font-size:12px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
+.hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:8px;padding:3px 7px 4px;min-height:0;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:9.5px;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
+.hot b{display:block;font-family:Cinzel,serif;font-size:11px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
 .hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
-.hot .hotr{display:block;margin:3px auto 0;font:inherit;font-size:10px;color:#ffd9a8;background:rgba(255,140,60,.14);border:1px solid rgba(255,160,80,.45);border-radius:6px;padding:2px 6px;cursor:pointer}
+.hot .hotr{display:block;margin:3px auto 0;font:inherit;font-size:9.5px;color:#ffd9a8;background:rgba(255,140,60,.14);border:1px solid rgba(255,160,80,.45);border-radius:6px;padding:2px 6px;cursor:pointer}
 .hot select{font-size:10.5px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:0 2px;min-height:22px}
-.c3 #hot-hero{transform:translate(-50%,8px)}.c3 #hot-rift{transform:translate(-50%,0)}
+.c3 #hot-hero{transform:translate(-50%,8px)}
 .hot.flat{visibility:visible;top:auto;bottom:14px;transform:translateX(-50%)}
 .guide table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}.guide th{font-size:12px;color:var(--mute);text-align:left;padding:4px 5px;font-weight:700}
 .guide table{display:block;overflow-x:auto}.guide td{padding:6px 5px;border-top:1px solid var(--line)}.guide td.n,.guide th.n{text-align:right;white-space:nowrap}.guide tr.you td{background:#2a2216}
@@ -1797,11 +1797,11 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
   const picks={main:fire,boss:[flag,flagPole],mine:crys,rift};
-  const anchors={main:new THREE.Vector3(FX,1.2,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY-1.45,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const anchors={main:new THREE.Vector3(FX,1.05,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY+1.4,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
-      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'||k==='rift'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
+      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
   const fit=aspect=>{const tv=Math.max(Math.tan(21*Math.PI/180),.44/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.updateProjectionMatrix()};
   const tick=(t,dt,v)=>{T.value=t;
     crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=9+3*Math.sin(t*2.6); rift.position.y=RY+Math.sin(t*.9)*.18;
