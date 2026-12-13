@@ -330,7 +330,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 .sw{display:flex;flex-wrap:wrap;gap:6px}
 .sw button{min-width:44px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);font-size:14px;font-weight:700;padding:0 10px}
 .sw button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
-.prev{width:140px;margin:0 auto}
+.prev{width:140px;margin:0 auto}.prev.prev3{width:min(240px,70vw);position:relative}
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
 <div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div>
@@ -729,22 +729,25 @@ function itemView(id){
       <button class="btn sm" data-act="salv" data-id="${id}"${on?' disabled':''}>Salvage (+${salv(it)} scrap)</button>
       <button class="btn sm" data-act="close">Close</button></div></div>`);
 }
+const showPrev=()=>{if(window.G3&&G3.ok&&$('prev').classList.contains('prev3'))G3.preview('prev');else $('prev').innerHTML=heroSVG(H,worn())};
 function custView(first){
+  const g3=!!(window.G3&&G3.ok);
   const sw=(k,arr,lab)=>`<div class="sw">${arr.map((v,i)=>`<button data-act="look" data-k="${k}" data-v="${i}" aria-pressed="${H[k]===i}" aria-label="${lab(i)}"${typeof v==='string'&&v.startsWith('#')?` style="background:${v}"`:''}>${typeof v==='string'&&v.startsWith('#')?'':v===null?'None':v}</button>`).join('')}</div>`;
   openM(`<div class="cust"><h3 style="color:var(--gold);font-size:24px">${first?'Create your hero':'Customize'}</h3>
-    <div class="prev" id="prev">${heroSVG(H,worn())}</div>
+    <div class="prev${g3?' prev3':''}" id="prev">${g3?'':heroSVG(H,worn())}</div>
     <label for="nmIn">Name</label><input type="text" id="nmIn" maxlength="16" value="${esc(H.name)}" autocomplete="off">
-    <label>3D battle model</label>${sw('model3',MODELS3.map(m=>m.replace('_',' ')),i=>MODELS3[i])}
-    <label>Skin</label>${sw('skin',SKIN,i=>'Skin tone '+(i+1))}
+    <label>Hero</label>${sw('model3',MODELS3.map(m=>m.replace('_',' ')),i=>MODELS3[i])}
+    ${g3?'':`<label>Skin</label>${sw('skin',SKIN,i=>'Skin tone '+(i+1))}
     <label>Hair style</label>${sw('hairS',HAIRS,i=>HAIRS[i])}
     <label>Hair colour</label>${sw('hairC',HAIRC,i=>'Hair colour '+(i+1))}
     <label>Beard</label>${sw('beard',BEARD,i=>BEARD[i])}
-    <label>War paint</label>${sw('paint',PAINT,i=>i?'Paint colour '+i:'No paint')}
+    <label>War paint</label>${sw('paint',PAINT,i=>i?'Paint colour '+i:'No paint')}`}
     <label>Cloak</label>${sw('cape',CAPE,i=>'Cloak colour '+(i+1))}
     <h3 style="color:var(--gold);font-size:19px;margin-top:16px">Gear looks</h3><p class="sub">Every piece you find unlocks its look. Pick any look per slot; your stats stay the same.</p>
     ${SLOTS.map(sl=>{const ks=Object.keys(H.ward).filter(k=>k.startsWith(sl+'|')).sort((a,b)=>b.split('|')[2]-a.split('|')[2]||a.localeCompare(b)),cur=H.app[sl]||'';
       return `<label>${SN[sl]}</label><div class="sw">${[['','Equipped'],['hide','Hidden'],...ks.map(k=>[k,k.split('|')[1]])].map(([v,l])=>`<button data-act="app" data-s="${sl}" data-v="${v}" aria-pressed="${cur===v}"${v&&v!=='hide'?` style="color:${RAR[+v.split('|')[2]].c}" title="${RAR[+v.split('|')[2]].n}"`:''}>${esc(l)}</button>`).join('')}</div>`}).join('')}
     <div class="acts" style="margin-top:16px"><button class="btn go" data-act="custDone">${first?'Begin':'Done'}</button>${first?'':`<button class="btn sm" data-act="reset">${confirmReset?'Tap again to erase everything':'Start over'}</button>`}</div></div>`);
+  if(g3)try{G3.preview('prev')}catch(e){console.warn(e)}
   $('nmIn').addEventListener('input',e=>{H.name=e.target.value.trim()||'Hero'});
 }
 
@@ -1137,8 +1140,8 @@ document.addEventListener('click',e=>{
   if(a==='close') return closeM();
   if(a==='filter'){filt=b.dataset.f;drawStash();if(b.classList.contains('gs'))$('stash').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a==='pt'){if(H.pts>0)api('point',{k:b.dataset.k}).then(()=>{drawSheet();if(!$('homeView').hidden)drawHome()}).catch(()=>{});return}
-  if(a==='look'){H[b.dataset.k]=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('prev').innerHTML=heroSVG(H,worn());return}
-  if(a==='app'){const sl=b.dataset.s,v=b.dataset.v;if(v)H.app[sl]=v;else delete H.app[sl];b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('prev').innerHTML=heroSVG(H,worn());window.NET&&NET.ready&&NET.call('look',{look:{app:{[sl]:v}}}).then(setState).catch(()=>{});return}
+  if(a==='look'){H[b.dataset.k]=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showPrev();return}
+  if(a==='app'){const sl=b.dataset.s,v=b.dataset.v;if(v)H.app[sl]=v;else delete H.app[sl];b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showPrev();window.NET&&NET.ready&&NET.call('look',{look:{app:{[sl]:v}}}).then(setState).catch(()=>{});return}
   if(a==='custDone'){confirmReset=false;const L={made:true};['name','skin','hairS','hairC','beard','paint','cape','model3'].forEach(k=>L[k]=H[k]);b.disabled=true;api('look',{look:L}).then(()=>closeM()).catch(()=>{b.disabled=false});return}
   if(a==='reset'){if(!confirmReset){confirmReset=true;b.textContent='Tap again to erase everything';return}
     R={...R,on:false,auto:false,enc:0,hp:null,foe:null,recent:[],tier:0,mode:'main',run:null};confirmReset=false;api('reset').then(()=>custView(true)).catch(()=>{});return}
@@ -1616,7 +1619,7 @@ function pvView(id){
   const v={id,vis:false,yaw:id==='scene3'?.3:.5,drag:null,idle:0,host:null};
   v.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); v.r.shadowMap.enabled=true; v.r.shadowMap.type=THREE.PCFSoftShadowMap; v.r.outputColorSpace=THREE.SRGBColorSpace;
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick}
-  else{v.scene=pv.scene; v.cam=pv.cam}
+  else{v.scene=pv.scene; v.cam=id==='bigFig'?pv.cam:pv.cam.clone()}
   const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':'Your hero in 3D. Drag to turn.');
   c.addEventListener('pointerdown',e=>{v.drag=e.clientX;v.down=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch(_){}});
   c.addEventListener('pointermove',e=>{if(v.drag==null)return;v.yaw+=(e.clientX-v.drag)*.012;v.drag=e.clientX});
@@ -1658,7 +1661,7 @@ function pvShow(id){
   }
   const v=pvView(id);
   if(id==='bigFig')host.classList.add('g3p');
-  if(v.r.domElement.parentNode!==host){host.innerHTML='';host.appendChild(v.r.domElement);if(id==='bigFig')host.insertAdjacentHTML('beforeend','<span class="pvhint">Drag to turn</span>');v.io.disconnect();v.ro.disconnect();v.host=host;v.io.observe(host);v.ro.observe(host)}
+  if(v.r.domElement.parentNode!==host){host.innerHTML='';host.appendChild(v.r.domElement);if(id!=='scene3')host.insertAdjacentHTML('beforeend','<span class="pvhint">Drag to turn</span>');v.io.disconnect();v.ro.disconnect();v.host=host;v.io.observe(host);v.ro.observe(host)}
   pvSize(v);
   const file=MODELS[AS.H.model3||0];
   if(!pv.g||pv.g.file!==file){if(!pv.busy){pv.busy=1;pvBuild().catch(e=>console.warn(e)).finally(()=>{pv.busy=0})}}
