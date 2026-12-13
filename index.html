@@ -276,6 +276,8 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sheet,body[data-view=hall] .chest{display:none}
 #hallView .scene{height:clamp(420px,74vh,660px);background:#120804}
+.aopp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b1410;border:1px solid #3a2a1c;border-radius:12px;padding:10px 12px;margin:8px 0}.aopp small{display:block;color:var(--mute);font-size:13px}.aopp.champ{border-color:#7a5a2a;background:linear-gradient(#2a1d10,#1b1410)}
+.abar{position:relative;height:22px;border-radius:11px;background:#1b1410;border:1px solid #3a2a1c;overflow:hidden;margin:8px 0}.abar i{display:block;height:100%}.abar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .hback svg{width:21px;height:21px}
 .hot.hflat{position:static;visibility:visible;transform:none;display:block;margin:10px auto 0}#hallScene:not(:has(#hall3)){height:auto;padding:90px 14px 18px}
 .hload{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 55%,#3a1a0c,#0c0503 70%);color:#ffd9a8;transition:opacity .45s}
@@ -710,11 +712,11 @@ function drawArena(){
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
   if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
   $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
-  $('encLbl').textContent=EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  $('encLbl').textContent=m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
   $('skipBtn').hidden=!(R.on&&EL);
-  $('fightBtn').textContent=R.on?'Retreat':EL?(riftFree()?'Endless: free run':`Endless again (1 key, ${H.keys} left)`):m==='boss'?`Fight again (1 key, ${H.keys} left)`:'Fight';
+  $('fightBtn').textContent=R.on?'Retreat':m==='arena'?'Arena':EL?(riftFree()?'Endless: free run':`Endless again (1 key, ${H.keys} left)`):m==='boss'?`Fight again (1 key, ${H.keys} left)`:'Fight';
   $('fightBtn').disabled=!R.on&&(m==='boss'||EL&&!riftFree())&&H.keys<1;
   $('autoBtn').textContent=`Auto-farm: ${R.auto?'on':'off'}`; $('autoBtn').setAttribute('aria-pressed',R.auto);
   $('speedBtn').textContent=`Speed ${R.speed}x`;
@@ -822,21 +824,61 @@ function drawHome(){
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
 function showView(v){document.body.dataset.view=v;$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
-const HALL=[['arena','Arena','Duel other heroes','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
+const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
   ['friends','Mead Table','Friends & online','#c08a4a','#ffd9a8','Add friends, look at their heroes and challenge them to a friendly duel.']];
-function hallHot(three){return HALL.map(([k,n,d,c,c2])=>`<button class="hot${three?'':' hflat'}" id="hh-${k}" data-act="hallgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${n}</b>${d} · Soon</button>`).join('')}
-function hallGo(k){const e=HALL.find(x=>x[0]===k);if(!e)return;openM(`<h3>${e[1]}</h3><p>${e[5]}</p><p style="color:var(--mute)">Coming soon.</p><button class="btn go" data-act="close">Got it</button>`)}
+function hallHot(three){return HALL.map(([k,n,d,c,c2])=>`<button class="hot${three?'':' hflat'}" id="hh-${k}" data-act="hallgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${n}</b>${d}${k==='arena'?'':' · Soon'}</button>`).join('')}
+function hallGo(k){if(k==='arena')return arenaView();const e=HALL.find(x=>x[0]===k);if(!e)return;openM(`<h3>${e[1]}</h3><p>${e[5]}</p><p style="color:var(--mute)">Coming soon.</p><button class="btn go" data-act="close">Got it</button>`)}
 function drawHall(){
   const has3=!!(window.G3&&G3.ok&&!window.CAMP2D);
   const back='<div class="ctop"><button class="cog hback" data-act="camp" aria-label="Back to camp" style="grid-area:1/2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>';
-  $('hallScene').innerHTML=(has3?'<div class="bg3" id="hall3"></div>':'')+`<h2>Mead Hall</h2><p class="tag">Arena, clans and online play are coming soon.</p>${back}${hallHot(has3)}`+
+  $('hallScene').innerHTML=(has3?'<div class="bg3" id="hall3"></div>':'')+`<h2>Mead Hall</h2><p class="tag">The Arena is open. Clans and online play are coming soon.</p>${back}${hallHot(has3)}`+
     (has3?'<div class="hload" id="hallLoad" role="status"><span class="hl-ring"></span><b>Entering the Mead Hall…</b><span class="hl-bar"><i></i></span></div>':'');
   if(!has3)return;
   const t0=performance.now(),done=()=>{const el=$('hallLoad');if(!el||el.classList.contains('out'))return;setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},Math.max(0,700-(performance.now()-t0)))};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{try{G3.preview('hall3');G3.whenShown('hall3',done)}catch(e){console.warn('3D hall failed',e);done()}}));
   setTimeout(done,9000);
+}
+
+/* ---------- Arena (NPC ladder, run on the server) ---------- */
+const ARANKS=[['Bronze','#cd8a4a'],['Silver','#c9d2dc'],['Gold','#f2c14e'],['Einherjar','#8fd0ff'],["Valhalla's Gate",'#ffe27a']];
+const ACHAMPS=['Ulf Bonebreaker','Hild the Shieldmaiden','Jarl Ragnvald','Brynhild the Valkyrie'], ACHAMP_T=[12,35,70,110];
+const ALOOK={Knight:'Knight',Barbarian:'Barbarian',Rogue:'Rogue',Ranger:'Ranger',Rogue_Hooded:'Hooded rogue'};
+function arenaView(){
+  if(!window.NET||!NET.ready){openM('<div class="cust"><h3>Arena</h3><p>Connecting to the server…</p><button class="btn" data-act="close">Close</button></div>');return}
+  api('arena',{}).then(arenaDraw).catch(()=>{});
+}
+function arenaDraw(){
+  const A=H.arena||{pts:0,rank:0,tix:5,offers:[]}, rk=Math.min(4,A.rank||0), [rn,rc]=ARANKS[rk], top=rk>=4;
+  const G_='<span style="color:#7fe08a">',Y_='<span style="color:#f2c14e">',R_='<span style="color:#ff7a6a">';
+  const odds={Easy:G_+'Should win</span>',Even:G_+'Likely win</span>',Hard:Y_+'Coin flip</span>'};
+  const champOdds=t=>{const m=(A.t50||0)-t;return m>=4?G_+'Likely win</span>':m>=2?Y_+'Close fight</span>':R_+'Too strong for now</span>'};
+  const card=(o,i)=>`<div class="aopp"><div><b>${esc(o.n)}</b><small>${ALOOK[o.m]||o.m} · ${o.lbl} · tier ${o.tier}</small><small>${odds[o.lbl]||''} · win +${o.pts} pts, +${Math.round(o.pts/2)} Valor</small></div>
+    <button class="btn go sm" data-act="afight" data-k="${i}"${A.tix<1?' disabled':''}>Fight</button></div>`;
+  const ch=top?'':`<div class="aopp champ"><div><b>${ACHAMPS[rk]}</b><small>${rn} champion · tier ${ACHAMP_T[rk]} · ${champOdds(ACHAMP_T[rk])}</small>
+      <small>${A.pts>=100?'Beat them to reach <b>'+ARANKS[rk+1][0]+'</b>, plus a chest':'Unlocks at 100 points'}</small></div>
+    <button class="btn go sm" data-act="afight" data-k="3"${A.pts<100||A.tix<1?' disabled':''}>Challenge</button></div>`;
+  openM(`<div class="cust arena-m"><h3 style="font-size:24px;color:${rc}">Arena · ${rn}</h3>
+    ${top?`<p>You stand at <b style="color:${rc}">Valhalla's Gate</b>. Every win adds to your score: <b>${A.pts}</b> points (best ${A.best||A.pts}).</p>`
+      :`<div class="abar"><i style="width:${Math.min(100,A.pts)}%;background:${rc}"></i><span>${A.pts} / 100 points</span></div>`}
+    <p class="sub">🎟 ${A.tix} of 5 tickets left today · ${A.wins||0} wins, ${A.losses||0} losses. Opponents are matched to your hero's strength.</p>
+    ${(A.offers||[]).map(card).join('')}${ch}
+    <p class="sub" style="margin-top:10px">Ranks: ${ARANKS.map(([n,c],i)=>`<span style="color:${c};${i===rk?'font-weight:800;text-decoration:underline':''}">${n}</span>`).join(' → ')}</p>
+    <div class="acts"><button class="btn sm" data-act="close">Close</button></div></div>`);
+}
+function arenaDone(won){
+  const r=R.run&&R.run.arena; R.on=false; R.enc=0; R.hp=null; R.foe=null; R.und=false; R.sh=0; endRun(); drawAll();
+  if(!r)return;
+  if(won&&r.chest&&r.chest.r>=3)beam(r.chest);
+  const [rn,rc]=ARANKS[Math.min(4,r.rank)];
+  const lines=won?[`+${r.gold} gold, +${r.valor} Valor`,r.pts?`+${r.pts} Arena points`:'',r.rankUp?`<b style="color:${rc}">You reached ${r.rankUp}!</b>`:'',
+      r.chest?`Chest: <b style="color:${RAR[r.chest.r].c}">${esc(r.chest.name)}</b>${r.chest.scrapped?' (stash full, salvaged)':''}`:'',r.title?`New title: <b>${esc(r.title)}</b> (pick it in Customize)`:'']
+    :[r.lost?`−${r.lost} Arena points`:'No points lost',r.champ?'Grow stronger and challenge the champion again.':'Try an easier opponent, or upgrade your gear.'];
+  say(won?`${r.name} defeated in the Arena!`:`${r.name} won the duel.`);
+  openM(`<div class="cust"><h3 style="font-size:24px;color:${won?'#7fe08a':'#ff7a6a'}">${won?'Victory':'Defeat'}</h3><p>${won?'You beat':'You lost to'} <b>${esc(r.name)}</b>${r.champ?' in a champion duel':''}.</p>
+    <ul>${lines.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul><p class="sub">Rank: <b style="color:${rc}">${rn}</b> · ${r.total} points · 🎟 ${r.tix} tickets left today</p>
+    <div class="acts"><button class="btn go" data-act="aagain"${r.tix<1?' disabled':''}>Arena</button><button class="btn sm" data-act="ahall">Mead Hall</button></div></div>`);
 }
 function drawAll(){drawHeader();drawArena();drawSheet();drawStash();if(!$('homeView').hidden)drawHome()}
 
@@ -905,19 +947,20 @@ function spawn(){
   return {k:f.k,n:b&&m!=='gem'?pick(BOSSES):f.n,boss:b,hp:life,max:life,dmg:3.5*1.17**(st-1)*(b?1.6:1)*(lair?1.25:1)*(f.k==='cult'?1.2:f.k==='golem'?.9:1),aps:f.k==='cult'?1:.8,t:1.1,sp:b?5:0,pend:0};
 }
 function rollGem(){const gt=R.tier,b=Math.min(4,Math.floor((gt-1)/4)+(Math.random()<.15?1:0));return `${pick(Object.keys(GEM))}:${b}`}
-function enter(m){
+function enter(m,extra){
   if(R.on||R.asking) return;
   const rp=m==='replay';
   if(m==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair.');
   if(rp&&H.stage<2)return;
   if(m==='endless'&&!riftFree()&&H.keys<1)return say('Your free Endless run today is used. Extra runs cost 1 key.');
   R.asking=true; say('Heading out…');
-  api('fight',{mode:m,tier:H.lairT},true).then(r=>{
+  if(m==='arena')R.auto=false;
+  api('fight',{mode:m,tier:H.lairT,...(extra||{})},true).then(r=>{
     R.asking=false;
     const mm=r.mode, tier=r.tier;
     if(mm==='boss'||mm==='endless'&&r.endless.paid)H.keys=Math.max(0,H.keys-1); if(mm==='endless'){H.endless=H.endless||{};H.endless.day=chiDay();R.auto=false}
     Object.assign(R,{mode:mm,tier,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-    showView('battle'); say(mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
+    showView('battle'); say(mm==='arena'?`Arena: ${r.encs[0].foe.n} steps into the ring.`:mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
     drawAll(); startEnc();
   }).catch(()=>{R.asking=false;R.auto=false;drawArena()});
 }
@@ -1068,7 +1111,7 @@ const ACT={
   fireball:{dur:.9,armor:1,tele:.4,say:'Fireball',keys:[[0,{}],[.4,{shF:-190,elF:-20,shB:-190,elB:-20,tor:-12,head:-10}],[.6,{shF:-90,elF:-5,shB:-95,elB:-5,tor:16,dx:6}],[1,{}]],hits:[[.6,()=>spawnFire(R.cur)]]},
   spikes:{dur:1,armor:1,tele:.4,say:'Crystal Spikes',keys:[[0,{}],[.4,{shF:-200,elF:-20,shB:-200,elB:-20,tor:-14}],[.6,{shF:-10,elF:0,shB:-10,elB:0,tor:45,thF:-55,knF:85,dx:6}],[1,{}]],hits:[[.6,()=>{const o=R.cur;spikeFx(HE);later(.22,()=>foeStrike(1.7,{k:2,out:o}))}]]}
 };
-const BASIC={skel:['fslash','thrust'],cult:['fslash'],ogre:['fchop'],golem:['punch']}, SKILL={skel:'lunge',cult:'fireball',ogre:'pound',golem:'spikes'};
+const BASIC={skel:['fslash','thrust'],cult:['fslash'],ogre:['fchop'],golem:['punch'],duel:['fslash','thrust']}, SKILL={skel:'lunge',cult:'fireball',ogre:'pound',golem:'spikes',duel:'lunge'};
 function doAct(F,name){
   const A=ACT[name]; if(!A||!F) return;
   let prev={...F.base};
@@ -1254,7 +1297,7 @@ function startEnc(){
   const E=R.run.encs[R.encI]; R.enc=R.encI;
   R.d=calc(worn()); R.d.maxLife=E.maxLife||R.run.maxLife||R.d.maxLife; R.hp=E.hp0;
   clearGore(); R.timers=[]; R.endT=0; R.cur=undefined;
-  R.foe={...E.foe,hp:E.foe.max}; const f=R.foe;
+  R.foe={...E.foe,hp:E.foe.max}; const f=R.foe; if(f.k==='duel'&&!(window.G3&&G3.ok))f.k='skel';
   R.sh=E.sh0||0; R.script={ev:E.ev,i:0,end:E.end}; R.st=0; R.clockOn=false;
   if(!HE||R.enc===0||HE.dead) HE=fighter('hero',null); else {HE.act=null;HE.kv=0;HE.stun=0}
   if(window.G3&&G3.ok)G3.clear('foe');
@@ -1267,6 +1310,7 @@ function gainXP(x){H.xp+=x;let up=0;while(H.xp>=need(H.lvl)){H.xp-=need(H.lvl);H
 function beam(it){sfx('bell',.9);const b=$('beam');b.style.setProperty('--rc',RAR[it.r].c);b.innerHTML=`<span>${RAR[it.r].n.toUpperCase()}</span><b>${esc(it.name)}</b>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 function win(){
   if(!R.on||!R.run) return;
+  if(R.mode==='arena')return arenaDone(true);
   if(R.mode==='endless'){
     const E=R.run.encs[R.encI], rw=E.rew||{}; Object.assign(H,rw.snap||{});
     if(rw.chest){if(rw.chest.r>=3)beam(rw.chest);if(rw.chest.id)R.recent.unshift(rw.chest.id)}
@@ -1293,6 +1337,7 @@ function win(){
   }
 }
 function lose(){
+  if(R.mode==='arena')return arenaDone(false);
   if(R.mode==='endless'){vo('game_over');R.on=false;R.hp=null;R.foe=null;return endRiftRun()}
   vo(R.mode==='boss'?'game_over':'you_lose');
   R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; endRun();
@@ -1309,6 +1354,9 @@ document.addEventListener('click',e=>{
   if(a==='hall') return showView('hall');
   if(a==='camp') return showView('home');
   if(a==='hallgo') return hallGo(b.dataset.k);
+  if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
+  if(a==='aagain'){closeM();return arenaView()}
+  if(a==='ahall'){closeM();return showView('hall')}
   if(a==='home') return showView('home');
   if(a==='rotate'){(async()=>{const land=matchMedia('(orientation: landscape)').matches;
       try{if(land){try{screen.orientation.unlock()}catch(_){}if(document.fullscreenElement)await document.exitFullscreen()}
@@ -1354,6 +1402,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&H.made)closeM(
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('on')&&H.made)closeM()});
 $('fightBtn').addEventListener('click',()=>{
   if(R.on) return retreat('You retreated. Loot already won is in your stash.');
+  if(R.mode==='arena')return arenaView();
   enter(R.replay&&R.mode==='main'?'replay':R.mode);
 });
 function retreat(msg){if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
@@ -1630,7 +1679,7 @@ function heroLook(F){
   if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);const cp=g.m.worldToLocal(ch.getWorldPosition(new THREE.Vector3()));g.wing.position.set(0,cp.y+.12,cp.z-.34);g.wing.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
-  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:FOEFILE[F.kind];
+  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:F.kind==='duel'?(F.f.m||'Knight'):FOEFILE[F.kind];
   const gl=await load('chars/'+file);
   if(side==='hero'&&AS.HE!==F)return; if(side==='foe'&&AS.FO!==F)return;
   clearSide(side);
@@ -1649,7 +1698,7 @@ async function build(F){
     }
     m.traverse(o=>{if(o.isMesh&&o.material.emissive&&/Eyes/i.test(o.name)){o.material.userData.e0=C(f.boss?0xff2a1a:k==='golem'?0x7fe7ff:0x6fd8ff);o.material.emissive.copy(o.material.userData.e0)}});
     if(k==='ogre')m.traverse(o=>{if(o.isMesh&&/BearHat/i.test(o.name))o.visible=false});
-    const [wr,wl]=FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
+    const [wr,wl]=k==='duel'?[f.wp||'kk_longsword',f.sh||'shield_round']:FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
   } else heroLook(F);
   play(g,'Idle_A',{});
 }

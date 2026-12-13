@@ -74,7 +74,8 @@ export function fresh() {
   return { name: 'Sigrun', skin: 1, hairS: 2, hairC: 3, beard: 0, paint: 1, cape: 0, lvl: 1, xp: 0, pts: 0, attr: { str: 0, dex: 0, vit: 0 },
     gold: 0, scrap: 0, stage: 1, best: 1, gear: {} as Record<string, number>, items: [] as any[], next: 1, made: false, keys: 1, gems: {} as Record<string, number>,
     lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean>,
-    valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '', vkeyDay: '' }
+    valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '', vkeyDay: '',
+    arena: { day: '', tix: 5, pts: 0, rank: 0, wins: 0, losses: 0, best: 0, offers: [] as any[] } }
 }
 export type State = ReturnType<typeof fresh>
 export const capN = (H: State) => CAP + (H.stashBonus || 0)
@@ -145,6 +146,11 @@ export function spawn(st: number, m: string, b: boolean) {
   return { k: f.k, n: b && m !== 'gem' ? pick(BOSSES) : f.n, boss: b, hp: life, max: life,
     dmg: 3.5 * grow(st, 1.17, 1.10) * (b ? 1.6 : 1) * (lair ? 1.25 : 1) * (f.k === 'cult' ? 1.2 : f.k === 'golem' ? .9 : 1), aps: f.k === 'cult' ? 1 : .8 }
 }
+// an Arena opponent: a hero-shaped foe as tough as a boss of that tier; rank champions hit harder
+export function duelFoe(t: number, champ: boolean, name: string) {
+  const life = Math.round(34 * grow(t, 1.22, 1.12) * 3.5 * (champ ? 1.5 : 1.1))
+  return { k: 'duel', n: name, boss: champ, hp: life, max: life, dmg: 3.5 * grow(t, 1.17, 1.10) * 1.6 * (champ ? 1.2 : 1), aps: .9 }
+}
 export function rollGem(st: number) { const b = Math.min(4, Math.floor((st - 1) / 4) + (Math.random() < .15 ? 1 : 0)); return `${pick(Object.keys(GEM))}:${b}` }
 
 /* ---------- the fight, simulated on the server ----------
@@ -160,8 +166,8 @@ const ACTS: Record<string, { dur: number, tele?: number, hits: Hit[] }> = {
   punch: { dur: .5, hits: [{ at: .55, m: 1 }] }, lunge: { dur: .95, tele: .5, hits: [{ at: .66, m: 1.6 }] },
   pound: { dur: 1.1, tele: .45, hits: [{ at: .62, m: 1.8 }] }, fireball: { dur: .9, tele: .4, hits: [{ at: .6, m: 1.5, delay: .15 }] },
   spikes: { dur: 1, tele: .4, hits: [{ at: .6, m: 1.7, delay: .22 }] } }
-const BASIC: Record<string, string[]> = { skel: ['fslash', 'thrust'], cult: ['fslash'], ogre: ['fchop'], golem: ['punch'] }
-const SKILL: Record<string, string> = { skel: 'lunge', cult: 'fireball', ogre: 'pound', golem: 'spikes' }
+const BASIC: Record<string, string[]> = { skel: ['fslash', 'thrust'], cult: ['fslash'], ogre: ['fchop'], golem: ['punch'], duel: ['fslash', 'thrust'] }
+const SKILL: Record<string, string> = { skel: 'lunge', cult: 'fireball', ogre: 'pound', golem: 'spikes', duel: 'lunge' }
 const r2 = (x: number) => Math.round(x * 100) / 100
 
 export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean) {

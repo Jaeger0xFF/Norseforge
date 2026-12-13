@@ -149,12 +149,82 @@ async function weeklyTitles(uid: string, H: G.State) {
   return H.titles[last]
 }
 
+
+/* ---------- Arena: an NPC ladder now; saved real-player champions can join it later ---------- */
+const ARANKS = ['Bronze', 'Silver', 'Gold', 'Einherjar', "Valhalla's Gate"]
+const ACHAMP = [
+  { n: 'Ulf Bonebreaker', m: 'Barbarian', wp: 'kk_mace', sh: 'shield_round_barbarian' },
+  { n: 'Hild the Shieldmaiden', m: 'Knight', wp: 'kk_longsword', sh: 'kk_kite' },
+  { n: 'Jarl Ragnvald', m: 'Barbarian', wp: 'kk_beardaxe', sh: 'kk_tower' },
+  { n: 'Brynhild the Valkyrie', m: 'Knight', wp: 'kk_greatsword', sh: 'kk_tower' }]
+const AFIRST = ['Sigurd', 'Astrid', 'Bjorn', 'Freydis', 'Ivar', 'Gunnhild', 'Leif', 'Sigrid', 'Halfdan', 'Thyra', 'Erik', 'Ragna', 'Torvald', 'Helga', 'Arne', 'Solveig', 'Knut', 'Ingrid', 'Harald', 'Yrsa']
+const AEPI = ['the Grey', 'Ironhand', 'the Bold', 'Wolfsbane', 'Stormborn', 'the Red', 'Axebiter', 'Frostbeard', 'the Fair', 'Shieldbreaker', 'Ravenfriend', 'the Quiet', 'Longstride', 'Bloodaxe', 'Ashwalker']
+const AMODELS = ['Knight', 'Barbarian', 'Rogue', 'Ranger', 'Rogue_Hooded']
+const AWP = ['kk_longsword', 'kk_waraxe', 'kk_beardaxe', 'kk_mace', 'kk_seax', 'kk_greatsword']
+const ASH = ['shield_round', 'shield_round_barbarian', 'kk_kite', 'kk_tower']
+const ATIX = 5, APTS = 100
+// Opponents are matched to the hero's real strength (not stage), measured by simulating duels.
+function winRate(H: G.State, t: number, n = 8) { const g = G.worn(H), sh = !!g.shield; let w = 0; for (let i = 0; i < n; i++) { const d = G.calc(H, g, t), f = G.duelFoe(t, false, 'x'); if (G.fight(d, f, d.maxLife, false, sh).end.win) w++ } return w / n }
+function coinTier(H: G.State) { let lo = 1, hi = 400; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (winRate(H, mid) >= .5) lo = mid; else hi = mid } return lo }
+// Duels are close to all-or-nothing: one tier past the coin flip and the hero nearly always loses.
+// Everyday opponents follow your strength, so points can always be earned. Champions stand at fixed tiers:
+// reaching the next rank means your hero really got stronger.
+const CHAMP_T = [12, 35, 70, 110]
+function makeOffers(H: G.State) {
+  const t = coinTier(H); (H.arena as any).t50 = t
+  return ([[-3, 'Easy', 10], [-1, 'Even', 20], [0, 'Hard', 35]] as [number, string, number][]).map(([o, lbl, pts]) =>
+    ({ n: `${G.pick(AFIRST)} ${G.pick(AEPI)}`, m: G.pick(AMODELS), wp: G.pick(AWP), sh: G.pick(ASH), tier: Math.max(1, t + o), off: o, lbl, pts }))
+}
+function arenaState(H: G.State) {
+  const A: any = H.arena, d = chiDay()
+  if (A.day !== d) { A.day = d; A.tix = ATIX }
+  if (!Array.isArray(A.offers) || A.offers.length !== 3) A.offers = makeOffers(H)
+  return A
+}
+function runArena(H: G.State, body: any) {
+  const A = arenaState(H); if (A.tix < 1) no('No Arena tickets left today. You get 5 new ones tomorrow.')
+  const pick = int(body.pick, 0, 3); let opp: any, champ = false
+  if (pick === 3) {
+    if (A.rank >= 4) no("You already stand at Valhalla's Gate.")
+    if (A.pts < APTS) no(`Earn ${APTS} Arena points to challenge the champion.`)
+    const c = ACHAMP[A.rank]; champ = true; opp = { ...c, tier: CHAMP_T[A.rank], lbl: 'Champion', pts: 0 }
+  } else opp = A.offers[pick]
+  if (!opp) no('Pick an opponent.')
+  // re-checked with the gear worn now, so taking gear off to get weaker offers and putting it back on does not help
+  if (!champ) opp = { ...opp, tier: Math.max(opp.tier, Math.max(1, coinTier(H) + (opp.off ?? 0))) }
+  A.tix--
+  const g = G.worn(H), d = G.calc(H, g, opp.tier), f = G.duelFoe(opp.tier, champ, opp.n)
+  const sim = G.fight(d, f, d.maxLife, false, !!g.shield), won = sim.end.win, res: any = { won, champ, name: opp.n, lbl: opp.lbl }
+  if (won) {
+    const gold = Math.round(G.rand(6, 10) * opp.tier * (champ ? 8 : 3)), valor = champ ? 50 * (A.rank + 1) : Math.round(opp.pts / 2)
+    H.gold += gold; H.valor += valor; res.gold = gold; res.valor = valor; A.wins++
+    if (champ) {
+      A.rank++; A.pts = 0; res.rankUp = ARANKS[A.rank]
+      const r = A.rank >= 4 ? 4 : A.rank === 3 ? 3 : A.rank === 2 ? (Math.random() < .5 ? 3 : 2) : 2
+      const it = G.gen(H, Math.max(1, H.best), false, { r, slot: G.pick(G.SLOTS) }); G.unlock(H, it)
+      if (H.items.length < G.capN(H)) { H.items.push(it); res.chest = { name: it.name, r: it.r, id: it.id } }
+      else { H.scrap += G.salv(it); res.chest = { name: it.name, r: it.r, scrapped: true } }
+      if (A.rank >= 4) { H.titles['arena'] = "Valhalla's Chosen"; H.title = "Valhalla's Chosen"; res.title = "Valhalla's Chosen" }
+    } else {
+      A.pts = A.rank >= 4 ? A.pts + opp.pts : Math.min(APTS, A.pts + opp.pts); res.pts = opp.pts
+      if (A.rank >= 4) A.best = Math.max(A.best || 0, A.pts)
+    }
+  } else { A.losses++; if (!champ) { const lost = Math.min(5, A.pts); A.pts -= lost; res.lost = lost } }
+  A.offers = makeOffers(H)
+  Object.assign(res, { rank: A.rank, rankName: ARANKS[A.rank], total: A.pts, tix: A.tix })
+  const foe = { k: 'duel', n: f.n, boss: champ, max: f.max, m: opp.m, wp: opp.wp, sh: opp.sh }
+  const snap = { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap, valor: H.valor }
+  return { mode: 'arena', tier: opp.tier, won, maxLife: d.maxLife, arena: res,
+    encs: [{ foe, hp0: d.maxLife, sh0: sim.sh0, ev: sim.ev, end: sim.end, rew: { gold: res.gold || 0, xp: 0, ups: 0, snap } }] }
+}
+
 /* ---------- actions ---------- */
 function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G.need(H.lvl)) { H.xp -= G.need(H.lvl); H.lvl++; H.pts += 5; up++ } return up }
 
 function runFight(H: G.State, body: any): any {
   let m = String(body.mode || 'main'), replay = false, tier: number
   if (m === 'endless') return runEndless(H)
+  if (m === 'arena') return runArena(H, body)
   if (m === 'replay') { if (H.stage < 2) no('Clear stage 1 first.'); m = 'main'; replay = true }
   if (!['main', 'boss', 'gem'].includes(m)) no('Unknown mode.')
   if (m === 'main') tier = replay ? H.stage - 1 : H.stage
@@ -264,6 +334,7 @@ function act(H: G.State, a: string, b: any): any {
       const slot = String(b.slot || ''); if (!G.SLOTS.includes(slot)) no('Pick a slot.'); if (H.items.length >= G.capN(H)) no('Your stash is full.')
       H.valor -= price; const it = G.gen(H, Math.max(1, H.best), false, { r: +k.slice(1), slot }); it.new = true; H.items.push(it); G.unlock(H, it); return { bought: it.name, id: it.id }
     }
+    case 'arena': { arenaState(H); return {} }
     case 'prefs': { if (b.autoScrap != null) H.autoScrap = !!b.autoScrap; if (b.lairT != null) H.lairT = int(b.lairT, 1, Math.max(1, H.stage - 1)); return {} }
     case 'reset': {
       const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title }
