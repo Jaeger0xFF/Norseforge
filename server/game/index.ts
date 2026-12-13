@@ -112,7 +112,8 @@ function runEndless(H: G.State) {
     H.gold += go; gold += go; xp += gx; ups += gainXP(H, gx); H.valor += v; valor += v
     const rw: any = { gold: go, xp: gx, valor: v }
     if (w % 5 === 0) { const k = G.rollGem(tier); H.gems[k] = (H.gems[k] || 0) + 1; gems.push(k); rw.gem = G.gemName(k) }
-    if (w % 20 === 0) { H.keys++; keys++; rw.key = true }
+    // no keys from the Rift: they paid for runs, which made an endless loop. Every 20 waves gives a bonus crystal instead.
+    if (w % 20 === 0) { const k = G.rollGem(tier + 8); H.gems[k] = (H.gems[k] || 0) + 1; gems.push(k); rw.gem2 = G.gemName(k) }
     const cr = chestFor(w)
     if (cr >= 0) {
       const it = G.gen(H, tier, false, { r: cr, slot: G.pick(G.SLOTS) }); G.unlock(H, it)
@@ -259,7 +260,7 @@ function act(H: G.State, a: string, b: any): any {
     }
     case 'vshop': {
       const k = String(b.k || ''), price = VSHOP[k]; if (!price) no('Unknown item.'); if (H.valor < price) no('Not enough Valor.')
-      if (k === 'key') { H.valor -= price; H.keys++; return { bought: 'a boss key' } }
+      if (k === 'key') { const d = chiDay(); if (H.vkeyDay === d) no('You can buy 1 key a day with Valor. Come back tomorrow.'); H.valor -= price; H.keys++; H.vkeyDay = d; return { bought: 'a boss key' } }
       const slot = String(b.slot || ''); if (!G.SLOTS.includes(slot)) no('Pick a slot.'); if (H.items.length >= G.capN(H)) no('Your stash is full.')
       H.valor -= price; const it = G.gen(H, Math.max(1, H.best), false, { r: +k.slice(1), slot }); it.new = true; H.items.push(it); G.unlock(H, it); return { bought: it.name, id: it.id }
     }

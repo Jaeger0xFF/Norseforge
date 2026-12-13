@@ -669,7 +669,7 @@ function guideHTML(){
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
-    <ul><li>Every wave: gold, XP and Valor (more Valor the deeper you go)</li><li>Every 5 waves: a crystal · every 20 waves: a boss key</li>
+    <ul><li>Every wave: gold, XP and Valor (more Valor the deeper you go)</li><li>Every 5 waves: a crystal · every 20 waves: a bonus better crystal</li>
     <li>Chests: Rare at waves 10, 20, 30…; Legendary at 25; Legendary or 25% Mythic at 50; Legendary or 50% Mythic at 75; Mythic at 100 and every 25 after</li>
     <li>Looks: Valkyrie Wings at wave 30, Weapon Trail at 50, Rift Aura at 75</li><li>Weekly board: the top 3 each week earn a title</li></ul>
     <h3>Valor shop</h3><p>Pick the slot you want: Rare 40, Legendary 300, Mythic 2,500 Valor, or a boss key for 60. Gear is made for your best stage.</p>
@@ -942,7 +942,7 @@ function vshopView(){
     <label>Rarity</label><div class="sw">${[2,3,4].map(r=>`<button data-act="vsr" data-r="r${r}" aria-pressed="${vsR==='r'+r}" style="color:${RAR[r].c}">${RAR[r].n} · ${P['r'+r]}</button>`).join('')}</div>
     <label>Slot</label><div class="sw">${SLOTS.map(sl=>`<button data-act="vss" data-s="${sl}" aria-pressed="${vsS===sl}">${SN[sl]}</button>`).join('')}</div>
     <div class="acts" style="margin-top:14px"><button class="btn go" data-act="vbuy"${(H.valor||0)<P[vsR]?' disabled':''}>Buy ${RAR[+vsR[1]].n} ${SN[vsS]} for ${P[vsR]} Valor</button>
-      <button class="btn sm" data-act="vkey"${(H.valor||0)<60?' disabled':''}>Boss key · 60 Valor</button><button class="btn sm" data-act="close">Close</button></div></div>`);
+      <button class="btn sm" data-act="vkey"${(H.valor||0)<60||H.vkeyDay===chiDay()?' disabled':''}>Boss key · 60 Valor${H.vkeyDay===chiDay()?' · bought today':' · 1 a day'}</button><button class="btn sm" data-act="close">Close</button></div></div>`);
 }
 function endRun(){
   if(R.finalH){H=R.finalH;norm();save();if(window.G3&&G3.ok)G3.refresh()}
@@ -1270,7 +1270,7 @@ function win(){
   if(R.mode==='endless'){
     const E=R.run.encs[R.encI], rw=E.rew||{}; Object.assign(H,rw.snap||{});
     if(rw.chest){if(rw.chest.r>=3)beam(rw.chest);if(rw.chest.id)R.recent.unshift(rw.chest.id)}
-    say(`Wave ${E.wave} cleared. +${rw.gold} gold, +${rw.valor} Valor${rw.gem?', '+rw.gem:''}${rw.key?', +1 key':''}${rw.chest?`. Chest: ${rw.chest.name}`:''}.`);
+    say(`Wave ${E.wave} cleared. +${rw.gold} gold, +${rw.valor} Valor${rw.gem?', '+rw.gem:''}${rw.gem2?', bonus '+rw.gem2:''}${rw.chest?`. Chest: ${rw.chest.name}`:''}.`);
     if(R.encI>=R.run.encs.length-1){R.on=false;endRiftRun();return}
     R.encI++; drawHeader(); drawArena(); setTimeout(()=>{if(R.on)startEnc()},300/R.speed); return;
   }
