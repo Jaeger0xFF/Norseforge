@@ -86,11 +86,74 @@ async function board(uid: string, H: G.State) {
   await admin.from('leaderboard').upsert({ user_id: uid, name: String(H.name || 'Hero').slice(0, 16), stage: H.best, level: H.lvl, power: G.power(H), updated_at: new Date().toISOString() })
 }
 
+/* ---------- Endless Rift ---------- */
+const chiDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
+const weekOf = (day: string) => { const d = new Date(day + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10) }
+// looks you unlock by reaching a wave
+const LOOKS = [{ w: 30, k: 'valkyrie', n: 'Valkyrie Wings' }, { w: 50, k: 'trail', n: 'Rift Weapon Trail' }, { w: 75, k: 'aura', n: 'Rift Aura' }]
+const VSHOP: Record<string, number> = { r2: 40, r3: 300, r4: 2500, key: 60 }
+const chestFor = (w: number) => w % 25 === 0 ? (w >= 100 ? 4 : w === 50 ? (Math.random() < .25 ? 4 : 3) : w === 75 ? (Math.random() < .5 ? 4 : 3) : 3) : w % 10 === 0 ? 2 : -1
+
+function runEndless(H: G.State) {
+  const day = chiDay(); let paid = false
+  if (H.endless.day === day) { if (H.keys < 1) no('Your free Endless run today is used. Extra runs cost 1 key.'); H.keys--; paid = true }
+  H.endless.day = day
+  const g = G.worn(H), hasSh = !!g.shield, encs: any[] = []
+  let hp = G.calc(H, g, 1).maxLife, und = false, w = 0, valor = 0
+  const loot: any[] = [], gems: string[] = []; let keys = 0, gold = 0, xp = 0, ups = 0, scrap = 0
+  while (w < 300) {
+    w++
+    const tier = w, boss = w % 10 === 0, d = G.calc(H, g, tier), f = G.spawn(tier, 'main', boss)
+    const sim = G.fight(d, f, hp, und, hasSh); und = sim.und
+    const enc: any = { wave: w, foe: { k: f.k, n: f.n, boss: f.boss, max: f.max }, hp0: Math.round(hp * 100) / 100, sh0: sim.sh0, ev: sim.ev, end: sim.end, maxLife: d.maxLife }
+    encs.push(enc)
+    if (!sim.end.win) break
+    const go = Math.round(G.rand(3, 6) * tier * (boss ? 4 : 1)), gx = Math.round(8 * tier * (boss ? 4 : 1)), v = 1 + Math.floor(w / 10)
+    H.gold += go; gold += go; xp += gx; ups += gainXP(H, gx); H.valor += v; valor += v
+    const rw: any = { gold: go, xp: gx, valor: v }
+    if (w % 5 === 0) { const k = G.rollGem(tier); H.gems[k] = (H.gems[k] || 0) + 1; gems.push(k); rw.gem = G.gemName(k) }
+    if (w % 20 === 0) { H.keys++; keys++; rw.key = true }
+    const cr = chestFor(w)
+    if (cr >= 0) {
+      const it = G.gen(H, tier, false, { r: cr, slot: G.pick(G.SLOTS) }); G.unlock(H, it)
+      if (H.items.length >= G.capN(H)) { H.scrap += G.salv(it); scrap += G.salv(it); rw.chest = { name: it.name, r: it.r, scrapped: true } }
+      else { H.items.push(it); loot.push({ id: it.id, name: it.name, r: it.r }); rw.chest = { name: it.name, r: it.r, id: it.id } }
+    }
+    enc.rew = { ...rw, snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap, valor: H.valor } }
+    hp = Math.min(d.maxLife, sim.hp + d.maxLife * .15)
+  }
+  const reached = encs[encs.length - 1].end.win ? w : w - 1
+  const record = reached > H.endless.best; if (record) H.endless.best = reached
+  const unlocked: string[] = []
+  for (const L of LOOKS) if (reached >= L.w && !H.cos[L.k]) {
+    H.cos[L.k] = true; unlocked.push(L.n)
+    if (L.k === 'valkyrie') H.ward['wings|Valkyrie Wings|4'] = 1
+    else (H.fx as any)[L.k] = true
+  }
+  return { mode: 'endless', tier: 1, won: false, encs, endless: { reached, record, best: H.endless.best, valor, gold, xp, ups, keys, gems: gems.map(G.gemName), loot, scrap, unlocked, paid, week: weekOf(day) } }
+}
+async function endlessBoard(uid: string, H: G.State, week: string, reached: number) {
+  const { data } = await admin.from('endless_board').select('best').eq('week', week).eq('user_id', uid).maybeSingle()
+  if (data && data.best >= reached) return
+  await admin.from('endless_board').upsert({ week, user_id: uid, name: String(H.name || 'Hero').slice(0, 16), best: reached, updated_at: new Date().toISOString() })
+}
+// last week's top 3 earn a title the next time they open the game
+async function weeklyTitles(uid: string, H: G.State) {
+  const last = weekOf(chiDay(new Date(Date.now() - 7 * 864e5)))
+  if (H.titles[last] !== undefined) return null
+  const { data } = await admin.from('endless_board').select('user_id,best').eq('week', last).gt('best', 0).order('best', { ascending: false }).limit(3)
+  const rank = (data || []).findIndex((r: any) => r.user_id === uid)
+  H.titles[last] = rank < 0 ? '' : rank === 0 ? 'Rift Champion' : 'Rift Veteran'
+  if (rank >= 0) H.title = H.titles[last]
+  return H.titles[last]
+}
+
 /* ---------- actions ---------- */
 function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G.need(H.lvl)) { H.xp -= G.need(H.lvl); H.lvl++; H.pts += 5; up++ } return up }
 
-function runFight(H: G.State, body: any) {
+function runFight(H: G.State, body: any): any {
   let m = String(body.mode || 'main'), replay = false, tier: number
+  if (m === 'endless') return runEndless(H)
   if (m === 'replay') { if (H.stage < 2) no('Clear stage 1 first.'); m = 'main'; replay = true }
   if (!['main', 'boss', 'gem'].includes(m)) no('Unknown mode.')
   if (m === 'main') tier = replay ? H.stage - 1 : H.stage
@@ -171,11 +234,19 @@ function act(H: G.State, a: string, b: any): any {
       for (const k in lim) if (L[k] != null) (H as any)[k] = int(L[k], 0, lim[k])
       if (L.app && typeof L.app === 'object') for (const sl of G.SLOTS) { const v = L.app[sl]; if (v === undefined) continue; if (!v) delete H.app[sl]; else if (v === 'hide' || H.ward[v]) H.app[sl] = String(v) }
       if (L.made) H.made = true
+      if (L.fx && typeof L.fx === 'object') for (const k of ['aura', 'trail']) if (L.fx[k] != null) (H.fx as any)[k] = !!L.fx[k] && !!H.cos[k]
+      if (L.title != null) H.title = Object.values(H.titles).includes(String(L.title)) ? String(L.title) : ''
       return {}
+    }
+    case 'vshop': {
+      const k = String(b.k || ''), price = VSHOP[k]; if (!price) no('Unknown item.'); if (H.valor < price) no('Not enough Valor.')
+      if (k === 'key') { H.valor -= price; H.keys++; return { bought: 'a boss key' } }
+      const slot = String(b.slot || ''); if (!G.SLOTS.includes(slot)) no('Pick a slot.'); if (H.items.length >= G.capN(H)) no('Your stash is full.')
+      H.valor -= price; const it = G.gen(H, Math.max(1, H.best), false, { r: +k.slice(1), slot }); it.new = true; H.items.push(it); G.unlock(H, it); return { bought: it.name, id: it.id }
     }
     case 'prefs': { if (b.autoScrap != null) H.autoScrap = !!b.autoScrap; if (b.lairT != null) H.lairT = int(b.lairT, 1, Math.max(1, H.stage - 1)); return {} }
     case 'reset': {
-      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys) }
+      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title }
       const F = G.fresh(); Object.keys(H).forEach((k) => delete (H as any)[k]); Object.assign(H, F, keep); G.starter(H); return {}
     }
     default: no('Unknown action.')
@@ -203,13 +274,14 @@ Deno.serve(async (req) => {
     }
     for (let tries = 0; tries < 4; tries++) {
       const { H, v } = await loadState(uid)
-      let out: any = {}
-      if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++ }
+      let out: any = {}, titleCheck: string | null = null
+      if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
       else if (a === 'fight') out = runFight(H, body)
       else out = act(H, a, body)
-      const changed = a !== 'state' || extra.daily || extra.bonus
+      const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null
       if (changed && !(await saveState(uid, H, v))) continue
+      if (a === 'fight' && out.endless) await endlessBoard(uid, H, out.endless.week, out.endless.reached)
       if (a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade') await board(uid, H)
       const { data: w } = await admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle()
       return json({ ok: true, state: H, ...extra, ...out, wallet: w ? w.gems : 0, guest: !!user.is_anonymous, email: user.email ?? null })

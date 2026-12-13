@@ -79,6 +79,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
     <span class="chip" style="color:var(--gold)">Gold<b id="cGold">0</b></span>
     <span class="chip" style="color:#b9a6ff">Scrap<b id="cScrap">0</b></span>
     <span class="chip" style="color:#ff8f6b">Keys<b id="cKeys">1</b></span>
+    <span class="chip" style="color:#c49bff">Valor<b id="cValor">0</b></span>
   </div>
   <div class="xp" title="Experience"><i id="xpBar"></i></div>
 </header>
@@ -200,6 +201,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
   <div class="portals">
     <article class="portal p-main"><svg class="pi"><use href="#i-weapon"/></svg><h3>Main Path</h3><p class="sub">Push deeper into the mountain: 3 fights and a boss per stage. Every boss drops a key.</p><p class="info" id="mainInfo"></p><button class="btn go" data-act="mode" data-m="main">Enter</button><button class="btn sm" id="replayBtn" data-act="mode" data-m="replay" style="margin-top:8px;width:100%">Replay previous stage</button></article>
     <article class="portal p-boss"><svg class="pi"><use href="#i-skull"/></svg><h3>Boss Lair</h3><p class="sub">One tough boss with 3 drops, at least one Rare, and better Legendary and Mythic odds. Costs 1 key.</p><label class="info" for="lairTier">Tier <select id="lairTier"></select></label><p class="info" id="bossInfo" style="margin-top:0"></p><button class="btn go" id="bossGo" data-act="mode" data-m="boss">Enter</button></article>
+    <article class="portal p-rift" style="--pc:#a060ff"><svg class="pi" style="color:#c49bff"><use href="#i-gem"/></svg><h3 style="color:#c49bff">Endless Rift</h3><p class="sub">Waves that never stop. One free run a day, then 1 key a run. Earn Valor, chests and rare looks.</p><p class="info" id="riftInfo"></p><button class="btn go" data-act="mode" data-m="endless">Enter</button><button class="btn sm" data-act="vshop" style="margin-top:8px;width:100%">Valor shop</button></article>
     <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Crystal Mine</h3><p class="sub">Smash 5 crystal golems for crystals. Socket crystals into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
   </div>
 </section>
@@ -220,6 +222,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
   <button class="btn go" id="fightBtn">Fight</button>
   <button class="btn sm" id="autoBtn" aria-pressed="false">Auto-farm: off</button>
   <button class="btn sm" id="speedBtn">Speed 1x</button>
+  <button class="btn sm" id="skipBtn" hidden>Skip to results</button>
   <button class="btn sm" id="bloodBtn" aria-pressed="true">Blood: on</button>
   <button class="btn sm" id="soundBtn" aria-pressed="true">Sound: on</button>
   <span class="msg" id="msg" aria-live="polite"></span>
@@ -541,12 +544,12 @@ function slotBtn(sl){
     :`<button class="gs empty" data-act="filter" data-f="${sl}"><svg><use href="#i-${sl}"/></svg><b>${SN[sl]}</b><span>Empty</span></button>`;
 }
 function drawHeader(){
-  $('cLvl').textContent=H.lvl; $('cStage').textContent=H.stage; $('cGold').textContent=H.gold; $('cScrap').textContent=H.scrap; $('cKeys').textContent=H.keys;
+  $('cLvl').textContent=H.lvl; $('cStage').textContent=H.stage; $('cGold').textContent=H.gold; $('cScrap').textContent=H.scrap; $('cKeys').textContent=H.keys; $('cValor').textContent=H.valor||0;
   $('xpBar').style.width=Math.min(100,100*H.xp/need(H.lvl))+'%';
 }
 function drawSheet(){
   const g=worn(), s=calc(g);
-  $('sheetName').textContent=`${H.name} · Level ${H.lvl}`;
+  $('sheetName').textContent=`${H.name} · Level ${H.lvl}${H.title?' · '+H.title:''}`;
   if(window.G3&&G3.ok&&G3.preview)G3.preview(); else $('bigFig').innerHTML=heroSVG(H,g);
   $('slotsL').innerHTML=['helmet','chest','gloves','pants'].map(slotBtn).join('');
   $('slotsR').innerHTML=['weapon','shield','boots','wings'].map(slotBtn).join('');
@@ -605,6 +608,11 @@ function guideHTML(){
   if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
+    <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
+    <ul><li>Every wave: gold, XP and Valor (more Valor the deeper you go)</li><li>Every 5 waves: a crystal · every 20 waves: a boss key</li>
+    <li>Chests: Rare at waves 10, 20, 30…; Legendary at 25; Legendary or 25% Mythic at 50; Legendary or 50% Mythic at 75; Mythic at 100 and every 25 after</li>
+    <li>Looks: Valkyrie Wings at wave 30, Weapon Trail at 50, Rift Aura at 75</li><li>Weekly board: the top 3 each week earn a title</li></ul>
+    <h3>Valor shop</h3><p>Pick the slot you want: Rare 40, Legendary 300, Mythic 2,500 Valor, or a boss key for 60. Gear is made for your best stage.</p>
     <h3>Keys</h3><ul><li>Main Path bosses drop 1</li><li>1 free key every day (Central time)</li><li>Add your email: 1 key + 500 gems, once</li><li>Store: 25 gems</li></ul>
     <h3>Levels</h3><p>Every level gives 5 points to spend on Strength, Dexterity or Vitality.</p>`;
   if(itab==='stats')return `<table><tbody>${Object.entries(AF).map(([k,a])=>`<tr><td><b>${a.l}</b></td><td>${STATDESC[k]||''}</td></tr>`).join('')}</tbody></table>
@@ -636,14 +644,15 @@ function drawArena(){
   $('heroNm').textContent=H.name; if(HE&&!R.on){buildRig(HE);if(window.G3&&G3.ok)G3.refresh()}
   const f=R.foe;
   $('foeNm').textContent=f?f.n:'Waiting…';
-  const m=R.mode, N=ENCS[m], tier=R.tier||H.stage;
+  const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
   if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
-  $('arena').classList.toggle('boss',m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
-  $('encLbl').textContent=m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
-  $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
+  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
+  $('encLbl').textContent=EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
-  $('fightBtn').textContent=R.on?'Retreat':m==='boss'?`Fight again (1 key, ${H.keys} left)`:'Fight';
-  $('fightBtn').disabled=!R.on&&m==='boss'&&H.keys<1;
+  $('skipBtn').hidden=!(R.on&&EL);
+  $('fightBtn').textContent=R.on?'Retreat':EL?(riftFree()?'Endless: free run':`Endless again (1 key, ${H.keys} left)`):m==='boss'?`Fight again (1 key, ${H.keys} left)`:'Fight';
+  $('fightBtn').disabled=!R.on&&(m==='boss'||EL&&!riftFree())&&H.keys<1;
   $('autoBtn').textContent=`Auto-farm: ${R.auto?'on':'off'}`; $('autoBtn').setAttribute('aria-pressed',R.auto);
   $('speedBtn').textContent=`Speed ${R.speed}x`;
   $('soundBtn').textContent=`Sound: ${soundOn()?'on':'off'}`; $('soundBtn').setAttribute('aria-pressed',soundOn());
@@ -670,7 +679,8 @@ function campHot(three){
    `<div class="hot" id="hot-main"><button class="hotb" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>${H.stage>1?`<button class="hotr" data-act="mode" data-m="replay">↺ Replay ${H.stage-1}</button>`:''}</div>`+
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}`)+`</div>`+
-   `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt}</button>`;
+   `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt}</button>`+
+   `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run ready':'1 key per run'} · Best ${(H.endless&&H.endless.best)||0}</button><button class="hotr" data-act="vshop">Valor shop · ${H.valor||0}</button></div>`;
 }
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
@@ -744,6 +754,7 @@ function drawHome(){
   $('bossInfo').textContent=cleared<1?'Clear Stage 1 to unlock.':`Keys: ${H.keys}${H.keys<1?'. Beat Main Path bosses for more.':''}`;
   $('bossGo').disabled=cleared<1||H.keys<1;
   const gt=Math.max(1,H.stage-1), base=Math.min(4,Math.floor((gt-1)/4));
+  $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
 function showView(v){document.body.dataset.view=v;$('homeView').hidden=v!=='home';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
@@ -795,6 +806,8 @@ function custView(first){
     <label>Beard</label>${sw('beard',BEARD,i=>BEARD[i])}
     <label>War paint</label>${sw('paint',PAINT,i=>i?'Paint colour '+i:'No paint')}`}
     <label>Cloak</label>${sw('cape',CAPE,i=>'Cloak colour '+(i+1))}
+    ${H.cos&&(H.cos.aura||H.cos.trail)?`<label>Endless Rift looks</label><div class="sw">${[['aura','Rift Aura'],['trail','Weapon Trail']].filter(([k])=>H.cos[k]).map(([k,l])=>`<button data-act="fx" data-k="${k}" aria-pressed="${!!(H.fx&&H.fx[k])}">${l}</button>`).join('')}</div>`:''}
+    ${Object.values(H.titles||{}).some(Boolean)?`<label>Title</label><div class="sw">${[['','None'],...[...new Set(Object.values(H.titles).filter(Boolean))].map(t=>[t,t])].map(([v,l])=>`<button data-act="title" data-v="${v}" aria-pressed="${(H.title||'')===v}">${l}</button>`).join('')}</div>`:''}
     <h3 style="color:var(--gold);font-size:19px;margin-top:16px">Gear looks</h3><p class="sub">Every piece you find unlocks its look. Pick any look per slot; your stats stay the same.</p>
     ${SLOTS.map(sl=>{const ks=Object.keys(H.ward).filter(k=>k.startsWith(sl+'|')).sort((a,b)=>b.split('|')[2]-a.split('|')[2]||a.localeCompare(b)),cur=H.app[sl]||'';
       return `<label>${SN[sl]}</label><div class="sw">${[['','Equipped'],['hide','Hidden'],...ks.map(k=>[k,k.split('|')[1]])].map(([v,l])=>`<button data-act="app" data-s="${sl}" data-v="${v}" aria-pressed="${cur===v}"${v&&v!=='hide'?` style="color:${RAR[+v.split('|')[2]].c}" title="${RAR[+v.split('|')[2]].n}"`:''}>${esc(l)}</button>`).join('')}</div>`}).join('')}
@@ -816,15 +829,39 @@ function enter(m){
   const rp=m==='replay';
   if(m==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair.');
   if(rp&&H.stage<2)return;
+  if(m==='endless'&&!riftFree()&&H.keys<1)return say('Your free Endless run today is used. Extra runs cost 1 key.');
   R.asking=true; say('Heading out…');
   api('fight',{mode:m,tier:H.lairT},true).then(r=>{
     R.asking=false;
     const mm=r.mode, tier=r.tier;
-    if(mm==='boss')H.keys=Math.max(0,H.keys-1);
+    if(mm==='boss'||mm==='endless'&&r.endless.paid)H.keys=Math.max(0,H.keys-1); if(mm==='endless'){H.endless=H.endless||{};H.endless.day=chiDay();R.auto=false}
     Object.assign(R,{mode:mm,tier,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-    showView('battle'); say(mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
+    showView('battle'); say(mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
     drawAll(); startEnc();
   }).catch(()=>{R.asking=false;R.auto=false;drawArena()});
+}
+const chiDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+const riftFree=()=>!H.endless||H.endless.day!==chiDay();
+function endRiftRun(){
+  const e=R.run&&R.run.endless; R.enc=0; endRun(); drawAll(); $('skipBtn').hidden=true;
+  if(!e)return;
+  const li=(x)=>`<li>${x}</li>`;
+  openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">Endless Rift</h3>
+    <p style="font-size:20px;margin:6px 0"><b>Wave ${e.reached}</b>${e.record?' · <span style="color:#7fe08a">New record!</span>':` · Best ${e.best}`}</p>
+    <ul>${li(`+${e.valor} Valor (you have ${H.valor})`)}${li(`+${e.gold} gold, +${e.xp} XP${e.ups?` · ${e.ups} level${e.ups>1?'s':''} up!`:''}`)}${e.keys?li(`+${e.keys} boss key${e.keys>1?'s':''}`):''}${e.gems.length?li(`Crystals: ${e.gems.join(', ')}`):''}
+      ${e.loot.map(x=>li(`Chest: <b style="color:${RAR[x.r].c}">${esc(x.name)}</b>`)).join('')}${e.scrap?li(`Stash full: chests salvaged for ${e.scrap} scrap`):''}
+      ${e.unlocked.map(n=>li(`<b style="color:#c49bff">Unlocked look: ${n}</b> (turn it on in Customize)`)).join('')}</ul>
+    <p class="sub">Your best wave this week goes on the Endless leaderboard under ⚙. The top 3 each week earn a title.</p>
+    <div class="acts"><button class="btn go" data-act="close">Done</button><button class="btn sm" data-act="vshop">Valor shop</button></div></div>`);
+}
+let vsR='r3',vsS='weapon';
+function vshopView(){
+  const P={r2:40,r3:300,r4:2500};
+  openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">Valor shop</h3><p>You have <b style="color:#c49bff">${H.valor||0} Valor</b>. Earn more in the Endless Rift. Gear is made for your best stage (${H.best}).</p>
+    <label>Rarity</label><div class="sw">${[2,3,4].map(r=>`<button data-act="vsr" data-r="r${r}" aria-pressed="${vsR==='r'+r}" style="color:${RAR[r].c}">${RAR[r].n} · ${P['r'+r]}</button>`).join('')}</div>
+    <label>Slot</label><div class="sw">${SLOTS.map(sl=>`<button data-act="vss" data-s="${sl}" aria-pressed="${vsS===sl}">${SN[sl]}</button>`).join('')}</div>
+    <div class="acts" style="margin-top:14px"><button class="btn go" data-act="vbuy"${(H.valor||0)<P[vsR]?' disabled':''}>Buy ${RAR[+vsR[1]].n} ${SN[vsS]} for ${P[vsR]} Valor</button>
+      <button class="btn sm" data-act="vkey"${(H.valor||0)<60?' disabled':''}>Boss key · 60 Valor</button><button class="btn sm" data-act="close">Close</button></div></div>`);
 }
 function endRun(){
   if(R.finalH){H=R.finalH;norm();save();if(window.G3&&G3.ok)G3.refresh()}
@@ -1134,7 +1171,7 @@ function loop(now){
 function ensureLoop(){if(!R.raf){R.last=0;R.raf=requestAnimationFrame(loop)}}
 function startEnc(){
   const E=R.run.encs[R.encI]; R.enc=R.encI;
-  R.d=calc(worn()); R.d.maxLife=R.run.maxLife||R.d.maxLife; R.hp=E.hp0;
+  R.d=calc(worn()); R.d.maxLife=E.maxLife||R.run.maxLife||R.d.maxLife; R.hp=E.hp0;
   clearGore(); R.timers=[]; R.endT=0; R.cur=undefined;
   R.foe={...E.foe,hp:E.foe.max}; const f=R.foe;
   R.sh=E.sh0||0; R.script={ev:E.ev,i:0,end:E.end}; R.st=0; R.clockOn=false;
@@ -1149,6 +1186,13 @@ function gainXP(x){H.xp+=x;let up=0;while(H.xp>=need(H.lvl)){H.xp-=need(H.lvl);H
 function beam(it){sfx('bell',.9);const b=$('beam');b.style.setProperty('--rc',RAR[it.r].c);b.innerHTML=`<span>${RAR[it.r].n.toUpperCase()}</span><b>${esc(it.name)}</b>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 function win(){
   if(!R.on||!R.run) return;
+  if(R.mode==='endless'){
+    const E=R.run.encs[R.encI], rw=E.rew||{}; Object.assign(H,rw.snap||{});
+    if(rw.chest){if(rw.chest.r>=3)beam(rw.chest);if(rw.chest.id)R.recent.unshift(rw.chest.id)}
+    say(`Wave ${E.wave} cleared. +${rw.gold} gold, +${rw.valor} Valor${rw.gem?', '+rw.gem:''}${rw.key?', +1 key':''}${rw.chest?`. Chest: ${rw.chest.name}`:''}.`);
+    if(R.encI>=R.run.encs.length-1){R.on=false;endRiftRun();return}
+    R.encI++; drawHeader(); drawArena(); setTimeout(()=>{if(R.on)startEnc()},300/R.speed); return;
+  }
   const E=R.run.encs[R.encI], f=R.foe, rw=E.rew||{}, m=R.mode, st=R.tier, last=R.encI>=R.run.encs.length-1;
   Object.assign(H,rw.snap||{}); if(rw.ups){fxAt(HE,'Level up!','heal')}
   (rw.kept||[]).forEach(id=>R.recent.unshift(id)); R.recent=R.recent.slice(0,6);
@@ -1168,6 +1212,7 @@ function win(){
   }
 }
 function lose(){
+  if(R.mode==='endless'){vo('game_over');R.on=false;R.hp=null;R.foe=null;return endRiftRun()}
   vo(R.mode==='boss'?'game_over':'you_lose');
   R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; endRun();
   say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
@@ -1186,6 +1231,12 @@ document.addEventListener('click',e=>{
         else{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}}
       catch(_){alert(land?'Turn your phone upright again.':'Turn your phone sideways for a wider view of the camp.')}
       setTimeout(()=>{if(!$('homeView').hidden)$('scene').scrollIntoView({block:'start'})},450)})();return}
+  if(a==='vshop')return vshopView();
+  if(a==='vsr'){vsR=b.dataset.r;return vshopView()}
+  if(a==='vss'){vsS=b.dataset.s;return vshopView()}
+  if(a==='vbuy'||a==='vkey'){b.disabled=true;api('vshop',a==='vkey'?{k:'key'}:{k:vsR,slot:vsS}).then(r=>{say(`Bought ${r.bought}.`);drawAll();vshopView()}).catch(()=>{b.disabled=false});return}
+  if(a==='fx'){const k=b.dataset.k;H.fx=H.fx||{};H.fx[k]=!H.fx[k];b.setAttribute('aria-pressed',!!H.fx[k]);showPrev();window.NET&&NET.ready&&NET.call('look',{look:{fx:{[k]:H.fx[k]}}}).then(setState).catch(()=>{});return}
+  if(a==='title'){H.title=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));window.NET&&NET.ready&&NET.call('look',{look:{title:H.title}}).then(setState).catch(()=>{});return}
   if(a==='info')return infoView();
   if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}
   if(a==='infoX')return $('infoM').classList.remove('on');
@@ -1226,7 +1277,8 @@ $('infoM').addEventListener('click',e=>{if(e.target.id==='infoM')$('infoM').clas
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('setM').classList.remove('on');$('infoM').classList.remove('on')}});
 $('soundBtn').addEventListener('click',()=>{PREF.sound=!soundOn();savePref();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
 $('bloodBtn').addEventListener('click',()=>{PREF.blood=!bloodOn();if(!PREF.blood)clearGore();savePref();drawArena()});
-$('autoBtn').addEventListener('click',()=>{R.auto=!R.auto;drawArena()});
+$('autoBtn').addEventListener('click',()=>{if(R.mode==='endless')return say('Auto-farm is off in the Endless Rift.');R.auto=!R.auto;drawArena()});
+$('skipBtn').addEventListener('click',()=>{if(!R.on||R.mode!=='endless')return;R.on=false;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}clearGore();endRiftRun()});
 $('speedBtn').addEventListener('click',()=>{R.speed=R.speed===1?2:R.speed===2?4:1;drawArena()});
 $('custBtn').addEventListener('click',()=>{confirmReset=false;custView(false)});
 $('autoScrapBtn').addEventListener('click',()=>{api('prefs',{autoScrap:H.autoScrap===false}).then(drawStash).catch(()=>{})});
@@ -1238,8 +1290,8 @@ load();
 window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){return R},get HE(){return HE},get FO(){return FO},
   goldPack:()=>250*Math.max(1,H.stage),
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
-  setState(r,first){setState(r);if(r.daily)window.DAILY=1;if(!R.on)drawAll();if(first&&!H.made)custView(true)},
-  campGo(k){if(k==='hero')return showView('hero');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
+  setState(r,first){setState(r);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 }
@@ -1286,12 +1338,12 @@ function wingMat(o){const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSid
 function limb(a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,d.length(),7),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());m.castShadow=true;return m}
 /* imported wing models (Stylized Wings by jaeysart): one skinned mesh per half, folding at the elbow */
 let WD; const WDp=fetch('a3d-wings.json').then(r=>r.ok?r.json():null).then(j=>{WD=j}).catch(()=>{WD=null});
-const WT={'Feathered Wings':'wing02_L','Ember Wings':'wing03_L','Bone Wings':'wing01_L','Void Wings':'wing01_L','Crystal Wings':'wing03_L'};
+const WT={'Valkyrie Wings':'wing02_L','Feathered Wings':'wing02_L','Ember Wings':'wing03_L','Bone Wings':'wing01_L','Void Wings':'wing01_L','Crystal Wings':'wing03_L'};
 function wingHalfModel(it,d){
   const n=it.nm, R=AS.RAR[it.r], rc=C(R.c), hi=it.r>=3, half=new THREE.Group(), mats=[];
   const geo=new THREE.BufferGeometry(), N=d.p.length/3, sI=new Uint16Array(N*4), sW=new Float32Array(N*4), col=new Float32Array(N*3);
   geo.setAttribute('position',new THREE.Float32BufferAttribute(d.p,3)); geo.setIndex(d.i); geo.computeVertexNormals();
-  const pal={'Feathered Wings':[C(R.c).multiplyScalar(.35),C(R.c).lerp(C(0xffffff),.45)],'Ember Wings':[C(0x7a0e02),C(0xffd060)],'Bone Wings':[C(0xe6dcc4),C(0x7a1414)],
+  const pal={'Valkyrie Wings':[C(0xf4ecd8),C(0xffd36b)],'Feathered Wings':[C(R.c).multiplyScalar(.35),C(R.c).lerp(C(0xffffff),.45)],'Ember Wings':[C(0x7a0e02),C(0xffd060)],'Bone Wings':[C(0xe6dcc4),C(0x7a1414)],
     'Void Wings':[C(0x08030f),C(0x5a1fa0)],'Crystal Wings':[C(0x6fe0ff),C(0xd9b6ff)]}[n]||[C(0x555555),rc];
   const t=new THREE.Color(), maxY=Math.max(...d.p.filter((_,i)=>i%3===1));
   for(let i=0;i<N;i++){const w=d.w[i];sI[i*4+1]=1;sW[i*4]=1-w;sW[i*4+1]=w;
@@ -1301,6 +1353,7 @@ function wingHalfModel(it,d){
   const mat=n==='Ember Wings'?wingMat({...o,roughness:.45,emissive:0xff4a0a,emissiveIntensity:.55}):
     n==='Void Wings'?wingMat({...o,roughness:.3,metalness:.4,emissive:0x5a1aa0,emissiveIntensity:.45}):
     n==='Crystal Wings'?wingMat({...o,transparent:true,opacity:.72,metalness:.35,roughness:.08,emissive:0x2aa8c8,emissiveIntensity:.5}):
+    n==='Valkyrie Wings'?wingMat({...o,roughness:.35,metalness:.25,emissive:0xffc860,emissiveIntensity:.45}):
     n==='Bone Wings'?wingMat({...o,roughness:.55,emissive:rc,emissiveIntensity:hi?.25:0}):
     wingMat({...o,roughness:.5,sheen:1,emissive:rc,emissiveIntensity:hi?.4:.06});
   mats.push(mat);
@@ -1441,15 +1494,49 @@ function tintAll(g,W,H){
     const R=it?AS.RAR[it.r]:null; tint(o.material,R&&it.r>0?C(R.c):null,R?.3:0,R&&it.r>=3?C(R.c).multiplyScalar(.3):null)});
 }
 let wdWait=false;
+/* Endless Rift looks: a glowing aura at the feet and a light trail behind the weapon */
+const riftTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,30,64,64,64);g.addColorStop(0,'rgba(200,140,255,0)');g.addColorStop(.55,'rgba(190,120,255,.9)');g.addColorStop(.8,'rgba(120,60,255,.35)');g.addColorStop(1,'rgba(80,20,200,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+function fxLook(g,H){
+  const fx=H.fx||{};
+  if(fx.aura&&!g.aura){const a=new THREE.Group();
+    const ring=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:riftTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;a.add(ring);
+    const N=36,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3),life=new Float32Array(N);for(let i=0;i<N;i++){life[i]=Math.random()}
+    pg.setAttribute('position',new THREE.BufferAttribute(pp,3));const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xc49bff,size:.07,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));a.add(pts);
+    a.userData={ring,pts,life};g.grp.add(a);g.aura=a}
+  if(!fx.aura&&g.aura){g.aura.parent&&g.aura.parent.remove(g.aura);g.aura=null}
+  g.trailOn=!!fx.trail; if(!g.trailOn&&g.trail){g.trail.parent&&g.trail.parent.remove(g.trail);g.trail=null}
+}
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
+function fxTick(g,dt,t){
+  if(g.aura){const u=g.aura.userData;u.ring.rotation.z+=dt*.6;u.ring.material.opacity=.75+.25*Math.sin(t*3);const p=u.pts.geometry.attributes.position;
+    for(let i=0;i<u.life.length;i++){u.life[i]+=dt*.5;if(u.life[i]>1)u.life[i]=0;const a=i*2.4+u.life[i]*1.5,r=.55+.25*Math.sin(i);p.setXYZ(i,Math.cos(a)*r,u.life[i]*2.2,Math.sin(a)*r)}p.needsUpdate=true}
+  const w=g.att&&g.att.r&&g.att.r.obj;
+  if(!g.trailOn||!w||!g.grp.parent){if(g.trail)g.trail.visible=false;return}
+  if(!w.userData.tip){w.updateMatrixWorld(true);const inv=w.matrixWorld.clone().invert(),box=new THREE.Box3();
+    w.traverse(m=>{if(m.isMesh){m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld)))}});
+    const sz=box.getSize(new THREE.Vector3()),ax=sz.x>sz.y?(sz.x>sz.z?'x':'z'):(sz.y>sz.z?'y':'z'),tip=box.getCenter(new THREE.Vector3());
+    tip[ax]=Math.abs(box.max[ax])>Math.abs(box.min[ax])?box.max[ax]:box.min[ax];w.userData.tip=tip;w.userData.base=tip.clone().multiplyScalar(.35)}
+  if(!g.trail){const N=18,geo=new THREE.BufferGeometry(),pos=new Float32Array(N*2*3),col=new Float32Array(N*2*3),idx=[];
+    for(let i=0;i<N;i++){const k=1-i/(N-1);for(const j of [0,1]){col.set([.75*k,.45*k,1*k],(i*2+j)*3)}if(i<N-1)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);
+    g.trail=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));g.trail.frustumCulled=false;g.trail.userData.n=N;g.trail.userData.fresh=true}
+  let sc=g.grp; while(sc.parent)sc=sc.parent; if(g.trail.parent!==sc){sc.add(g.trail);g.trail.userData.fresh=true}
+  g.trail.visible=true; w.updateMatrixWorld(true); _v1.copy(w.userData.tip).applyMatrix4(w.matrixWorld); _v2.copy(w.userData.base).applyMatrix4(w.matrixWorld);
+  const a=g.trail.geometry.attributes.position.array,N=g.trail.userData.n;
+  if(g.trail.userData.fresh){for(let i=0;i<N;i++){a.set([_v1.x,_v1.y,_v1.z],i*6);a.set([_v2.x,_v2.y,_v2.z],i*6+3)}g.trail.userData.fresh=false}
+  else{a.copyWithin(6,0,(N-1)*6);a.set([_v1.x,_v1.y,_v1.z],0);a.set([_v2.x,_v2.y,_v2.z],3)}
+  g.trail.geometry.attributes.position.needsUpdate=true;
+}
 function heroLook(F){
   if(WD===undefined&&!wdWait){wdWait=true;WDp.then(()=>{G3.refresh();if(pv.F)heroLook(pv.F)})}
   const g=F.g3; if(!g)return; const W=AS.applyApp(AS.worn()), H=AS.H, base=MODELS[H.model3||0];
-  const key=JSON.stringify([H.model3,H.cape,...AS.SLOTS.map(s=>W[s]?W[s].nm+W[s].r:'-')]); if(g.look===key)return; g.look=key;
+  const key=JSON.stringify([H.fx,H.model3,H.cape,...AS.SLOTS.map(s=>W[s]?W[s].nm+W[s].r:'-')]); if(g.look===key)return; g.look=key;
   dress(g,outfit(W,base)).then(()=>tintAll(g,W,H)).catch(e=>console.warn('outfit',e));
   tintAll(g,W,H);
   attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm):null,W.weapon?W.weapon.r:null,'r');
   attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l');
   if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);const wm=g.wing.userData.mats;g.mats=g.mats.filter(m=>!wm.includes(m));g.wing=null}
+  fxLook(g,H);
   if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);const cp=g.m.worldToLocal(ch.getWorldPosition(new THREE.Vector3()));g.wing.position.set(0,cp.y+.12,cp.z-.34);g.wing.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
@@ -1532,7 +1619,7 @@ function sync(F,o,dt){
   const t=AS.R.time||0, pulse=.75+.25*Math.sin(t*4);
   for(const mt of g.mats){if(!mt.emissive)continue;const e0=mt.userData.e0||C(0);
     if(F.fl>0)mt.emissive.copy(FLASH); else if(F.tele)mt.emissive.copy(TELE).multiplyScalar(.35+.3*Math.sin(t*18)); else mt.emissive.copy(e0).multiplyScalar(pulse)}
-  wingTick(g.wing,t,dt,!!a);
+  wingTick(g.wing,t,dt,!!a); if(F.side==='hero')fxTick(g,dt,t);
 }
 const pool=[];
 function proj(list){
@@ -1542,7 +1629,7 @@ function proj(list){
 const V=new THREE.Vector3();
 function toPx(x,y){const r=host.getBoundingClientRect();V.set((x-200)*U*SX,(GY-y)*U*BIG*TALL,0).project(cam);const px=(V.x+1)/2*r.width,py=(1-V.y)/2*r.height;
   V.set((x-200)*U*SX+1,(GY-y)*U*BIG*TALL,0).project(cam);return {x:px,y:py,k:((V.x+1)/2*r.width-px)*U*SX}}
-const MOOD={main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
+const MOOD={endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
 function mode(m){const c=MOOD[m]||MOOD.main;sun.color.set(c[0]);rim.color.set(c[1]);hemi.groundColor.set(c[2])}
 function clear(side){clearSide(side)}
 function draw(){renderer.render(scene,cam)}
@@ -1628,7 +1715,17 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     const g=new THREE.OctahedronGeometry(.16,0); g.scale(.75,h/.32,.75); const m=new THREE.Mesh(g,cm); m.position.set(x,.35+h*.45,z); m.rotation.set(rx,Math.random()*3,rz); m.castShadow=true; crys.add(m)}
   const cg=glow(2.2,.55); cg.material.color.set(0x7fe7ff); cg.position.y=.8; crys.add(cg);
   const cpl=new THREE.PointLight(0x5fd8ff,5,6,1.6); cpl.position.set(CX,1.1,CZ); sc.add(cpl);
-  const torches=[]; for(const [x,z] of [[-4.6,-1.4],[5.6,.4]]){pole(x,z,1.7);const t=glow(1.3,.9);t.position.set(x,1.85,z);sc.add(t);const f=flame(.28,.5,0xffc070);f.userData.ph=x;f.position.set(x,1.7,z);sc.add(f);flames.push(f);torches.push(t)}
+  // the Endless Rift: a swirling portal between two standing stones
+  const RX=-3.3,RZ=-2.6, rift=new THREE.Group(); rift.position.set(RX,0,RZ); rift.rotation.y=.5; sc.add(rift);
+  for(const sx of [-1,1]){const st=rock(.4,.7,3.2,.7);st.position.set(sx*1.05,1.1,0);rift.add(st)}
+  const lint=rock(.4,3.4,.5,.7);lint.position.set(0,2.45,0);rift.add(lint);
+  const swirl=new THREE.Mesh(new THREE.CircleGeometry(.85,48),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,uniforms:{t:T},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform float t;varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p)*2.,a=atan(p.y,p.x);float s=sin(a*3.+r*9.-t*3.)*.5+.5;vec3 c=mix(vec3(.25,.05,.55),vec3(.85,.6,1.),s*(1.-r));float al=smoothstep(1.,.85,r);gl_FragColor=vec4(c*(1.4-r*.6),al);}'}));
+  swirl.position.y=1.25; swirl.scale.y=1.35; rift.add(swirl);
+  const rGlow=glow(3.4,.6); rGlow.material.color.set(0xa060ff); rGlow.position.y=1.3; rift.add(rGlow);
+  const rl=new THREE.PointLight(0xa060ff,6,7,1.6); rl.position.set(RX,1.4,RZ+.6); sc.add(rl);
+  const torches=[]; for(const [x,z] of [[-5.4,-.4],[5.6,.4]]){pole(x,z,1.7);const t=glow(1.3,.9);t.position.set(x,1.85,z);sc.add(t);const f=flame(.28,.5,0xffc070);f.userData.ph=x;f.position.set(x,1.7,z);sc.add(f);flames.push(f);torches.push(t)}
   // embers rising off the lava and fire
   const EN=240, ep=new Float32Array(EN*3), ev=new Float32Array(EN);
   const spawn=i=>{if(i%4===0){ep[i*3]=FX+(Math.random()-.5)*.5;ep[i*3+1]=.4;ep[i*3+2]=FZ+(Math.random()-.5)*.5}else{const x=(Math.random()-.5)*30;ep[i*3]=x;ep[i*3+1]=-.2;ep[i*3+2]=riverZ(x)+(Math.random()-.5)*2}ev[i]=.4+Math.random()*1.2};
@@ -1641,15 +1738,15 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const key=new THREE.DirectionalLight(0xfff0dc,2.1); key.position.set(-4,8,7); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:30}); sc.add(key);
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
-  const picks={main:fire,boss:[flag,flagPole],mine:crys};
-  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.75,CZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const picks={main:fire,boss:[flag,flagPole],mine:crys,rift};
+  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.75,CZ),rift:new THREE.Vector3(RX,3.05,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
       const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
   const fit=aspect=>{const tv=Math.max(Math.tan(19*Math.PI/180),.4/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.updateProjectionMatrix()};
   const tick=(t,dt,v)=>{T.value=t;
-    crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
+    crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=5+1.5*Math.sin(t*2.6); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
     const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=9*fk; flames.forEach(f=>{const p=f.userData.ph,[w,h]=f.userData.b;f.scale.set(w*(1+.1*Math.sin(t*11+p)),h*(.85+.2*Math.sin(t*9.3+p*2)+.1*Math.sin(t*23+p)),1);f.material.opacity=.8+.2*Math.sin(t*15+p)}); fg.material.opacity=.6+.25*fk;
     torches.forEach((x,i)=>x.material.opacity=.7+.2*Math.sin(t*10+i*3)); cl.intensity=110+25*Math.sin(t*1.3); crater.material.opacity=.75+.15*Math.sin(t*1.3);
     for(let i=0;i<EN;i++){ep[i*3+1]+=ev[i]*dt;ep[i*3]+=Math.sin(t*2+i)*dt*.3;if(ep[i*3+1]>6)spawn(i)} eg.attributes.position.needsUpdate=true;
@@ -1696,7 +1793,7 @@ function pvLoop(){
   if(pv.raf)return; let last=performance.now();
   const f=now=>{pv.raf=0; const views=Object.values(pv.V).filter(v=>v.vis&&v.host&&v.host.isConnected); if(!views.length||document.hidden)return;
     const dt=Math.min(.05,(now-last)/1000); last=now; const g=pv.g;
-    if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false)}
+    if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.id==='scene3')v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
       if(g){if(g.grp.parent!==v.scene)v.scene.add(g.grp); g.grp.rotation.y=v.yaw; g.grp.updateMatrixWorld(true)}
@@ -1777,13 +1874,21 @@ async function start(){
     if((u&&u.id)!==(N.user&&N.user.id))setTimeout(()=>onUser(u),0);
     else if(ev==='USER_UPDATED'&&u){N.user=u;setTimeout(loadHero,0)}});
   const {data:{session}}=await sb.auth.getSession(); await onUser(session?session.user:null); loadBoard();
+  N.boardMode='all';
+  const wk=()=>{const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
   async function loadBoard(){
-    const {data,error}=await sb.from('leaderboard').select('user_id,name,stage,level,power').order('stage',{ascending:false}).order('level',{ascending:false}).order('power',{ascending:false}).limit(20);
-    if(error){boardMsg('Leaderboard unavailable: '+esc(error.message));return}
-    if(!data.length){boardMsg('No one on the board yet. Play to claim the top spot.');return}
-    const me=N.user&&N.user.id;
-    board.innerHTML=`<table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Stage</th><th style="text-align:right">Level</th><th style="text-align:right">Power</th></tr></thead><tbody>${data.map((r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td><td class="n">${r.stage|0}</td><td class="n">${r.level|0}</td><td class="n">${r.power|0}</td></tr>`).join('')}</tbody></table>`;
+    const me=N.user&&N.user.id, EB=N.boardMode==='endless';
+    const tabs=`<div class="filters" style="margin:6px 0"><button class="btn sm" data-board="all" aria-pressed="${!EB}">Overall</button><button class="btn sm" data-board="endless" aria-pressed="${EB}">Endless Rift this week</button></div>`;
+    const q=EB?sb.from('endless_board').select('user_id,name,best').eq('week',wk()).order('best',{ascending:false}).limit(20)
+      :sb.from('leaderboard').select('user_id,name,stage,level,power').order('stage',{ascending:false}).order('level',{ascending:false}).order('power',{ascending:false}).limit(20);
+    const {data,error}=await q;
+    if(error){board.innerHTML=tabs+`<p class="sub">Leaderboard unavailable: ${esc(error.message)}</p>`;return}
+    if(!data.length){board.innerHTML=tabs+`<p class="sub">${EB?'No Endless runs yet this week. The top 3 on Sunday night earn a title.':'No one on the board yet. Play to claim the top spot.'}</p>`;return}
+    const row=(r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td>`;
+    board.innerHTML=tabs+(EB?`<p class="sub">Resets every Monday (Central time). Top 3 earn a title.</p><table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Best wave</th></tr></thead><tbody>${data.map((r,i)=>row(r,i)+`<td class="n">${r.best|0}</td></tr>`).join('')}</tbody></table>`
+      :`<table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Stage</th><th style="text-align:right">Level</th><th style="text-align:right">Power</th></tr></thead><tbody>${data.map((r,i)=>row(r,i)+`<td class="n">${r.stage|0}</td><td class="n">${r.level|0}</td><td class="n">${r.power|0}</td></tr>`).join('')}</tbody></table>`);
   }
+  board.addEventListener('click',e=>{const b=e.target.closest('[data-board]');if(!b)return;N.boardMode=b.dataset.board;loadBoard()});
   N.loadBoard=loadBoard;
   const q=new URLSearchParams(location.search);
   if(q.has('paid')){history.replaceState(null,'',location.pathname);

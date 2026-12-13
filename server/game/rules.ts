@@ -53,7 +53,8 @@ export const combCost = (k: string) => 15 * (+k.split(':')[1] + 1) ** 2
 export function fresh() {
   return { name: 'Sigrun', skin: 1, hairS: 2, hairC: 3, beard: 0, paint: 1, cape: 0, lvl: 1, xp: 0, pts: 0, attr: { str: 0, dex: 0, vit: 0 },
     gold: 0, scrap: 0, stage: 1, best: 1, gear: {} as Record<string, number>, items: [] as any[], next: 1, made: false, keys: 1, gems: {} as Record<string, number>,
-    lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean> }
+    lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean>,
+    valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '' }
 }
 export type State = ReturnType<typeof fresh>
 export const capN = (H: State) => CAP + (H.stashBonus || 0)
