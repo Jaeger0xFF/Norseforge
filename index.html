@@ -1597,14 +1597,26 @@ async function attach(g,bone,file,rar,side){
   bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats};
 }
 /* modular outfits: every KayKit hero shares one skeleton, so each gear slot borrows that body part from another hero */
-const PARTS={helmet:/Helmet|Visor|_Hat|BearHat|_Mask/i,body:/_Body/i,arms:/_Arm(Left|Right)/i,legs:/_Leg(Left|Right)/i,cape:/_Cape/i};
-const LOOK={helmet:{Helm:'Knight',Greathelm:'Knight',Coif:'Barbarian',Hood:'Mage'},chest:{Cuirass:'Knight',Breastplate:'Knight',Hauberk:'Barbarian',Tunic:'Ranger'},
-  gloves:{Gauntlets:'Knight',Bracers:'Barbarian',Gloves:'Ranger',Grips:'Rogue'},pants:{Legguards:'Knight',Greaves:'Knight',Chausses:'Barbarian',Trousers:'Rogue'},
-  boots:{Sabatons:'Knight',Boots:'Ranger',Treads:'Rogue',Striders:'Barbarian'}};
+// legs are split at the shin: pants give the upper leg, boots the lower leg and feet, so both show at once
+const PARTS={helmet:/Helmet|Visor|_Hat|BearHat|_Mask/i,body:/_Body/i,arms:/_Arm(Left|Right)/i,legs:/_Leg(Left|Right)/i,boots:/_Leg(Left|Right)/i,cape:/_Cape|_Cloak/i};
+const SHIN=.2;
+// every item type has its own look; skeleton pieces add a war helm, bone armor and a ragged cloak
+const LOOK={helmet:{Helm:'Knight',Greathelm:'Skeleton_Warrior',Coif:'Barbarian',Hood:'Mage'},chest:{Cuirass:'Knight',Breastplate:'Skeleton_Warrior',Hauberk:'Barbarian',Tunic:'Ranger'},
+  gloves:{Gauntlets:'Knight',Bracers:'Barbarian',Gloves:'Ranger',Grips:'Rogue'},pants:{Legguards:'Knight',Greaves:'Ranger',Chausses:'Barbarian',Trousers:'Rogue'},
+  boots:{Sabatons:'Knight',Boots:'Ranger',Treads:'Rogue_Hooded',Striders:'Barbarian'}};
 function outfit(W,base){
-  const legs=W.pants?(LOOK.pants[W.pants.nm]||base):W.boots?(LOOK.boots[W.boots.nm]||base):base, body=W.chest?(LOOK.chest[W.chest.nm]||base):base;
-  return {helmet:W.helmet?(LOOK.helmet[W.helmet.nm]||'Knight'):null, helmetRe:W.helmet&&W.helmet.nm==='Helm'?/Knight_Helmet(?!Visor)/i:null,
-    body, arms:W.gloves?(LOOK.gloves[W.gloves.nm]||base):base, legs, cape:body};
+  const body=W.chest?(LOOK.chest[W.chest.nm]||base):base, legs=W.pants?(LOOK.pants[W.pants.nm]||base):base, boots=W.boots?(LOOK.boots[W.boots.nm]||legs):legs;
+  // Legendary and Mythic helms close the visor; a Mythic hood is the bone mage's tall hat
+  const h=W.helmet, hf=h?(h.nm==='Hood'&&h.r>=4?'Skeleton_Mage':LOOK.helmet[h.nm]||'Knight'):null;
+  return {helmet:hf, helmetRe:h&&h.nm==='Helm'&&h.r<3?/Knight_Helmet(?!Visor)/i:null,
+    body, arms:W.gloves?(LOOK.gloves[W.gloves.nm]||base):base, legs, boots, cape:body};
+}
+const legCut=new WeakMap();
+function cutLeg(geo,low){
+  let c=legCut.get(geo); if(!c){c={};legCut.set(geo,c)} const k=low?'lo':'hi'; if(c[k])return c[k];
+  const pos=geo.attributes.position, idx=geo.index?geo.index.array:Array.from({length:pos.count},(_,i)=>i), keep=[];
+  for(let i=0;i<idx.length;i+=3){const y=(pos.getY(idx[i])+pos.getY(idx[i+1])+pos.getY(idx[i+2]))/3;if((y<SHIN)===low)keep.push(idx[i],idx[i+1],idx[i+2])}
+  const g2=geo.clone(); g2.setIndex(keep); return c[k]=g2;
 }
 const partName=o=>o.name+' '+(o.parent?o.parent.name:'');
 async function dress(g,P){
@@ -1620,7 +1632,8 @@ async function dress(g,P){
     const found=[]; gl.scene.traverse(o=>{if(o.isSkinnedMesh&&re.test(partName(o)))found.push(o)});
     for(const sm of found){
       const bones=sm.skeleton.bones.map(b=>g.bones[sane(b.name)]); if(bones.some(b=>!b))continue;
-      const mesh=new THREE.SkinnedMesh(sm.geometry,sm.material.clone()); mesh.name=sm.name; mesh.userData.borrowed=1; mesh.castShadow=true; mesh.frustumCulled=false;
+      const geo=cat==='legs'?cutLeg(sm.geometry,false):cat==='boots'?cutLeg(sm.geometry,true):sm.geometry;
+      const mesh=new THREE.SkinnedMesh(geo,sm.material.clone()); mesh.name=cat==='boots'?sm.name+'_Boot':sm.name; mesh.userData.borrowed=1; mesh.castShadow=true; mesh.frustumCulled=false;
       (g.skinParent||g.m).add(mesh); mesh.bind(new THREE.Skeleton(bones,sm.skeleton.boneInverses.map(x=>x.clone())),sm.bindMatrix.clone());
       mesh.material.userData.e0=C(0); slot.meshes.push(mesh); slot.mats.push(mesh.material); g.mats.push(mesh.material);
     }
@@ -1629,7 +1642,7 @@ async function dress(g,P){
 function tintAll(g,W,H){
   g.m.traverse(o=>{if(!o.isMesh||!o.material)return;const n=partName(o);let it;
     if(PARTS.cape.test(n)){tint(o.material,C(AS.CAPE[H.cape]),.6,null);return}
-    if(PARTS.helmet.test(n))it=W.helmet; else if(PARTS.body.test(n))it=W.chest; else if(PARTS.arms.test(n))it=W.gloves; else if(PARTS.legs.test(n))it=W.pants||W.boots; else return;
+    if(PARTS.helmet.test(n))it=W.helmet; else if(PARTS.body.test(n))it=W.chest; else if(PARTS.arms.test(n))it=W.gloves; else if(/_Boot$/.test(o.name))it=W.boots||W.pants; else if(PARTS.legs.test(n))it=W.pants||W.boots; else return;
     const R=it?AS.RAR[it.r]:null; tint(o.material,R&&it.r>0?C(R.c):null,R?.3:0,R&&it.r>=3?C(R.c).multiplyScalar(.3):null)});
 }
 let wdWait=false;
