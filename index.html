@@ -1396,9 +1396,9 @@ const U=.021, SX=1.6, GY=AS.GY, BASE='assets/', BIG=1.12, TALL=1.1;
 const MODELS=AS.MODELS3;
 const FOEFILE={skel:'Skeleton_Warrior',cult:'Skeleton_Mage',ogre:'Barbarian',golem:'Skeleton_Minion'};
 const FOEGEAR={skel:['Skeleton_Blade','Skeleton_Shield_Small_A'],cult:['Skeleton_Staff',null],ogre:['axe_2handed',null],golem:[null,null]};
-// hero weapons and shields from the Polyperfect fantasy weapons pack (see Weapons-Credit.txt); Legendary and Mythic swords get the rune blade
-const WPN=(n,r)=>n==='Bearded Axe'?'pp_beardaxe':n.includes('Axe')?'pp_waraxe':n==='Mace'?'pp_mace':n==='Seax'?'pp_seax':r>=3?'pp_runesword':'pp_longsword';
-const SHD=n=>n==='Kite Shield'?'pp_kite':n==='Tower Shield'?'pp_tower':n==='Buckler'?'shield_round_barbarian':'shield_round';
+// hero weapons and shields from KayKit Fantasy Weapons Bits (CC0, Kay Lousberg); Legendary and Mythic swords become a greatsword
+const WPN=(n,r)=>n==='Bearded Axe'?'kk_beardaxe':n.includes('Axe')?'kk_waraxe':n==='Mace'?'kk_mace':n==='Seax'?'kk_seax':r>=3?'kk_greatsword':'kk_longsword';
+const SHD=n=>n==='Kite Shield'?'kk_kite':n==='Tower Shield'?'kk_tower':n==='Buckler'?'shield_round_barbarian':'shield_round';
 const host=document.getElementById('arena');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio||1)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
