@@ -585,11 +585,22 @@ function drawSheet(){
 let tab='gear';
 const gemKeys=()=>Object.keys(H.gems).filter(k=>H.gems[k]>0).sort((a,b)=>b.split(':')[1]-a.split(':')[1]||a.localeCompare(b));
 const combCost=k=>15*(+k.split(':')[1]+1)**2;
+const SHATTER=[1,3,8,20,50], MAXSOCK=[1,1,2,3,3], sockCost=it=>50*it.st*((it.sock||[]).length+1);
+let shBelow=2;
+function combineAllCost(){const g={...H.gems};let gold=0,n=0,cash=H.gold;for(let i=0;i<4;i++)for(const t of Object.keys(GEM)){const k=`${t}:${i}`,c=combCost(k);while((g[k]||0)>=3&&cash>=c){g[k]-=3;cash-=c;gold+=c;n++;g[`${t}:${i+1}`]=(g[`${t}:${i+1}`]||0)+1}}return {gold,n}}
 function drawGems(){
-  const ks=gemKeys();
-  $('gemList').innerHTML=ks.length?ks.map(k=>{const [t,i]=k.split(':'),n=H.gems[k],c=combCost(k),ti=+i;
-    return `<div class="gem"><svg style="color:${GEM[t].c}"><use href="#i-gem"/></svg><div><b>${gemName(k)} ×${n}</b><span>${fmt(gemStat(k),gemVal(k))} when socketed</span></div><button class="btn sm" data-act="combine" data-g="${k}"${n<3||ti>=4||H.gold<c?' disabled':''}>${ti>=4?'Highest tier':`Combine 3 → ${GT[ti+1]} (${c} gold)`}</button></div>`}).join('')
-    :'<p class="sub">No crystals yet. Smash golems in the Crystal Mine.</p>';
+  const ks=gemKeys(), ca=combineAllCost(), total=ks.reduce((a,k)=>a+H.gems[k],0);
+  const below=Object.entries(H.gems).filter(([k,c])=>c>0&&+k.split(':')[1]<shBelow), bn=below.reduce((a,[,c])=>a+c,0), bs=below.reduce((a,[k,c])=>a+c*SHATTER[+k.split(':')[1]],0);
+  const tools=ks.length?`<div class="socks"><b>${total} crystals</b>
+    <div class="acts" style="margin-top:6px"><button class="btn sm go" data-act="combineAll"${ca.n?'':' disabled'}>${ca.n?`Combine all (${ca.n} combines, ${ca.gold} gold)`:'Combine all: nothing to combine'}</button></div>
+    <div class="acts" style="align-items:center"><span class="sub" style="margin:0">Shatter everything below</span>
+      <select id="shBelow" aria-label="Shatter crystals below this tier">${GT.slice(1).map((t,i)=>`<option value="${i+1}"${shBelow===i+1?' selected':''}>${t}</option>`).join('')}</select>
+      <button class="btn sm" data-act="shatterBelow"${bn?'':' disabled'}>${bn?`Shatter ${bn} for ${bs} scrap`:'None to shatter'}</button></div>
+    <p class="sub" style="margin:6px 0 0">Shattering gives scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(' · ')}. Use crystals at the blacksmith to add sockets to gear (open an item).</p></div>`:'';
+  $('gemList').innerHTML=tools+(ks.length?ks.map(k=>{const [t,i]=k.split(':'),n=H.gems[k],c=combCost(k),ti=+i;
+    return `<div class="gem"><svg style="color:${GEM[t].c}"><use href="#i-gem"/></svg><div><b>${gemName(k)} ×${n}</b><span>${fmt(gemStat(k),gemVal(k))} when socketed</span></div><div class="acts" style="margin:0"><button class="btn sm" data-act="combine" data-g="${k}"${n<3||ti>=4||H.gold<c?' disabled':''}>${ti>=4?'Highest tier':`Combine 3 → ${GT[ti+1]} (${c} gold)`}</button><button class="btn sm" data-act="shatter" data-g="${k}" data-n="1">Shatter 1 (+${SHATTER[ti]})</button>${n>1?`<button class="btn sm" data-act="shatter" data-g="${k}" data-n="${n}">Shatter all (+${n*SHATTER[ti]})</button>`:''}</div></div>`}).join('')
+    :'<p class="sub">No crystals yet. Smash golems in the Crystal Mine.</p>');
+  const sb=$('shBelow'); if(sb)sb.addEventListener('change',e=>{shBelow=+e.target.value;drawGems()});
 }
 /* same table the server uses: odds get better with the tier, best at tier 100 */
 function odds(st,boss,lair){const f=Math.min(1,Math.max(0,(st-1)/99)),lm=lair?1.5:1,M=.0005*10**f*(boss?5:1)*lm,L=Math.min(.6,(.015+.105*f)*(boss?4:1)*lm),
@@ -624,7 +635,7 @@ function guideHTML(){
   if(itab==='crystals')return `<p>Smash golems in the Crystal Mine for crystals. Socket them into gear with free sockets. Combine 3 of the same into the next tier.</p>
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p>`;
+    <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
   if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
@@ -809,6 +820,7 @@ function itemView(id){
     <p class="sub">↻ rerolls one stat for ${ec} scrap.</p>
     <div class="acts">${on?`<button class="btn sm" data-act="unequip" data-id="${id}">Unequip</button>`:`<button class="btn sm go" data-act="equip" data-id="${id}">Equip</button>`}
       <button class="btn sm" data-act="upg" data-id="${id}"${it.upg>=5||H.gold<upGold(it)||H.scrap<upScrap(it)?' disabled':''}>${it.upg>=5?'Fully upgraded':`Upgrade to +${it.upg+1}: ${upGold(it)} gold, ${upScrap(it)} scrap`}</button>
+      ${(it.sock||[]).length<MAXSOCK[it.r]?(()=>{const g=sockCost(it),have=Object.values(H.gems).reduce((a,c)=>a+c,0);return `<button class="btn sm" data-act="addsock" data-id="${id}"${H.gold<g||have<5?' disabled':''}>Blacksmith: add socket (${g} gold + 5 crystals)</button>`})():''}
       <button class="btn sm" data-act="salv" data-id="${id}"${on?' disabled':''}>Salvage (+${salv(it)} scrap)</button>
       <button class="btn sm" data-act="close">Close</button></div></div>`);
 }
@@ -1262,6 +1274,9 @@ document.addEventListener('click',e=>{
   if(a==='infoX')return $('infoM').classList.remove('on');
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
+  if(a==='combineAll'){b.disabled=true;api('combineAll').then(r=>{const m=Object.entries(r.made).map(([k,n])=>`${n} ${gemName(k)}`).join(', ');say(`Combined for ${r.gold} gold: ${m}.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
+  if(a==='shatter'){b.disabled=true;api('shatter',{g:b.dataset.g,n:+b.dataset.n}).then(r=>{say(`Shattered ${r.n} for ${r.scrap} scrap.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
+  if(a==='shatterBelow'){b.disabled=true;api('shatterBelow',{tier:shBelow}).then(r=>{say(`Shattered ${r.n} crystals for ${r.scrap} scrap.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
   if(a==='combine'){api('combine',{g:b.dataset.g}).then(r=>{say(`Combined into a ${gemName(r.made)}.`);drawHeader();drawStash()}).catch(()=>{});return}
   if(a==='close') return closeM();
   if(a==='filter'){filt=b.dataset.f;drawStash();if(b.classList.contains('gs'))$('stash').scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -1280,6 +1295,7 @@ document.addEventListener('click',e=>{
   if(a==='ench')return call('enchant',{j:+b.dataset.j});
   if(a==='sock')return call('socket',{j:+b.dataset.j,g:b.dataset.g},()=>`Socketed a ${gemName(b.dataset.g)}.`);
   if(a==='unsock')return call('unsocket',{j:+b.dataset.j});
+  if(a==='addsock')return call('addSocket',{},()=>`The blacksmith added a socket to ${it.name}.`);
   if(a==='salv'){R.recent=R.recent.filter(r=>r!==id);return call('salvage',{},r=>`Salvaged ${it.name} for ${r.scrap} scrap.`)}
 });
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&H.made)closeM()});

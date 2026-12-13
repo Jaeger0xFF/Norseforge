@@ -226,6 +226,25 @@ function act(H: G.State, a: string, b: any): any {
       const k = String(b.g || ''), [t, i] = k.split(':'); if (!G.GEM[t] || !(+i >= 0 && +i < 4)) no('Cannot combine that.'); const c = G.combCost(k)
       if ((H.gems[k] || 0) < 3 || H.gold < c) no('Need 3 crystals and enough gold.'); H.gems[k] -= 3; H.gold -= c; const nk = `${t}:${+i + 1}`; H.gems[nk] = (H.gems[nk] || 0) + 1; return { made: nk }
     }
+    case 'combineAll': { const r = G.combineAll(H); if (!r.gold) no('Nothing to combine: you need 3 of the same crystal and enough gold.'); return r }
+    case 'shatter': {
+      const k = String(b.g || ''), [t, i] = k.split(':'); if (!G.GEM[t] || !(+i >= 0 && +i <= 4)) no('Unknown crystal.')
+      const n = Math.min(H.gems[k] || 0, int(b.n, 1, 1e6)); if (n < 1) no('You have none of that crystal.')
+      H.gems[k] -= n; const sc = n * G.SHATTER[+i]; H.scrap += sc; return { scrap: sc, n }
+    }
+    case 'shatterBelow': {
+      const tier = int(b.tier, 1, 5); let sc = 0, n = 0
+      for (const [k, c] of Object.entries(H.gems)) { const i = +k.split(':')[1]; if (i < tier && c > 0) { sc += c * G.SHATTER[i]; n += c; H.gems[k] = 0 } }
+      if (!n) no('No crystals below that tier.'); H.scrap += sc; return { scrap: sc, n }
+    }
+    case 'addSocket': {
+      const x = needIt(), cur = (x.sock || []).length; if (cur >= G.MAXSOCK[x.r]) no('This item has all the sockets it can hold.')
+      const g = G.sockCost(x); if (H.gold < g) no('Not enough gold.')
+      const have = Object.entries(H.gems).filter(([, c]) => c > 0).sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1])
+      if (have.reduce((s, [, c]) => s + c, 0) < G.SOCK_CRYSTALS) no(`You need ${G.SOCK_CRYSTALS} crystals.`)
+      let left = G.SOCK_CRYSTALS; for (const [k, c] of have) { const u = Math.min(c, left); H.gems[k] -= u; left -= u; if (!left) break }
+      H.gold -= g; x.sock = [...(x.sock || []), null]; return { gold: g }
+    }
     case 'point': { const k = String(b.k); if (!['str', 'dex', 'vit'].includes(k)) no('Unknown attribute.'); if (H.pts < 1) no('No points to spend.'); H.pts--; (H.attr as any)[k]++; return {} }
     case 'look': {
       const L = b.look || {}

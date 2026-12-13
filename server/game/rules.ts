@@ -49,6 +49,19 @@ export const upScrap = (it: any) => (it.upg + 1) * Math.ceil(RAR[it.r].x / 2) * 
 export const enchCost = (it: any) => Math.ceil(RAR[it.r].x / 2) * 3 * (it.rr + 1)
 export const salv = (it: any) => RAR[it.r].x * (1 + it.upg)
 export const combCost = (k: string) => 15 * (+k.split(':')[1] + 1) ** 2
+// crystal uses: shatter for scrap, blacksmith sockets
+export const SHATTER = [1, 3, 8, 20, 50]
+export const MAXSOCK = [1, 1, 2, 3, 3]
+export const sockCost = (it: any) => 50 * it.st * ((it.sock || []).length + 1)
+export const SOCK_CRYSTALS = 5
+export function combineAll(H: State) {
+  let gold = 0; const made: Record<string, number> = {}
+  for (let i = 0; i < 4; i++) for (const t of Object.keys(GEM)) {
+    const k = `${t}:${i}`, c = combCost(k)
+    while ((H.gems[k] || 0) >= 3 && H.gold >= c) { H.gems[k] -= 3; H.gold -= c; gold += c; const nk = `${t}:${i + 1}`; H.gems[nk] = (H.gems[nk] || 0) + 1; made[nk] = (made[nk] || 0) + 1 }
+  }
+  return { gold, made }
+}
 
 export function fresh() {
   return { name: 'Sigrun', skin: 1, hairS: 2, hairC: 3, beard: 0, paint: 1, cape: 0, lvl: 1, xp: 0, pts: 0, attr: { str: 0, dex: 0, vit: 0 },
