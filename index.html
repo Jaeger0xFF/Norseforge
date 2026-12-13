@@ -274,7 +274,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.ctop{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:8px}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:46px 46px;gap:8px}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
 .cog{width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:26px;height:26px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
