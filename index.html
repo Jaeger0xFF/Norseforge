@@ -1759,13 +1759,13 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const fl=new THREE.PointLight(0xff7a2a,14,10,1.5); fl.position.set(FX,.9,FZ); sc.add(fl);
   // tent, banner and torches
   // Norse longtent: striped canvas over crossed dragon-head poles, open door flaps, warm light inside
-  const tent=new THREE.Group(); tent.position.set(5.6,0,-11); tent.rotation.y=-.62; sc.add(tent);
-  {const TL=4.2,TW=3.6,TH=2.9,EY=.35, red=new THREE.Color(0x8a2418), cream=new THREE.Color(0xc9b08a), dark=new THREE.Color(0x5a3a26);
+  const tent=new THREE.Group(); tent.position.set(6.2,0,-13.5); tent.rotation.y=-.62; tent.scale.setScalar(1.75); sc.add(tent);
+  {const TL=5.6,TW=3.6,TH=2.9,EY=.35, red=new THREE.Color(0x8a2418), cream=new THREE.Color(0xc9b08a), dark=new THREE.Color(0x5a3a26);
    const canvasM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
    const P=[],C=[],add=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col.r,col.g,col.b)};
    // a point on a roof slope: u along the tent (0..1), v from eave (0) to ridge (1); side +1/-1; cloth sags between poles
    const pt=(u,v,sd)=>{const sag=.13*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);return[sd*(TW/2)*(1-v)-sd*sag*.4,EY+(TH-EY)*v-sag,(u-.5)*TL]};
-   const NU=14,NV=6;
+   const NU=18,NV=6;
    for(const sd of[1,-1])for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const col=(Math.floor(i/2)%2?cream:red).clone().multiplyScalar(.9+.1*Math.random()),a=pt(i/NU,j/NV,sd),b=pt((i+1)/NU,j/NV,sd),c=pt((i+1)/NU,(j+1)/NV,sd),d=pt(i/NU,(j+1)/NV,sd);add(a,b,c,col);add(a,c,d,col)}
    // low side walls (from the ground to the eave)
    for(const sd of[1,-1])for(let i=0;i<NU;i++){const z0=(i/NU-.5)*TL,z1=((i+1)/NU-.5)*TL,x=sd*TW/2,col=dark;add([x,0,z0],[x,0,z1],[x,EY,z1],col);add([x,0,z0],[x,EY,z1],[x,EY,z0],col)}
@@ -1780,7 +1780,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
    // dark, warmly lit doorway
    const inner=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.95,0,TL/2-.15),new THREE.Vector3(.95,0,TL/2-.15),new THREE.Vector3(0,TH*.78,TL/2-.15)]),new THREE.MeshBasicMaterial({color:0x2a0f06,side:THREE.DoubleSide}));tent.add(inner);
    const ig=glow(1.8,.55);ig.position.set(0,.7,TL/2-.4);tent.add(ig);
-   const il=new THREE.PointLight(0xffa050,4,4,1.6);il.position.set(0,.9,TL/2-.6);tent.add(il);
+   const il=new THREE.PointLight(0xffa050,9,8,1.6);il.position.set(0,.9,TL/2-.6);tent.add(il);
    // poles: a ridge pole and crossed gable poles ending in carved dragon heads
    const wd=new THREE.MeshStandardMaterial({color:0x4a2e1a,roughness:.8,flatShading:true}),carve=new THREE.MeshStandardMaterial({color:0x6a4424,roughness:.7,flatShading:true});
    const beam=(a,b,r)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,A.distanceTo(B),7),wd);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());m.castShadow=true;tent.add(m);return m};
