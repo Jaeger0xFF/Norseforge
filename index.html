@@ -1169,15 +1169,73 @@ const load=u=>cache[u]||(cache[u]=fetch('a3d-'+u.replace(/\//g,'-')+'.json').the
 const figs={hero:null,foe:null};
 const C=h=>new THREE.Color(h);
 const sane=s=>s.replace(/[\[\]\.:\/]/g,'');
+/* designed 3D wings: each half has an inner and an outer section that folds as it flaps */
+function featherGeo(len,w,c0,c1){
+  const s=new THREE.Shape(); s.moveTo(0,0); s.quadraticCurveTo(w,len*.35,w*.35,len*.92); s.lineTo(0,len); s.lineTo(-w*.2,len*.9); s.quadraticCurveTo(-w*.6,len*.4,0,0);
+  const g=new THREE.ShapeGeometry(s,6), p=g.attributes.position, col=[], a=C(c0), b=C(c1), t=new THREE.Color();
+  for(let i=0;i<p.count;i++){t.copy(a).lerp(b,Math.min(1,Math.max(0,p.getY(i)/len)));col.push(t.r,t.g,t.b)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g;
+}
+function wingMat(o){const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.6,metalness:.1,...o});m.userData.e0=m.emissive.clone().multiplyScalar(m.emissiveIntensity);m.emissiveIntensity=1;m.emissive.copy(m.userData.e0);return m}
+function limb(a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,d.length(),7),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());m.castShadow=true;return m}
+function wingHalf(it){
+  const n=it.nm, R=AS.RAR[it.r], rc=C(R.c), glowK=it.r>=3?.45:0, mats=[], half=new THREE.Group(), inner=new THREE.Group(), outer=new THREE.Group();
+  outer.position.set(.55,.36,0); inner.add(outer); half.add(inner);
+  const V=(x,y,z=0)=>new THREE.Vector3(x,y,z), add=(grp,m)=>{grp.add(m);if(m.material&&!mats.includes(m.material))mats.push(m.material);return m};
+  const fan=(grp,count,from,to,len0,len1,w,matF,z,ox=0,oy=0,span=.55,rise=.36)=>{for(let i=0;i<count;i++){const k=count>1?i/(count-1):0, f=new THREE.Mesh(featherGeo(len0+(len1-len0)*k,w,matF.c0,matF.c1),matF.m);
+    f.position.set(ox+span*k,oy+rise*k,z); f.rotation.z=Math.PI-(from+(to-from)*k); f.castShadow=true; add(grp,f)}};
+  if(n==='Bone Wings'){
+    const bone=wingMat({color:0xe8e0cc,roughness:.5,emissive:rc,emissiveIntensity:glowK*.4}), mem=wingMat({color:0x6a1010,transparent:true,opacity:.82,emissive:0x400404,emissiveIntensity:.4});
+    add(inner,limb(V(0,0),V(.55,.36),.045,bone));
+    const tips=[V(.62,.42),V(.52,-.05),V(.32,-.38),V(.05,-.55)];
+    tips.forEach(tp=>{add(outer,limb(V(0,0),tp,.028,bone));const cl=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,6),bone);cl.position.copy(tp);cl.quaternion.setFromUnitVectors(V(0,1,0),tp.clone().normalize());add(outer,cl)});
+    const s=new THREE.Shape(); s.moveTo(0,0); tips.forEach((tp,i)=>{const prev=i?tips[i-1]:V(.62,.42);if(i===0)s.lineTo(tp.x,tp.y);else s.quadraticCurveTo((prev.x+tp.x)/2*.55,(prev.y+tp.y)/2*.55,tp.x,tp.y)}); s.quadraticCurveTo(-.25,-.5,-.5,-.38); s.lineTo(-.55,-.36); s.lineTo(0,0);
+    const ms=new THREE.Mesh(new THREE.ShapeGeometry(s,8),mem); ms.position.z=-.005; add(outer,ms);
+    const s2=new THREE.Shape(); s2.moveTo(-.55,-.36); s2.lineTo(0,0); s2.quadraticCurveTo(-.2,-.4,-.62,-.62); s2.lineTo(-.55,-.36);
+    add(inner,new THREE.Mesh(new THREE.ShapeGeometry(s2,6),mem));
+  } else if(n==='Crystal Wings'){
+    const cry=wingMat({color:0x9ff3ff,transparent:true,opacity:.78,metalness:.3,roughness:.15,emissive:0x2aa8c8,emissiveIntensity:.55}), cry2=wingMat({color:0xd8b0ff,transparent:true,opacity:.75,metalness:.3,roughness:.15,emissive:0x8a4ad8,emissiveIntensity:.5});
+    add(inner,limb(V(0,0),V(.55,.36),.04,cry));
+    const shard=(grp,x,y,len,ang,m)=>{const g=new THREE.OctahedronGeometry(.1,0);g.scale(.55,len/.2,.35);const s=new THREE.Mesh(g,m);s.position.set(x+Math.sin(ang)*len*.5,y-Math.cos(ang)*len*.5,0);s.rotation.z=ang;s.castShadow=true;add(grp,s)};
+    for(let i=0;i<5;i++)shard(outer,.06*i,.05*i,.45+i*.09,.25+i*.22,i%2?cry2:cry);
+    for(let i=0;i<4;i++)shard(inner,-.05+i*.15,i*.09,.32+i*.05,.05+i*.08,i%2?cry:cry2);
+  } else if(n==='Void Wings'){
+    const vo=wingMat({color:0x14071f,transparent:true,opacity:.92,emissive:0x2a0a4a,emissiveIntensity:.6}), edge=wingMat({color:0xc58bff,emissive:0xa54ee8,emissiveIntensity:.9});
+    const pts=[V(0,0),V(.55,.36),V(1.15,.78),V(.98,.3),V(1.02,.05),V(.78,-.12),V(.75,-.38),V(.45,-.4),V(.38,-.62),V(.05,-.45),V(-.12,-.2)];
+    const s=new THREE.Shape(); s.moveTo(0,0); for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];s.quadraticCurveTo((a.x+b.x)/2+(i>2?-.06:0),(a.y+b.y)/2+(i>2?.06:0),b.x,b.y)} s.lineTo(0,0);
+    add(inner,new THREE.Mesh(new THREE.ShapeGeometry(s,10),vo)); add(inner,limb(V(0,0),V(.55,.36),.03,edge)); add(outer,limb(V(0,0),V(.6,.42),.025,edge));
+    const sp=new THREE.BufferGeometry(), sv=[]; for(let i=0;i<26;i++)sv.push(Math.random()*1,Math.random()*1-.45,.02); sp.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
+    const stars=new THREE.Points(sp,new THREE.PointsMaterial({color:0xf0dcff,size:.035,transparent:true,opacity:.9,depthWrite:false})); inner.add(stars); half.userData.stars=stars;
+  } else {
+    const ember=n==='Ember Wings';
+    const pal=ember?{c0:0x8a1404,c1:0xffd36b,e:0xff4a0a,ek:.75}:{c0:R.m===undefined?0x555555:C(R.m).multiplyScalar(.45).getHex(),c1:R.c,e:rc.getHex(),ek:glowK};
+    const pal2=ember?{c0:0xc23a0a,c1:0xffe9a8}:{c0:C(pal.c1).multiplyScalar(.55).getHex(),c1:C(pal.c1).lerp(C(0xffffff),.35).getHex()};
+    const fm=wingMat({vertexColors:true,emissive:pal.e,emissiveIntensity:pal.ek}), cm=wingMat({vertexColors:true,emissive:pal.e,emissiveIntensity:pal.ek*.7});
+    const arm=wingMat({color:pal2.c0,emissive:pal.e,emissiveIntensity:pal.ek*.5});
+    add(inner,limb(V(0,0),V(.55,.36),.04,arm)); add(outer,limb(V(0,0),V(.62,.42),.032,arm));
+    fan(inner,5,.05,.32,.62,.72,.13,{m:fm,c0:pal.c0,c1:pal.c1},-.01,-.02,0,.55,.36);
+    fan(outer,6,.38,.95,.78,.95,.12,{m:fm,c0:pal.c0,c1:pal.c1},-.01,0,0,.62,.42);
+    fan(inner,5,.1,.35,.3,.36,.11,{m:cm,c0:pal2.c0,c1:pal2.c1},.012,0,.02,.55,.36);
+    fan(outer,5,.42,.85,.36,.42,.1,{m:cm,c0:pal2.c0,c1:pal2.c1},.012,0,.02,.6,.4);
+    if(ember){const sp=new THREE.BufferGeometry(),sv=new Float32Array(30*3),life=new Float32Array(30);for(let i=0;i<30;i++){sv[i*3]=Math.random();sv[i*3+1]=Math.random()-.5;life[i]=Math.random()}
+      sp.setAttribute('position',new THREE.BufferAttribute(sv,3));const em=new THREE.Points(sp,new THREE.PointsMaterial({color:0xffb347,size:.05,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+      inner.add(em);half.userData.embers={pts:em,life}}
+  }
+  half.userData.inner=inner; half.userData.outer=outer; half.userData.mats=mats; return half;
+}
 function wingMesh(it){
-  const s=new THREE.Shape(); s.moveTo(0,0); s.bezierCurveTo(.25,.55,.7,.85,1.25,.95); s.bezierCurveTo(1.1,.75,1.12,.6,1.2,.45); s.bezierCurveTo(1,.4,.98,.25,1.08,.1); s.bezierCurveTo(.85,.08,.8,-.08,.86,-.25); s.bezierCurveTo(.5,-.2,.25,-.15,0,-.12);
-  const geo=new THREE.ShapeGeometry(s,12), n=it.nm, R=AS.RAR[it.r];
-  const col=n==='Bone Wings'?0x5a1414:n==='Ember Wings'?0xff6a14:n==='Void Wings'?0x2a0f48:n==='Crystal Wings'?0x7fe7ff:R.c;
-  const m=new THREE.MeshStandardMaterial({color:col,side:THREE.DoubleSide,roughness:.6,metalness:.1,transparent:n==='Crystal Wings',opacity:n==='Crystal Wings'?.75:1,
-    emissive:n==='Ember Wings'?0xff4a0a:n==='Void Wings'?0x6a2ad8:n==='Crystal Wings'?0x2aa8c8:it.r>=3?R.c:0x000000,emissiveIntensity:n==='Ember Wings'?.8:n==='Void Wings'||n==='Crystal Wings'?.5:it.r>=3?.35:0});
-  m.userData.e0=m.emissive.clone().multiplyScalar(m.emissiveIntensity); m.emissiveIntensity=1; m.emissive.copy(m.userData.e0);
-  const g=new THREE.Group(), L=new THREE.Group(), Rr=new THREE.Group(), a=new THREE.Mesh(geo,m), b=new THREE.Mesh(geo,m);
-  a.castShadow=b.castShadow=true; b.scale.x=-1; L.add(a); Rr.add(b); g.add(L,Rr); g.position.set(0,1.55,-.32); g.userData={L,Rr,mat:m}; return g;
+  const g=new THREE.Group(), L=wingHalf(it), Rr=wingHalf(it); Rr.scale.x=-1; g.add(L,Rr);
+  g.position.set(0,1.55,-.3); g.scale.setScalar(1.15);
+  g.userData={L,Rr,mats:[...L.userData.mats,...Rr.userData.mats],mat:null}; return g;
+}
+function wingTick(w,t,dt,fast){
+  if(!w)return; const u=w.userData, fl=Math.sin(t*(fast?10:3)), fo=Math.sin(t*(fast?10:3)-.6);
+  for(const [h,s] of [[u.L,1],[u.Rr,-1]]){
+    h.rotation.y=s*(.6+fl*.32); h.rotation.z=s*(.12+fl*.1);
+    h.userData.outer.rotation.y=s*(-.15+fo*.28); h.userData.outer.rotation.z=s*(fo*.12);
+    const em=h.userData.embers; if(em){const p=em.pts.geometry.attributes.position;for(let i=0;i<em.life.length;i++){em.life[i]+=dt*.8;if(em.life[i]>1){em.life[i]=0;p.setXYZ(i,Math.random()*1,Math.random()*.6-.5,0)}else{p.setY(i,p.getY(i)+dt*.5);p.setX(i,p.getX(i)+Math.sin(t*3+i)*dt*.1)}}p.needsUpdate=true;em.pts.material.opacity=.6+.4*Math.sin(t*6)}
+    const st=h.userData.stars; if(st)st.material.opacity=.5+.5*Math.abs(Math.sin(t*2.3));
+  }
 }
 function tint(mat,col,k,glow){if(mat.color){mat.color.setRGB(1,1,1);if(col&&k)mat.color.lerp(col,k)}mat.userData.e0=glow?glow.clone():C(0);if(mat.emissive)mat.emissive.copy(mat.userData.e0)}
 async function attach(g,bone,file,rar,side){
@@ -1232,8 +1290,8 @@ function heroLook(F){
   tintAll(g,W,H);
   attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm):null,W.weapon?W.weapon.r:null,'r');
   attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l');
-  if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);g.mats=g.mats.filter(m=>m!==g.wing.userData.mat);g.wing=null}
-  if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(g.wing.userData.mat);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
+  if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);const wm=g.wing.userData.mats;g.mats=g.mats.filter(m=>!wm.includes(m));g.wing=null}
+  if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
   const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:FOEFILE[F.kind];
@@ -1315,7 +1373,7 @@ function sync(F,o,dt){
   const t=AS.R.time||0, pulse=.75+.25*Math.sin(t*4);
   for(const mt of g.mats){if(!mt.emissive)continue;const e0=mt.userData.e0||C(0);
     if(F.fl>0)mt.emissive.copy(FLASH); else if(F.tele)mt.emissive.copy(TELE).multiplyScalar(.35+.3*Math.sin(t*18)); else mt.emissive.copy(e0).multiplyScalar(pulse)}
-  if(g.wing){const fl=Math.sin(t*(a?10:3.2));g.wing.userData.L.rotation.y=.55+fl*.35;g.wing.userData.Rr.rotation.y=-.55-fl*.35;g.wing.userData.L.rotation.z=.15+fl*.12;g.wing.userData.Rr.rotation.z=-.15-fl*.12}
+  wingTick(g.wing,t,dt,!!a);
 }
 const pool=[];
 function proj(list){
@@ -1350,7 +1408,7 @@ function pvLoop(){
       if(pv.drag==null&&now-pv.idle>2500)pv.yaw+=dt*.5;
       g.grp.rotation.y=pv.yaw; g.mixer.update(dt);
       const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)}
-      if(g.wing){const fl=Math.sin(now/1000*3.2);g.wing.userData.L.rotation.y=.55+fl*.35;g.wing.userData.Rr.rotation.y=-.55-fl*.35;g.wing.userData.L.rotation.z=.15+fl*.12;g.wing.userData.Rr.rotation.z=-.15-fl*.12}
+      wingTick(g.wing,now/1000,dt,false);
     }
     pv.r.render(pv.scene,pv.cam); pv.raf=requestAnimationFrame(f)};
   pv.raf=requestAnimationFrame(f);
