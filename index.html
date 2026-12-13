@@ -251,9 +251,10 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.cog{position:absolute;top:10px;right:10px;z-index:3;width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:8px}
+.cog{width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:26px;height:26px}
-.cog.rot{right:64px;display:none}@media (pointer:coarse){.cog.rot{display:grid}}
+.cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
 @media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border-radius:0;border:0}#homeView.c3 .scene h2{font-size:22px}#homeView.c3 .scene .tag{font-size:13px;top:42px}}
 .hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:10px;padding:4px 10px 5px;min-height:40px;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
 .hot b{display:block;font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
@@ -262,6 +263,11 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 .hot select{font-size:12px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:1px 2px;min-height:28px}
 .c3 #hot-hero{transform:translate(-50%,8px)}
 .hot.flat{visibility:visible;top:auto;bottom:14px;transform:translateX(-50%)}
+.guide table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}.guide th{font-size:12px;color:var(--mute);text-align:left;padding:4px 5px;font-weight:700}
+.guide table{display:block;overflow-x:auto}.guide td{padding:6px 5px;border-top:1px solid var(--line)}.guide td.n,.guide th.n{text-align:right;white-space:nowrap}.guide tr.you td{background:#2a2216}
+.guide h3{font-size:18px;color:var(--gold);margin:14px 0 4px}.guide h4{margin:10px 0 2px;font-size:15px}.guide p,.guide li{font-size:14px;color:#d8cbb6;line-height:1.45}.guide ul{padding-left:18px;margin:4px 0}
+.guide .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.guide .chips span{background:#1d1915;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px}
+.guide .r0{color:#e2e2e2}.guide .r1{color:#7a9cff}.guide .r2{color:#f3d35b}.guide .r3{color:#ff8f2e}.guide .r4{color:#d38bff}
 .pvhint{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);pointer-events:none}
 .pws{margin:10px 0 0;color:#ff9a3c;font-size:15px}
 @media(max-width:560px){.doll{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big{grid-column:1/-1;grid-row:1;max-width:200px}}
@@ -333,6 +339,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 .prev{width:140px;margin:0 auto}.prev.prev3{width:min(240px,70vw);position:relative}
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
+<div class="over" id="infoM" role="dialog" aria-modal="true" aria-label="Guide"><div class="box guide"><div class="shead"><h2>Guide</h2><button class="btn sm" data-act="infoX">Close</button></div><div class="filters" id="infoTabs"></div><div id="infoBody"></div></div></div>
 <div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
   <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
@@ -567,6 +574,49 @@ function odds(st,boss,lair){const f=Math.min(1,Math.max(0,(st-1)/99)),lm=lair?1.
 const pc=x=>x>=.1?Math.round(x*100)+'%':x>=.01?(x*100).toFixed(1)+'%':(x*100).toFixed(2)+'%';
 function oddsText(){const t=H.stage,n=odds(t),b=odds(t,true),l=odds(t,true,true);
   return `Drop odds at stage ${t}: Common ${pc(n[0])}, Magic ${pc(n[1])}, Rare ${pc(n[2])}, Legendary ${pc(n[3])}, Mythic ${pc(n[4])}. Bosses: Legendary ${pc(b[3])}, Mythic ${pc(b[4])}. Boss Lair: Legendary ${pc(l[3])}, Mythic ${pc(l[4])}. Odds improve every stage up to stage 100. Rare and better gear can have crystal sockets.`}
+/* ---------- guide: everything a player can look up ---------- */
+let itab='drops';
+const RCL=i=>`<b class="r${i}">${RAR[i].n}</b>`;
+const STATDESC={str:'+1% damage per point',dex:'+0.1% crit chance per point',vit:'+8 max life per point',life:'Adds to max life',dmg:'Adds to every hit',arm:'Reduces damage taken (less at higher stages)',
+  spd:'Attacks more often',crit:'Chance to deal a critical hit',cdmg:'Extra damage on critical hits',leech:'Heals you for part of the damage you deal',block:'Chance to block a hit completely (max 60%)',dodge:'Chance to dodge a hit completely (max 40%)'};
+const SOCK=['None','10% chance of 1','30% chance of 1','1 or 2','Always 2'];
+function guideHTML(){
+  const st=H.stage, tiers=[...new Set([1,10,25,50,75,100,st])].sort((a,b)=>a-b);
+  if(itab==='drops')return `<p>Every item rolls a rarity when it drops. Odds get better every stage until stage 100. ★ is your stage.</p>
+    <h3>Normal drops</h3><table><thead><tr><th>Stage</th>${RAR.map((r,i)=>`<th class="n r${i}">${r.n}</th>`).join('')}</tr></thead><tbody>
+    ${tiers.map(t=>`<tr${t===st?' class="you"':''}><td>${t}${t===st?' ★':''}</td>${odds(t).map(x=>`<td class="n">${pc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h3>Bosses and the Boss Lair</h3><p>Bosses give ×5 Mythic and ×4 Legendary odds. The Boss Lair adds another ×1.5 and always drops at least one Rare.</p>
+    <table><thead><tr><th>Stage</th><th class="n r3">Boss Leg.</th><th class="n r4">Boss Myth.</th><th class="n r3">Lair Leg.</th><th class="n r4">Lair Myth.</th></tr></thead><tbody>
+    ${tiers.map(t=>{const b=odds(t,true),l=odds(t,true,true);return `<tr${t===st?' class="you"':''}><td>${t}${t===st?' ★':''}</td><td class="n">${pc(b[3])}</td><td class="n">${pc(b[4])}</td><td class="n">${pc(l[3])}</td><td class="n">${pc(l[4])}</td></tr>`}).join('')}</tbody></table>
+    <h3>How many items drop</h3><ul><li>Main Path fight: 40% chance of 1 item</li><li>Main Path boss: 2 items and a boss key</li><li>Boss Lair: 3 items (costs 1 key)</li><li>Crystal Mine: crystals instead of gear</li></ul>`;
+  if(itab==='gear')return `<p>Stats grow with the stage an item dropped on. Numbers below are for stage ${st} gear, before upgrades.</p>
+    <h3>Rarities</h3><table><thead><tr><th>Rarity</th><th class="n">Bonus stats</th><th class="n">Powers</th><th>Sockets</th><th class="n">Salvage</th></tr></thead><tbody>
+    ${RAR.map((r,i)=>`<tr><td>${RCL(i)}</td><td class="n">${r.a}</td><td class="n">${r.p}</td><td>${SOCK[i]}</td><td class="n">${r.x} scrap</td></tr>`).join('')}</tbody></table>
+    <p>★ Greater stats roll 50% higher. Every Mythic stat is a greater stat; Rare and Legendary stats have an 8% chance.</p>
+    ${SLOTS.map(sl=>`<h4>${SN[sl]}</h4><div class="chips">${BN[sl].map(n=>`<span>${n}</span>`).join('')}</div>
+      <p>Always has: ${BASE[sl].map(([k,v,pp])=>fmt(k,v+pp*st)).join(', ')}<br>Can roll: ${POOL[sl].map(k=>{const a=AF[k];return `${a.l} ${fmtR(k,a.a+a.p*st,a.b+a.p*st)}`}).join(' · ')}</p>`).join('')}
+    <h3>Improving gear</h3><ul><li><b>Upgrade</b> up to +5: each level adds 8% to the item's stats. Costs gold and scrap.</li><li><b>Enchant</b> ↻ rerolls one bonus stat for scrap. The price rises each time.</li><li><b>Salvage</b> turns gear into scrap. Crystals in it come back to you.</li></ul>`;
+  if(itab==='powers')return `<p>${RCL(3)} gear has 1 power and ${RCL(4)} gear has 2. Powers from all your worn gear add up.</p>
+    <table><tbody>${Object.values(POW).map(p=>`<tr><td><b>${p.n}</b></td><td>${p.d}</td></tr>`).join('')}</tbody></table>`;
+  if(itab==='crystals')return `<p>Smash golems in the Crystal Mine for crystals. Socket them into gear with free sockets. Combine 3 of the same into the next tier.</p>
+    <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
+    ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p>`;
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p>
+    <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
+    <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
+    <h3>Keys</h3><ul><li>Main Path bosses drop 1</li><li>1 free key every day (Central time)</li><li>Add your email: 1 key + 500 gems, once</li><li>Store: 25 gems</li></ul>
+    <h3>Levels</h3><p>Every level gives 5 points to spend on Strength, Dexterity or Vitality.</p>`;
+  if(itab==='stats')return `<table><tbody>${Object.entries(AF).map(([k,a])=>`<tr><td><b>${a.l}</b></td><td>${STATDESC[k]||''}</td></tr>`).join('')}</tbody></table>
+    <p>Armor matters less at higher stages, so keep upgrading it. Crit chance caps at 75%.</p>`;
+  return '';
+}
+const fmtR=(k,a,b)=>AF[k].pct?`${a.toFixed(1)}–${b.toFixed(1)}%`:k==='dmg'&&b<10?`${a.toFixed(1)}–${b.toFixed(1)}`:`${Math.round(a)}–${Math.round(b)}`;
+function infoView(){
+  const T=[['drops','Drop odds'],['gear','Gear'],['powers','Powers'],['crystals','Crystals'],['modes','Modes'],['stats','Stats']];
+  $('infoTabs').innerHTML=T.map(([k,l])=>`<button class="btn sm" data-act="itab" data-t="${k}" aria-pressed="${itab===k}">${l}</button>`).join('');
+  $('infoBody').innerHTML=guideHTML(); $('infoM').classList.add('on');
+}
 function drawStash(){
   if($('oddsTxt'))$('oddsTxt').textContent=oddsText();
   const gemsN=Object.values(H.gems).reduce((a,b)=>a+b,0);
@@ -611,10 +661,12 @@ function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
   const hero=`<button class="hot${three?'':' flat'}" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`;
   const rot='<button class="cog rot" data-act="rotate" aria-label="Turn your phone sideways for a wider view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="14" rx="1.6"/><path d="M11 14.5h2"/><path d="M4 13a8 8 0 0 0 7 8"/><path d="M9 19l2 2-2.4 1.6"/><path d="M20 11a8 8 0 0 0-5-7.4"/></svg></button>';
-  if(!three)return cog+rot+hero;
+  const info='<button class="cog" data-act="info" aria-label="Guide: drop odds, gear, powers and crystals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg></button>';
+  const top=`<div class="ctop">${info}${rot}${cog}</div>`;
+  if(!three)return top+hero;
   const cleared=H.stage-1, t=Math.max(1,Math.min(H.lairT,cleared||1)), gt=Math.max(1,H.stage-1);
   const opts=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===t?' selected':''}>${i+1}</option>`).join('');
-  return cog+rot+hero+
+  return top+hero+
    `<div class="hot" id="hot-main"><button class="hotb" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>${H.stage>1?`<button class="hotr" data-act="mode" data-m="replay">↺ Replay ${H.stage-1}</button>`:''}</div>`+
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}`)+`</div>`+
@@ -1134,6 +1186,9 @@ document.addEventListener('click',e=>{
         else{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}}
       catch(_){alert(land?'Turn your phone upright again.':'Turn your phone sideways for a wider view of the camp.')}
       setTimeout(()=>{if(!$('homeView').hidden)$('scene').scrollIntoView({block:'start'})},450)})();return}
+  if(a==='info')return infoView();
+  if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}
+  if(a==='infoX')return $('infoM').classList.remove('on');
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combine'){api('combine',{g:b.dataset.g}).then(r=>{say(`Combined into a ${gemName(r.made)}.`);drawHeader();drawStash()}).catch(()=>{});return}
@@ -1167,7 +1222,8 @@ $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp
 $('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value});
 $('setX').addEventListener('click',()=>$('setM').classList.remove('on'));
 $('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('setM').classList.remove('on')});
+$('infoM').addEventListener('click',e=>{if(e.target.id==='infoM')$('infoM').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('setM').classList.remove('on');$('infoM').classList.remove('on')}});
 $('soundBtn').addEventListener('click',()=>{PREF.sound=!soundOn();savePref();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
 $('bloodBtn').addEventListener('click',()=>{PREF.blood=!bloodOn();if(!PREF.blood)clearGore();savePref();drawArena()});
 $('autoBtn').addEventListener('click',()=>{R.auto=!R.auto;drawArena()});
