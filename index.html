@@ -1716,16 +1716,17 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const cg=glow(2.2,.55); cg.material.color.set(0x7fe7ff); cg.position.y=.8; crys.add(cg);
   const cpl=new THREE.PointLight(0x5fd8ff,5,6,1.6); cpl.position.set(CX,1.1,CZ); sc.add(cpl);
   // the Endless Rift: a swirling portal between two standing stones
-  const RX=-3.3,RZ=-2.6, rift=new THREE.Group(); rift.position.set(RX,0,RZ); rift.rotation.y=.5; sc.add(rift);
-  for(const sx of [-1,1]){const st=rock(.4,.7,3.2,.7);st.position.set(sx*1.05,1.1,0);rift.add(st)}
-  const lint=rock(.4,3.4,.5,.7);lint.position.set(0,2.45,0);rift.add(lint);
+  // the Endless Rift floats high above the camp, away from the paths on the ground
+  const RX=-3.7,RY=4.5,RZ=-4.6, rift=new THREE.Group(); rift.position.set(RX,RY,RZ); rift.rotation.y=.35; sc.add(rift);
+  const riftRim=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,10,48),new THREE.MeshStandardMaterial({color:0x2a1840,emissive:0x8040e0,emissiveIntensity:1.2,roughness:.4,metalness:.5}));riftRim.scale.y=1.35;rift.add(riftRim);
+  const shards=[];for(let i=0;i<7;i++){const r=rock(.16+Math.random()*.14,1,1.3,1);r.userData.a=i/7*Math.PI*2;r.userData.r=1.35+Math.random()*.35;r.userData.y=(Math.random()-.5)*.6;rift.add(r);shards.push(r)}
   const swirl=new THREE.Mesh(new THREE.CircleGeometry(.85,48),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,uniforms:{t:T},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'uniform float t;varying vec2 vUv;void main(){vec2 p=vUv-.5;float r=length(p)*2.,a=atan(p.y,p.x);float s=sin(a*3.+r*9.-t*3.)*.5+.5;vec3 c=mix(vec3(.25,.05,.55),vec3(.85,.6,1.),s*(1.-r));float al=smoothstep(1.,.85,r);gl_FragColor=vec4(c*(1.4-r*.6),al);}'}));
-  swirl.position.y=1.25; swirl.scale.y=1.35; rift.add(swirl);
-  const rGlow=glow(3.4,.6); rGlow.material.color.set(0xa060ff); rGlow.position.y=1.3; rift.add(rGlow);
-  const rl=new THREE.PointLight(0xa060ff,6,7,1.6); rl.position.set(RX,1.4,RZ+.6); sc.add(rl);
-  const torches=[]; for(const [x,z] of [[-5.4,-.4],[5.6,.4]]){pole(x,z,1.7);const t=glow(1.3,.9);t.position.set(x,1.85,z);sc.add(t);const f=flame(.28,.5,0xffc070);f.userData.ph=x;f.position.set(x,1.7,z);sc.add(f);flames.push(f);torches.push(t)}
+  swirl.scale.y=1.35; rift.add(swirl);
+  const rGlow=glow(3.4,.6); rGlow.material.color.set(0xa060ff); rift.add(rGlow);
+  const rl=new THREE.PointLight(0xa060ff,10,9,1.5); rl.position.set(RX,RY,RZ+.8); sc.add(rl);
+  const torches=[]; for(const [x,z] of [[-4.6,-1.4],[5.6,.4]]){pole(x,z,1.7);const t=glow(1.3,.9);t.position.set(x,1.85,z);sc.add(t);const f=flame(.28,.5,0xffc070);f.userData.ph=x;f.position.set(x,1.7,z);sc.add(f);flames.push(f);torches.push(t)}
   // embers rising off the lava and fire
   const EN=240, ep=new Float32Array(EN*3), ev=new Float32Array(EN);
   const spawn=i=>{if(i%4===0){ep[i*3]=FX+(Math.random()-.5)*.5;ep[i*3+1]=.4;ep[i*3+2]=FZ+(Math.random()-.5)*.5}else{const x=(Math.random()-.5)*30;ep[i*3]=x;ep[i*3+1]=-.2;ep[i*3+2]=riverZ(x)+(Math.random()-.5)*2}ev[i]=.4+Math.random()*1.2};
@@ -1739,14 +1740,15 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
   const picks={main:fire,boss:[flag,flagPole],mine:crys,rift};
-  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.75,CZ),rift:new THREE.Vector3(RX,3.05,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.75,CZ),rift:new THREE.Vector3(RX,RY+1.55,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
       const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
   const fit=aspect=>{const tv=Math.max(Math.tan(19*Math.PI/180),.4/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.updateProjectionMatrix()};
   const tick=(t,dt,v)=>{T.value=t;
-    crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=5+1.5*Math.sin(t*2.6); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
+    crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=9+3*Math.sin(t*2.6); rift.position.y=RY+Math.sin(t*.9)*.18;
+    shards.forEach((r,i)=>{const a=r.userData.a+t*.35;r.position.set(Math.cos(a)*r.userData.r,r.userData.y+Math.sin(t*1.3+i)*.12,Math.sin(a)*r.userData.r*.4);r.rotation.x+=dt*.7;r.rotation.y+=dt*.5}); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
     const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=9*fk; flames.forEach(f=>{const p=f.userData.ph,[w,h]=f.userData.b;f.scale.set(w*(1+.1*Math.sin(t*11+p)),h*(.85+.2*Math.sin(t*9.3+p*2)+.1*Math.sin(t*23+p)),1);f.material.opacity=.8+.2*Math.sin(t*15+p)}); fg.material.opacity=.6+.25*fk;
     torches.forEach((x,i)=>x.material.opacity=.7+.2*Math.sin(t*10+i*3)); cl.intensity=110+25*Math.sin(t*1.3); crater.material.opacity=.75+.15*Math.sin(t*1.3);
     for(let i=0;i<EN;i++){ep[i*3+1]+=ev[i]*dt;ep[i*3]+=Math.sin(t*2+i)*dt*.3;if(ep[i*3+1]>6)spawn(i)} eg.attributes.position.needsUpdate=true;
