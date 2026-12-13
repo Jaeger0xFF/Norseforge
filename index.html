@@ -1810,8 +1810,37 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
    const lb=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.16),new THREE.MeshStandardMaterial({color:0xffc070,emissive:0xff9030,emissiveIntensity:1.6}));lb.position.set(.12,1.18,0);lan.add(lb);
    const lg=glow(.9,.7);lg.position.set(.12,1.18,0);lan.add(lg)}
   const pole=(x,z,h)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,h,6),new THREE.MeshStandardMaterial({color:0x3a2618,roughness:.8}));p.position.set(x,h/2,z);p.castShadow=true;sc.add(p);return p};
-  const flagPole=pole(.5,-5.6,5); const flagG=new THREE.PlaneGeometry(1.2,1.9,8,4); flagG.translate(.6,-.95,0);
-  const flag=new THREE.Mesh(flagG,new THREE.MeshStandardMaterial({color:0x8a1a12,roughness:.8,side:THREE.DoubleSide})); flag.position.set(.5,4.9,-5.6); flag.castShadow=true; sc.add(flag); const f0=flagG.attributes.position.array.slice();
+  // Boss Lair war banner: old, sun-faded and torn, with a painted valknut, on a spear-tipped pole with a crossbar
+  const FLX=-1.15,FLZ=-6.2, flagPole=pole(FLX,FLZ,5.1);
+  const flagTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=416;const x=c.getContext('2d'),W=256,Hh=416,R=Math.random;
+    const g=x.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#7e1c12');g.addColorStop(.6,'#661409');g.addColorStop(1,'#3e0b06');x.fillStyle=g;x.fillRect(0,0,W,Hh);
+    // sun-faded side, stains, grime and frayed threads
+    const fd=x.createLinearGradient(W,0,0,0);fd.addColorStop(0,'rgba(220,170,140,.28)');fd.addColorStop(.5,'rgba(220,170,140,0)');x.fillStyle=fd;x.fillRect(0,0,W,Hh);
+    for(let i=0;i<70;i++){x.fillStyle=R()<.6?`rgba(20,6,3,${.08+R()*.18})`:`rgba(200,140,110,${.05+R()*.1})`;x.beginPath();x.ellipse(R()*W,R()*Hh,6+R()*34,4+R()*22,R()*3,0,7);x.fill()}
+    for(let i=0;i<260;i++){x.strokeStyle=`rgba(${R()<.5?'0,0,0':'255,210,180'},${.05+R()*.08})`;x.lineWidth=1;const xx=R()*W;x.beginPath();x.moveTo(xx,R()*Hh);x.lineTo(xx+(R()-.5)*3,R()*Hh);x.stroke()}
+    const soot=x.createLinearGradient(0,Hh,0,Hh*.6);soot.addColorStop(0,'rgba(10,4,2,.75)');soot.addColorStop(1,'rgba(10,4,2,0)');x.fillStyle=soot;x.fillRect(0,Hh*.6,W,Hh*.4);
+    // worn gold border bands
+    x.fillStyle='rgba(176,132,60,.75)';x.fillRect(0,14,W,10);x.fillRect(0,36,W,4);x.fillStyle='rgba(176,132,60,.5)';x.fillRect(12,0,6,Hh);
+    // painted valknut, chipped
+    x.save();x.translate(W/2+6,Hh*.42);x.strokeStyle='rgba(222,196,150,.85)';x.lineWidth=9;x.lineJoin='round';
+    for(let k=0;k<3;k++){const ox=[-22,22,0][k],oy=[14,14,-24][k];x.beginPath();for(let j=0;j<3;j++){const a=-Math.PI/2+j*2*Math.PI/3;x.lineTo(ox+Math.cos(a)*52,oy+Math.sin(a)*52)}x.closePath();x.stroke()}
+    x.globalCompositeOperation='destination-out';for(let i=0;i<40;i++){x.beginPath();x.arc((R()-.5)*150,(R()-.5)*150,1+R()*4,0,7);x.fill()}x.restore();
+    // cuts the cloth: ragged swallow-tail bottom, torn right edge, a few holes
+    x.globalCompositeOperation='destination-out';x.fillStyle='#000';
+    x.beginPath();x.moveTo(0,Hh);for(let px=0;px<=W;px+=8){const v=Math.abs(px-W*.55)<W*.2?(1-Math.abs(px-W*.55)/(W*.2))*70:0;x.lineTo(px,Hh-14-v-R()*26)}x.lineTo(W,Hh);x.fill();
+    x.beginPath();x.moveTo(W,0);for(let py=50;py<=Hh;py+=10)x.lineTo(W-3-R()*R()*24,py);x.lineTo(W,Hh);x.fill();
+    for(let i=0;i<4;i++){x.beginPath();const hx=40+R()*170,hy=90+R()*240;x.moveTo(hx,hy);for(let j=0;j<7;j++){const a=j/7*Math.PI*2;x.lineTo(hx+Math.cos(a)*(3+R()*9),hy+Math.sin(a)*(3+R()*9))}x.fill()}
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
+  const flagG=new THREE.PlaneGeometry(1.35,2.2,14,10); flagG.translate(.7,-1.1,0);
+  const flag=new THREE.Mesh(flagG,new THREE.MeshStandardMaterial({map:flagTex,alphaTest:.45,roughness:.95,side:THREE.DoubleSide})); flag.position.set(FLX,4.85,FLZ); flag.castShadow=true; sc.add(flag); const f0=flagG.attributes.position.array.slice();
+  {const iron=new THREE.MeshStandardMaterial({color:0x3a3430,metalness:.7,roughness:.45}),wdM=new THREE.MeshStandardMaterial({color:0x3a2618,roughness:.85,flatShading:true});
+   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,1.6,6),wdM);bar.rotation.z=Math.PI/2;bar.position.set(FLX+.68,4.88,FLZ);bar.castShadow=true;sc.add(bar);
+   for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.06,.014,5,10),iron);r.position.set(FLX+.08+i*.42,4.84,FLZ);sc.add(r)}
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(.09,.42,4),iron);tip.position.set(FLX,5.32,FLZ);sc.add(tip);
+   const collar=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.12,8),iron);collar.position.set(FLX,5.08,FLZ);sc.add(collar);
+   for(const sd of[-1,1]){const tas=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,.55,4),new THREE.MeshStandardMaterial({color:0x8a6a3a,roughness:1}));tas.position.set(FLX+.68+sd*.78,4.62,FLZ);sc.add(tas)}
+   const skull=new THREE.Mesh(new THREE.DodecahedronGeometry(.11,1),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.8,flatShading:true}));skull.scale.set(1,.9,1.15);skull.position.set(FLX,4.45,FLZ+.08);sc.add(skull);
+   for(let i=0;i<6;i++){const m=rock(.13+Math.random()*.12,1.2,.7,1);const a=i/6*Math.PI*2;m.position.set(FLX+Math.cos(a)*.28,.05,FLZ+Math.sin(a)*.28);sc.add(m)}}
   // crystal outcrop: the way into the Crystal Mine
   const CX=2.05,CZ=1.7, crys=new THREE.Group(); crys.position.set(CX,0,CZ); sc.add(crys);
   const base=rock(.55,1.3,.6,1.1); base.position.y=.2; crys.add(base);
@@ -1845,7 +1874,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
   const picks={main:fire,boss:[flag,flagPole],mine:crys,rift};
-  const anchors={main:new THREE.Vector3(FX,1.05,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY+1.4,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const anchors={main:new THREE.Vector3(FX,1.05,FZ),boss:new THREE.Vector3(FLX+.7,5.5,FLZ),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY+1.4,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     const br=box.getBoundingClientRect(),rel=e=>{const r=e.getBoundingClientRect();return{l:r.left-br.left,t:r.top-br.top,r:r.right-br.left,b:r.bottom-br.top}};
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;
