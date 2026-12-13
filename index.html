@@ -2081,7 +2081,7 @@ function pvView(id){
   const v={id,vis:false,yaw:id==='bigFig'?.5:.3,drag:null,idle:0,host:null,frames:0};
   v.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); v.r.shadowMap.enabled=true; v.r.shadowMap.type=THREE.PCFSoftShadowMap; v.r.outputColorSpace=THREE.SRGBColorSpace;
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick; v.full=1; v.fit=camp.fit; v.picks=camp.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
-  else if(id==='hall3'){if(!hall)hall=hallBuild(); v.scene=hall.scene; v.cam=hall.cam; v.tick=hall.tick; v.full=1; v.fit=hall.fit; v.picks=hall.picks; v.go=k=>AS.hallGo&&AS.hallGo(k)}
+  else if(id==='hall3'){if(!hall)hall=hallBuild(); v.scene=hall.scene; v.cam=hall.cam; v.tick=hall.tick; v.full=1; v.fit=hall.fit; v.picks=hall.picks; v.go=k=>AS.hallGo&&AS.hallGo(k); v.noHero=1}
   else{v.scene=pv.scene; v.cam=id==='bigFig'?pv.cam:pv.cam.clone()}
   const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':id==='hall3'?'Your hero inside the Mead Hall. Drag to turn.':'Your hero in 3D. Drag to turn.');
   c.addEventListener('pointerdown',e=>{v.drag=e.clientX;v.down=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch(_){}});
@@ -2106,9 +2106,10 @@ function pvLoop(){
     if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.full)v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
-      if(g){if(g.grp.parent!==v.scene)v.scene.add(g.grp); g.grp.rotation.y=v.yaw; g.grp.updateMatrixWorld(true)}
+      if(g&&v.noHero){if(g.grp.parent===v.scene)v.scene.remove(g.grp)}
+      else if(g){if(g.grp.parent!==v.scene)v.scene.add(g.grp); g.grp.rotation.y=v.yaw; g.grp.updateMatrixWorld(true)}
       if(v.tick)v.tick(now/1000,dt,v);
-      v.r.render(v.scene,v.cam); v.frames++; if(v.onReady&&v.frames>=3&&pv.g&&pv.g.grp.parent===v.scene){const f=v.onReady;v.onReady=null;f()}
+      v.r.render(v.scene,v.cam); v.frames++; if(v.onReady&&v.frames>=3&&(v.noHero||pv.g&&pv.g.grp.parent===v.scene)){const f=v.onReady;v.onReady=null;f()}
     }
     pv.raf=requestAnimationFrame(f)};
   pv.raf=requestAnimationFrame(f);
