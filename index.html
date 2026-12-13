@@ -202,8 +202,6 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
     <article class="portal p-boss"><svg class="pi"><use href="#i-skull"/></svg><h3>Boss Lair</h3><p class="sub">One tough boss with 3 drops, at least one Rare, and better Legendary and Mythic odds. Costs 1 key.</p><label class="info" for="lairTier">Tier <select id="lairTier"></select></label><p class="info" id="bossInfo" style="margin-top:0"></p><button class="btn go" id="bossGo" data-act="mode" data-m="boss">Enter</button></article>
     <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Crystal Mine</h3><p class="sub">Smash 5 crystal golems for crystals. Socket crystals into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
   </div>
-  <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
-  <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
 </section>
 <div id="battleView" hidden>
 <section class="arena" id="arena" aria-label="Battlefield">
@@ -250,10 +248,21 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .big.g3p{max-width:320px;position:relative}
 .pv3{display:block;touch-action:pan-y;cursor:grab}.pv3:active{cursor:grabbing}
 .scene .bg3{position:absolute;inset:0}.bg3 canvas{display:block}
+.herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
+body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
+#homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
+.cog{position:absolute;top:10px;right:10px;z-index:3;width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
+.cog svg{width:26px;height:26px}
+.hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:rgba(14,8,6,.82);border:1.5px solid var(--hc,#d9782e);border-radius:12px;padding:6px 11px;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:13px;line-height:1.3;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
+.hot b{display:block;font-family:Cinzel,serif;font-size:15px;color:var(--hc2,#ffb36b)}
+.hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
+.hot select{font-size:13px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:1px 2px;min-height:28px}
+.hot.flat{visibility:visible;top:auto;bottom:14px;transform:translateX(-50%)}
 .pvhint{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);pointer-events:none}
 .pws{margin:10px 0 0;color:#ff9a3c;font-size:15px}
 @media(max-width:560px){.doll{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big{grid-column:1/-1;grid-row:1;max-width:200px}}
 </style>
+<div class="herotop"><button class="btn sm" data-act="home">← Camp</button></div>
 <section class="sheet" aria-label="Character">
   <div class="shead"><h2 id="sheetName">Hero</h2><button class="btn sm" id="custBtn">Customize</button></div>
   <div class="doll">
@@ -320,6 +329,10 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .prev{width:140px;margin:0 auto}
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
+<div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div>
+  <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
+  <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
+</div></div>
 
 <script>
 {
@@ -566,9 +579,21 @@ function bars(d){
   $('heroHp').textContent=`${Math.ceil(hp)} / ${d.maxLife}`;
   const f=R.foe; $('foeBar').style.width=f?100*f.hp/f.max+'%':'0'; $('foeHp').textContent=f?`${Math.ceil(f.hp)} / ${f.max}`:'';
 }
+function campHot(three){
+  const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
+  const hero=`<button class="hot${three?'':' flat'}" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Level ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">${H.pts} points</span>`:''}</button>`;
+  if(!three)return cog+hero;
+  const cleared=H.stage-1, t=Math.max(1,Math.min(H.lairT,cleared||1)), gt=Math.max(1,H.stage-1);
+  const opts=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===t?' selected':''}>${i+1}</option>`).join('');
+  return cog+hero+
+   `<button class="hot" id="hot-main" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>`+
+   `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
+     (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · Keys ${H.keys}`)+`</div>`+
+   `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt}</button>`;
+}
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
-  if(window.G3&&G3.ok&&!window.CAMP2D)return `<div class="bg3" id="scene3"></div><h2>Norseforge Camp</h2><p class="tag">${esc(H.name)}, level ${H.lvl}. Choose your path.</p>`;
+  if(window.G3&&G3.ok&&!window.CAMP2D)return `<div class="bg3" id="scene3"></div><h2>Norseforge Camp</h2><p class="tag">Tap the fire, the banner or the crystals.</p>${campHot(true)}`;
   const hero=heroSVG(H,worn()).replace('<svg viewBox','<svg x="210" y="196" width="104" height="143" viewBox');
   return `<svg class="bg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120403"/><stop offset=".75" stop-color="#5a1a0c"/></linearGradient>
@@ -589,7 +614,7 @@ function sceneSVG(){
     <path d="M0 0H800V74Q730 46 670 92Q590 34 500 64Q420 24 340 58Q250 28 170 84Q90 44 0 96z" fill="#0b0605"/>
     <path d="M60 60l12 50 10-46zM230 50l8 40 9-38zM520 56l10 46 8-44zM700 70l9 34 8-32zM400 40l6 30 7-30z" fill="#0b0605"/>
     <path d="M0 0V360H110Q80 260 140 190Q96 130 70 0z" fill="#0b0605"/><path d="M800 0V360H690Q720 260 660 190Q704 130 730 0z" fill="#0b0605"/>
-  </svg><h2>Norseforge Camp</h2><p class="tag">${esc(H.name)}, level ${H.lvl}. Choose your path.</p>`;
+  </svg><h2>Norseforge Camp</h2><p class="tag">${esc(H.name)}, level ${H.lvl}. Choose your path.</p>${campHot(false)}`;
 }
 function arenaBG(m){
   const em=(n,cols,x0,x1,y)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="ember" cx="${rand(x0,x1).toFixed(0)}" cy="${y}" r="${rand(.8,2.2).toFixed(1)}" fill="${pick(cols)}" style="--d:${rand(3,6).toFixed(1)}s;--dl:-${rand(0,6).toFixed(1)}s;--dx:${rand(-40,40).toFixed(0)}px"/>`;return o};
@@ -627,7 +652,9 @@ function arenaBG(m){
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 function drawHome(){
   $('scene').innerHTML=sceneSVG();
-  if($('scene3'))try{G3.preview('scene3')}catch(e){console.warn('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG()}
+  $('homeView').classList.toggle('c3',!!$('scene3'));
+  const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;save();drawHome()});
+  if($('scene3'))try{G3.preview('scene3')}catch(e){console.warn('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
   $('mainInfo').textContent=`Next: Stage ${H.stage}`;
   const cleared=H.stage-1, sel=$('lairTier');
   H.lairT=Math.max(1,Math.min(H.lairT,cleared||1));
@@ -638,7 +665,7 @@ function drawHome(){
   const gt=Math.max(1,H.stage-1), base=Math.min(4,Math.floor((gt-1)/4));
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){$('homeView').hidden=v!=='home';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;$('homeView').hidden=v!=='home';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 function drawAll(){drawHeader();drawArena();drawSheet();drawStash();if(!$('homeView').hidden)drawHome()}
 
 function openM(html){$('mBody').innerHTML=html;$('modal').classList.add('on');const b=$('mBody').querySelector('button,input');if(b)b.focus()}
@@ -1085,6 +1112,9 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act, id=+b.dataset.id;
   if(a==='item') return itemView(id);
   if(a==='mode') return enter(b.dataset.m);
+  if(a==='hero') return showView('hero');
+  if(a==='home') return showView('home');
+  if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combine'){const k=b.dataset.g,[t,i]=k.split(':'),c=combCost(k);if(H.gems[k]<3||+i>=4||H.gold<c)return;H.gems[k]-=3;H.gold-=c;const nk=`${t}:${+i+1}`;H.gems[nk]=(H.gems[nk]||0)+1;say(`Combined into a ${gemName(nk)}.`);save();drawHeader();return drawStash()}
   if(a==='close') return closeM();
@@ -1116,6 +1146,9 @@ $('fightBtn').addEventListener('click',()=>{
 function retreat(msg){R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
 $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
 $('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value;save()});
+$('setX').addEventListener('click',()=>$('setM').classList.remove('on'));
+$('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('setM').classList.remove('on')});
 $('soundBtn').addEventListener('click',()=>{H.sound=!soundOn();save();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
 $('bloodBtn').addEventListener('click',()=>{H.blood=!bloodOn();if(!H.blood)clearGore();save();drawArena()});
 $('autoBtn').addEventListener('click',()=>{R.auto=!R.auto;drawArena()});
@@ -1136,6 +1169,7 @@ window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){ret
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   replaceSave(d){H=d;norm();try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}if(window.G3&&G3.ok)G3.refresh();drawAll()},
   grant(it){if(it==='key')H.keys++;if(it==='stash')H.stashBonus=(H.stashBonus||0)+10;if(it==='gold')H.gold+=250*Math.max(1,H.stage);save();drawAll()},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 if(!H.made)custView(true);
@@ -1499,7 +1533,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   for(const [x,z,r,sx,sy,sz] of [[-11,-3,2.4,1.3,2.4,1.2],[-15,-10,3,1.4,3,1.3],[-7.5,-15,2,1,3.6,1],[11.5,-4,2.4,1.2,2.2,1.2],[16,-12,3.2,1.4,2.8,1.4],[10,-19,1.8,1,4.2,1],[-20,-24,4,1.6,2.4,1.4],[24,-26,4.5,1.6,2.2,1.5],[-3,-26,2,1.4,1.6,1.2]]){const m=rock(r,sx,sy,sz);m.position.set(x,r*sy*.45,z);m.rotation.y=Math.random()*6;sc.add(m)}
   for(let i=0;i<22;i++){const a=Math.random()*Math.PI*2,d=4.5+Math.random()*9,x=Math.cos(a)*d,z=Math.sin(a)*d-2;if(z>3&&Math.abs(x)<5)continue;if(Math.abs(z-riverZ(x))<2)continue;const m=rock(.2+Math.random()*.45,1,.7+Math.random()*.6,1);m.position.set(x,.05,z);sc.add(m)}
   // campfire
-  const FX=-2.3,FZ=1.1, fire=new THREE.Group(); fire.position.set(FX,0,FZ); sc.add(fire);
+  const FX=-2.1,FZ=1.3, fire=new THREE.Group(); fire.position.set(FX,0,FZ); sc.add(fire);
   for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=rock(.16,1.2,.8,1);m.position.set(Math.cos(a)*.55,.08,Math.sin(a)*.55);fire.add(m)}
   const wood=new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.9,emissive:0x3a0c00,emissiveIntensity:.8});
   for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.95,7),wood);l.rotation.z=Math.PI/2-.35;l.rotation.y=i*Math.PI/4;l.position.y=.18;l.castShadow=true;fire.add(l)}
@@ -1511,8 +1545,16 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const tent=new THREE.Mesh(new THREE.ConeGeometry(1.5,2,4),cloth); tent.rotation.y=Math.PI/4+.4; tent.position.set(3.6,1,-2.6); tent.castShadow=tent.receiveShadow=true; sc.add(tent);
   const door=new THREE.Mesh(new THREE.CircleGeometry(.55,3),new THREE.MeshBasicMaterial({color:0x0c0604})); door.position.set(3.25,.42,-1.55); door.rotation.set(0,-.4,Math.PI/2); sc.add(door);
   const pole=(x,z,h)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,h,6),new THREE.MeshStandardMaterial({color:0x3a2618,roughness:.8}));p.position.set(x,h/2,z);p.castShadow=true;sc.add(p);return p};
-  pole(1.6,-3.8,3.4); const flagG=new THREE.PlaneGeometry(.9,1.4,8,4); flagG.translate(.45,-.7,0);
+  const flagPole=pole(1.6,-3.8,3.4); const flagG=new THREE.PlaneGeometry(.9,1.4,8,4); flagG.translate(.45,-.7,0);
   const flag=new THREE.Mesh(flagG,new THREE.MeshStandardMaterial({color:0x8a1a12,roughness:.8,side:THREE.DoubleSide})); flag.position.set(1.6,3.3,-3.8); flag.castShadow=true; sc.add(flag); const f0=flagG.attributes.position.array.slice();
+  // crystal outcrop: the way into the Crystal Mine
+  const CX=2.3,CZ=1.4, crys=new THREE.Group(); crys.position.set(CX,0,CZ); sc.add(crys);
+  const base=rock(.55,1.3,.6,1.1); base.position.y=.2; crys.add(base);
+  const cm=new THREE.MeshStandardMaterial({color:0x8ff0ff,emissive:0x2ab8e0,emissiveIntensity:1.1,metalness:.2,roughness:.15,transparent:true,opacity:.9,flatShading:true});
+  for(const [x,z,h,rz,rx] of [[0,0,1.1,0,0],[.22,.1,.75,-.35,.1],[-.25,.05,.8,.4,-.1],[.05,-.22,.6,.1,-.4],[-.1,.25,.5,.2,.45],[.32,-.15,.45,-.6,-.2]]){
+    const g=new THREE.OctahedronGeometry(.16,0); g.scale(.75,h/.32,.75); const m=new THREE.Mesh(g,cm); m.position.set(x,.35+h*.45,z); m.rotation.set(rx,Math.random()*3,rz); m.castShadow=true; crys.add(m)}
+  const cg=glow(2.2,.55); cg.material.color.set(0x7fe7ff); cg.position.y=.8; crys.add(cg);
+  const cpl=new THREE.PointLight(0x5fd8ff,5,6,1.6); cpl.position.set(CX,1.1,CZ); sc.add(cpl);
   const torches=[]; for(const [x,z] of [[-4.6,-1.4],[5.6,.4]]){pole(x,z,1.7);const t=glow(1.3,.9);t.position.set(x,1.85,z);sc.add(t);const f=new THREE.Mesh(new THREE.ConeGeometry(.1,.35,7),flames[1].material);f.position.set(x,1.85,z);sc.add(f);torches.push(t)}
   // embers rising off the lava and fire
   const EN=240, ep=new Float32Array(EN*3), ev=new Float32Array(EN);
@@ -1524,15 +1566,23 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   sc.add(new THREE.HemisphereLight(0xb08878,0x201010,1.1));
   const key=new THREE.DirectionalLight(0xfff0dc,2.1); key.position.set(-4,8,7); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:30}); sc.add(key);
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
-  const cam=new THREE.PerspectiveCamera(38,1.6,.1,300);
-  const tick=(t,dt)=>{T.value=t;
+  const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
+  const picks={main:fire,boss:[flag,flagPole],mine:crys};
+  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(2.05,3.75,-3.8),mine:new THREE.Vector3(CX,1.75,CZ),hero:new THREE.Vector3(0,3.05,0)}, pv3=new THREE.Vector3();
+  const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
+    for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
+      if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
+      const x=Math.max(60,Math.min(w-60,(pv3.x*.5+.5)*w)),y=Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
+  const fit=aspect=>{const tv=Math.max(Math.tan(19*Math.PI/180),.5/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*3.2;cam.updateProjectionMatrix()};
+  const tick=(t,dt,v)=>{T.value=t;
+    crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
     const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=9*fk; flames.forEach((f,i)=>{f.scale.set(1+.08*Math.sin(t*11+i),fk*(1+.12*Math.sin(t*9+i*2)),1)}); fg.material.opacity=.6+.25*fk;
     torches.forEach((x,i)=>x.material.opacity=.7+.2*Math.sin(t*10+i*3)); cl.intensity=110+25*Math.sin(t*1.3); crater.material.opacity=.75+.15*Math.sin(t*1.3);
     for(let i=0;i<EN;i++){ep[i*3+1]+=ev[i]*dt;ep[i*3]+=Math.sin(t*2+i)*dt*.3;if(ep[i*3+1]>6)spawn(i)} eg.attributes.position.needsUpdate=true;
     smoke.forEach(s=>{const k=(s.userData.k+t*.03)%1;s.position.set(VX+Math.sin(k*5+s.userData.k*9)*2+k*6,13+k*22,VZ+Math.cos(s.userData.k*7)*2);s.scale.setScalar(4+k*16);s.material.opacity=.45*Math.sin(k*Math.PI)});
     const fa=flagG.attributes.position.array; for(let i=0;i<fa.length;i+=3){fa[i+2]=f0[i+2]+Math.sin(t*3+f0[i]*4)*.12*f0[i]}flagG.attributes.position.needsUpdate=true; flagG.computeVertexNormals();
-    cam.position.set(.4+Math.sin(t*.13)*.5,2.15+Math.sin(t*.21)*.12,7.4); cam.lookAt(.2,2.05,-2)};
-  tick(0,0); return {scene:sc,cam,tick};
+    cam.position.set(.2+Math.sin(t*.13)*.4,2.15+Math.sin(t*.21)*.12,7.4); cam.lookAt(.1,aim.y,-2); labels(v)};
+  tick(0,0); return {scene:sc,cam,tick,picks,fit};
 }
 const pv={V:{},raf:0,busy:0};
 async function pvBuild(){
@@ -1553,15 +1603,20 @@ function pvView(id){
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick}
   else{v.scene=pv.scene; v.cam=pv.cam}
   const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':'Your hero in 3D. Drag to turn.');
-  c.addEventListener('pointerdown',e=>{v.drag=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+  c.addEventListener('pointerdown',e=>{v.drag=e.clientX;v.down=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch(_){}});
   c.addEventListener('pointermove',e=>{if(v.drag==null)return;v.yaw+=(e.clientX-v.drag)*.012;v.drag=e.clientX});
-  const up=()=>{v.drag=null;v.idle=performance.now()}; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
+  const up=()=>{v.drag=null;v.idle=performance.now()}; c.addEventListener('pointercancel',up);
+  c.addEventListener('pointerup',e=>{up(); if(id!=='scene3'||!v.down)return; const [x0,y0]=v.down; v.down=null; if(Math.hypot(e.clientX-x0,e.clientY-y0)>9)return;
+    const r=c.getBoundingClientRect(), ray=new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),v.cam);
+    const cand={...camp.picks}; if(pv.g)cand.hero=pv.g.grp; let best=null;
+    for(const k in cand){for(const o of [].concat(cand[k])){const hit=ray.intersectObject(o,true)[0];if(hit&&(!best||hit.distance<best.d))best={k,d:hit.distance}}}
+    if(best&&AS.campGo)AS.campGo(best.k)});
   v.io=new IntersectionObserver(es=>{v.vis=es[0].isIntersecting;if(v.vis)pvLoop()}); v.ro=new ResizeObserver(()=>pvSize(v));
   return pv.V[id]=v;
 }
 function pvSize(v){
   if(!v||!v.host)return; const host=v.host, w=host.clientWidth||240, h=v.id==='scene3'?(host.clientHeight||Math.round(w*.6)):Math.round(w*4/3), sc=host.getBoundingClientRect().width/w||1;
-  v.r.setPixelRatio(Math.min(v.id==='scene3'?2:3,(devicePixelRatio||1)*Math.max(1,sc))); v.r.setSize(w,h,false); v.r.domElement.style.width=w+'px'; v.r.domElement.style.height=h+'px'; v.cam.aspect=w/h; v.cam.updateProjectionMatrix();
+  v.r.setPixelRatio(Math.min(v.id==='scene3'?2:3,(devicePixelRatio||1)*Math.max(1,sc))); v.r.setSize(w,h,false); v.r.domElement.style.width=w+'px'; v.r.domElement.style.height=h+'px'; v.cam.aspect=w/h; v.cam.updateProjectionMatrix(); if(v.id==='scene3'&&camp)camp.fit(w/h);
 }
 function pvLoop(){
   if(pv.raf)return; let last=performance.now();
@@ -1571,7 +1626,7 @@ function pvLoop(){
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.id==='scene3')v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
       if(g){if(g.grp.parent!==v.scene)v.scene.add(g.grp); g.grp.rotation.y=v.yaw; g.grp.updateMatrixWorld(true)}
-      if(v.tick)v.tick(now/1000,dt);
+      if(v.tick)v.tick(now/1000,dt,v);
       v.r.render(v.scene,v.cam);
     }
     pv.raf=requestAnimationFrame(f)};
