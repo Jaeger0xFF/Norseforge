@@ -49,7 +49,7 @@ function importOld(old: any): G.State | null {
     const pool = G.POOL[it.slot]
     for (const a of (it.aff || []).slice(0, G.RAR[r].a)) {
       if (!pool.includes(a.s) || clean.aff.some((x: any) => x.s === a.s)) continue
-      const A = G.AF[a.s], hi = (A.b + A.p * st) * 1.5, lo = A.a + A.p * st
+      const A = G.AF[a.s], gk = G.scaled(a.s) ? G.gearScale(st) : 1, hi = (A.b + A.p * st) * 1.5 * gk, lo = A.a + A.p * st
       clean.aff.push({ s: a.s, v: Math.min(hi, Math.max(lo, Number(a.v) || lo)), g: !!a.g && (r === 4 || r >= 2) })
     }
     clean.pow = (it.pow || []).filter((p: string) => G.POW[p]).slice(0, G.RAR[r].p)

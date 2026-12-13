@@ -470,12 +470,15 @@ function gen(boss,force,lair){
 /* Combat rating: damage per second x how much damage you can take, at a given stage (armor counts less at higher stages).
    "Needs" numbers come from thousands of test fights on the server's rules: at the Main Path number you win about 85% of the time. */
 // Scaled so each stage needs 100 more: stage 30 needs 3,000, stage 31 needs 3,100.
-const RL=Math.log(1.1947);
+// Matches the server: enemies grow 43% per stage up to stage 30, then 23%; gear grows 5.5% per stage after 30.
+const KNEE=30, gearScale=st=>st<=KNEE?1:1.055**(st-KNEE), G1=Math.log(1.22*1.17), G2=Math.log(1.12*1.10);
+const bossP=t=>675.3*Math.exp(G1*(Math.min(t,KNEE)-1)+G2*Math.max(0,t-KNEE));
+function rFromP(P){const x=Math.log(P/(0.8*675.3)),k=G1*(KNEE-1);return Math.round(100*(x<=k?1+x/G1:KNEE+(x-k)/G2))}
 // powers count too: how much each one is worth was measured in test fights
 const POWV={thorns:1.2,rage:1.2,execute:1.35,frenzy:1.25,twin:1.16,vamp:1.5,bulwark:1.25,undying:1.4};
 function rating(t){const s=calc(worn()),dr=Math.min(.85,s.arm/(s.arm+60+12*t));let m=1;new Set(s.pow).forEach(p=>m*=POWV[p]||1);
-  return Math.max(1,Math.round(100+100*Math.log(Math.sqrt(m*s.dps*s.maxLife/(1-dr)/(1-s.blk/100)/(1-s.dodge/100))/23.2)/RL))}
-const needMain=t=>100*t, needLair=t=>100*t+75, needWave=w=>Math.max(0,100*w-614);
+  return Math.max(1,rFromP(m*s.dps*s.maxLife/(1-dr)/(1-s.blk/100)/(1-s.dodge/100)))}
+const needMain=t=>100*t, needLair=t=>rFromP(.6*1.75*bossP(t)), needWave=w=>Math.max(0,rFromP(.5*bossP(w)/5.6));
 function reachWave(){let w=1;while(w<300&&rating(w+1)>=needWave(w+1))w++;return w}
 const kfmt=n=>Math.round(n).toLocaleString();
 const rcol=(have,need)=>have>=need?'#7fe08a':have>=need-100?'#ffd36b':'#ff7a6a';
@@ -637,12 +640,12 @@ function guideHTML(){
     <table><thead><tr><th>Stage</th><th class="n r3">Boss Leg.</th><th class="n r4">Boss Myth.</th><th class="n r3">Lair Leg.</th><th class="n r4">Lair Myth.</th></tr></thead><tbody>
     ${tiers.map(t=>{const b=odds(t,true),l=odds(t,true,true);return `<tr${t===st?' class="you"':''}><td>${t}${t===st?' ★':''}</td><td class="n">${pc(b[3])}</td><td class="n">${pc(b[4])}</td><td class="n">${pc(l[3])}</td><td class="n">${pc(l[4])}</td></tr>`}).join('')}</tbody></table>
     <h3>How many items drop</h3><ul><li>Main Path fight: 40% chance of 1 item</li><li>Main Path boss: 2 items and a boss key</li><li>Boss Lair: 3 items (costs 1 key)</li><li>Crystal Mine: crystals instead of gear</li></ul>`;
-  if(itab==='gear')return `<p>Stats grow with the stage an item dropped on. Numbers below are for stage ${st} gear, before upgrades.</p>
+  if(itab==='gear')return `<p>Stats grow with the stage an item dropped on, and after stage 30 gear gets 5.5% stronger every stage, so keep replacing old gear. Numbers below are for stage ${st} gear, before upgrades.</p>
     <h3>Rarities</h3><table><thead><tr><th>Rarity</th><th class="n">Bonus stats</th><th class="n">Powers</th><th>Sockets</th><th class="n">Salvage</th></tr></thead><tbody>
     ${RAR.map((r,i)=>`<tr><td>${RCL(i)}</td><td class="n">${r.a}</td><td class="n">${r.p}</td><td>${SOCK[i]}</td><td class="n">${r.x} scrap</td></tr>`).join('')}</tbody></table>
     <p>★ Greater stats roll 50% higher. Every Mythic stat is a greater stat; Rare and Legendary stats have an 8% chance.</p>
     ${SLOTS.map(sl=>`<h4>${SN[sl]}</h4><div class="chips">${BN[sl].map(n=>`<span>${n}</span>`).join('')}</div>
-      <p>Always has: ${BASE[sl].map(([k,v,pp])=>fmt(k,v+pp*st)).join(', ')}<br>Can roll: ${POOL[sl].map(k=>{const a=AF[k];return `${a.l} ${fmtR(k,a.a+a.p*st,a.b+a.p*st)}`}).join(' · ')}</p>`).join('')}
+      <p>Always has: ${BASE[sl].map(([k,v,pp])=>fmt(k,(v+pp*st)*(k==='block'||k==='dodge'?1:gearScale(st)))).join(', ')}<br>Can roll: ${POOL[sl].map(k=>{const a=AF[k],gk=AF[k].pct?1:gearScale(st);return `${a.l} ${fmtR(k,(a.a+a.p*st)*gk,(a.b+a.p*st)*gk)}`}).join(' · ')}</p>`).join('')}
     <h3>Improving gear</h3><ul><li><b>Upgrade</b> up to +5: each level adds 8% to the item's stats. Costs gold and scrap.</li><li><b>Enchant</b> ↻ rerolls one bonus stat for scrap. The price rises each time.</li><li><b>Salvage</b> turns gear into scrap. Crystals in it come back to you.</li></ul>`;
   if(itab==='powers')return `<p>${RCL(3)} gear has 1 power and ${RCL(4)} gear has 2. Powers from all your worn gear add up.</p>
     <table><tbody>${Object.values(POW).map(p=>`<tr><td><b>${p.n}</b></td><td>${p.d}</td></tr>`).join('')}</tbody></table>`;

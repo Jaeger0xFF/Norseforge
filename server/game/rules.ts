@@ -42,6 +42,13 @@ export const gemName = (k: string) => { const [t, i] = k.split(':'); return (+i 
 const gemVal = (k: string) => { const [t, i] = k.split(':'); return GEM[t].v * GM[+i] }
 const gemStat = (k: string) => GEM[k.split(':')[0]].s
 const flat = (k: string) => k === 'block' || k === 'dodge'
+// After stage 30, gear gets 5.5% stronger per stage and enemies grow more slowly, so a well-geared hero
+// can keep pushing (about stage 100+), and a perfect one much further. Percent stats do not scale.
+export const KNEE = 30
+export const gearScale = (st: number) => st <= KNEE ? 1 : 1.055 ** (st - KNEE)
+const PCT = ['spd', 'crit', 'cdmg', 'leech', 'block', 'dodge']
+export const scaled = (k: string) => !PCT.includes(k)
+const grow = (st: number, early: number, late: number) => early ** (Math.min(st, KNEE) - 1) * late ** Math.max(0, st - KNEE)
 export const ip = (it: any) => it.st * 10 + it.r * 15 + it.upg * 5
 export const need = (l: number) => Math.round(60 * l ** 1.5)
 export const upGold = (it: any) => 12 * (it.upg + 1) * Math.ceil(RAR[it.r].x / 2)
@@ -91,10 +98,10 @@ function rollR(boss: boolean, lair: boolean, st: number) {
   for (let i = 4; i > 0; i--) { if (r < o[i]) return i; r -= o[i] }
   return 0
 }
-export function rollAff(it: any, s: string) { const a = AF[s], g = it.r === 4 || (it.r >= 2 && Math.random() < .08); return { s, v: (rand(a.a, a.b) + a.p * it.st) * (g ? 1.5 : 1), g } }
+export function rollAff(it: any, s: string) { const a = AF[s], g = it.r === 4 || (it.r >= 2 && Math.random() < .08); return { s, v: (rand(a.a, a.b) + a.p * it.st) * (g ? 1.5 : 1) * (scaled(s) ? gearScale(it.st) : 1), g } }
 export function gen(H: State, st: number, boss: boolean, force?: { r: number, slot: string } | null, lair = false) {
   const r = force ? force.r : rollR(boss, lair, st), slot = force ? force.slot : pick(SLOTS), R0 = RAR[r]
-  const it: any = { id: H.next++, slot, r, st, upg: 0, rr: 0, base: BASE[slot].map(([s, v, p]) => ({ s, v: v + p * st })), aff: [], pow: [], nm: pick(BN[slot]), new: true }
+  const it: any = { id: H.next++, slot, r, st, upg: 0, rr: 0, base: BASE[slot].map(([s, v, p]) => ({ s, v: (v + p * st) * (flat(s) ? 1 : gearScale(st)) })), aff: [], pow: [], nm: pick(BN[slot]), new: true }
   const pool = [...POOL[slot]]
   for (let i = 0; i < R0.a && pool.length; i++) it.aff.push(rollAff(it, pool.splice(Math.floor(Math.random() * pool.length), 1)[0]))
   it.sock = Array(r === 4 ? 2 : r === 3 ? (Math.random() < .5 ? 2 : 1) : r === 2 ? (Math.random() < .3 ? 1 : 0) : r === 1 ? (Math.random() < .1 ? 1 : 0) : 0).fill(null)
@@ -134,9 +141,9 @@ export const power = (H: State) => Object.values(worn(H)).filter(Boolean).reduce
 export function spawn(st: number, m: string, b: boolean) {
   const lair = m === 'boss'
   const f = m === 'gem' ? { k: 'golem', n: b ? 'Crystal Colossus' : 'Crystal Golem' } : pick(FOES)
-  const life = Math.round(34 * 1.22 ** (st - 1) * (b ? 3.5 : 1) * (lair ? 1.4 : 1) * (f.k === 'ogre' ? 1.3 : f.k === 'golem' ? 1.1 : 1))
+  const life = Math.round(34 * grow(st, 1.22, 1.12) * (b ? 3.5 : 1) * (lair ? 1.4 : 1) * (f.k === 'ogre' ? 1.3 : f.k === 'golem' ? 1.1 : 1))
   return { k: f.k, n: b && m !== 'gem' ? pick(BOSSES) : f.n, boss: b, hp: life, max: life,
-    dmg: 3.5 * 1.17 ** (st - 1) * (b ? 1.6 : 1) * (lair ? 1.25 : 1) * (f.k === 'cult' ? 1.2 : f.k === 'golem' ? .9 : 1), aps: f.k === 'cult' ? 1 : .8 }
+    dmg: 3.5 * grow(st, 1.17, 1.10) * (b ? 1.6 : 1) * (lair ? 1.25 : 1) * (f.k === 'cult' ? 1.2 : f.k === 'golem' ? .9 : 1), aps: f.k === 'cult' ? 1 : .8 }
 }
 export function rollGem(st: number) { const b = Math.min(4, Math.floor((st - 1) / 4) + (Math.random() < .15 ? 1 : 0)); return `${pick(Object.keys(GEM))}:${b}` }
 
