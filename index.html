@@ -1187,7 +1187,7 @@ const SFX={hit:['impactPunch_heavy_000','impactPunch_heavy_001','impactPunch_hea
   bone:['impactWood_medium_000','impactWood_medium_001','impactWood_medium_002'],glass:['impactGlass_medium_000','impactGlass_medium_001'],thud:['impactSoft_heavy_000','impactSoft_heavy_001'],
   slam:['impactMining_000','impactMining_001'],bell:['impactBell_heavy_000'],gem:['impactGlass_light_000','impactGlass_light_001'],
   step:['footstep_concrete_000','footstep_concrete_001','footstep_concrete_002','footstep_concrete_003']};
-const VO=['fight','prepare_yourself','final_round','you_win','you_lose','flawless_victory','combo','game_over'];
+const VO=[]; // voice announcer removed; sound effects stay
 const SND={ctx:null,buf:{},busy:{},vo:0};
 const soundOn=()=>PREF.sound!==false;
 const sndUrl=n=>VO.includes(n)?'vo-'+n+'.ogg':'sfx-'+n+'.ogg';
@@ -1195,7 +1195,7 @@ function sndLoad(n){if(!SND.ctx||SND.buf[n]||SND.busy[n])return;SND.busy[n]=1;fe
 function sndInit(){if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)();SND.gain=SND.ctx.createGain();SND.gain.gain.value=.7;SND.gain.connect(SND.ctx.destination)}catch(e){return}Object.values(SFX).flat().concat(VO).forEach(sndLoad)}if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{})}
 function playBuf(n,vol,rate){if(!soundOn()||!SND.ctx)return;const b=SND.buf[n];if(!b){sndLoad(n);return}try{const s=SND.ctx.createBufferSource(),g=SND.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(SND.gain);s.start()}catch(e){}}
 function sfx(group,vol=1,rate=1){const l=SFX[group];if(l)playBuf(pick(l),vol,rate*(.92+Math.random()*.16))}
-function vo(n,vol=.9){const t=R.time||0;if(t-SND.vo<1.2)return;SND.vo=t;playBuf(n,vol,1)}
+function vo(){}
 document.addEventListener('pointerdown',sndInit,{passive:true});
 const hitSound=(k,crit)=>{sfx(k==='skel'?'bone':k==='golem'?'glass':'hit',crit?1:.8);if(crit)sfx('crit',.7)};
 /* combat */
