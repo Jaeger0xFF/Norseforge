@@ -1452,7 +1452,7 @@ function campBuild(){
   const vn=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return (hsh(ix,iy)*(1-u)+hsh(ix+1,iy)*u)*(1-v)+(hsh(ix,iy+1)*(1-u)+hsh(ix+1,iy+1)*u)*v};
   const fbm=(x,y)=>vn(x,y)*.6+vn(x*2.1,y*2.1)*.28+vn(x*4.3,y*4.3)*.12;
   const riverZ=x=>-6.5+Math.sin(x*.22)*1.4+Math.sin(x*.07)*2;
-  sc.fog=new THREE.Fog(0x3a1008,16,80);
+  sc.fog=new THREE.Fog(0x2a0c06,18,85);
   // sky
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(150,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -1475,7 +1475,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),dr=Math.abs(z-riverZ(x)),dist=Math.hypot(x,z);
     let y=(fbm(x*.18,z*.18)-.5)*2.2*Math.min(1,Math.max(0,(dist-4)/9))+(fbm(x*.9,z*.9)-.5)*.25;
     if(dr<2.6)y=Math.min(y,-.45+dr*.12); if(dist<3.5)y*=.3; gp.setY(i,y);
-    col.setHex(0x2e1d15).multiplyScalar(.75+fbm(x*.6+9,z*.6)*.5); if(dr<4)col.lerp(C(0x7a2008),Math.max(0,1-dr/4)*.55); gc.push(col.r,col.g,col.b)}
+    col.setHex(0x2e1d15).multiplyScalar(.75+fbm(x*.6+9,z*.6)*.5); if(dr<4)col.lerp(C(0x7a2008),Math.max(0,1-dr/4)*.35); gc.push(col.r,col.g,col.b)}
   gg.setAttribute('color',new THREE.Float32BufferAttribute(gc,3)); gg.computeVertexNormals();
   const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true})); ground.receiveShadow=true; sc.add(ground);
   const rv=[],ru=[],ri=[]; for(let k=0,x=-70;x<=70;x+=1,k++){const z=riverZ(x),dz=riverZ(x+.5)-riverZ(x-.5),l=Math.hypot(1,dz),w=1.15+Math.sin(x*.4)*.25;
@@ -1521,12 +1521,12 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const eg=new THREE.BufferGeometry(); eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
   sc.add(new THREE.Points(eg,new THREE.PointsMaterial({color:0xffa040,size:.08,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));
   // lights
-  sc.add(new THREE.HemisphereLight(0x8a4028,0x140404,.9));
-  const key=new THREE.DirectionalLight(0xffd0a0,1.5); key.position.set(-4,8,7); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:30}); sc.add(key);
-  const rim=new THREE.DirectionalLight(0xff4a10,2.4); rim.position.set(3,4,-9); sc.add(rim);
+  sc.add(new THREE.HemisphereLight(0xb08878,0x201010,1.1));
+  const key=new THREE.DirectionalLight(0xfff0dc,2.1); key.position.set(-4,8,7); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:30}); sc.add(key);
+  const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300);
   const tick=(t,dt)=>{T.value=t;
-    const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=14*fk; flames.forEach((f,i)=>{f.scale.set(1+.08*Math.sin(t*11+i),fk*(1+.12*Math.sin(t*9+i*2)),1)}); fg.material.opacity=.6+.25*fk;
+    const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=9*fk; flames.forEach((f,i)=>{f.scale.set(1+.08*Math.sin(t*11+i),fk*(1+.12*Math.sin(t*9+i*2)),1)}); fg.material.opacity=.6+.25*fk;
     torches.forEach((x,i)=>x.material.opacity=.7+.2*Math.sin(t*10+i*3)); cl.intensity=110+25*Math.sin(t*1.3); crater.material.opacity=.75+.15*Math.sin(t*1.3);
     for(let i=0;i<EN;i++){ep[i*3+1]+=ev[i]*dt;ep[i*3]+=Math.sin(t*2+i)*dt*.3;if(ep[i*3+1]>6)spawn(i)} eg.attributes.position.needsUpdate=true;
     smoke.forEach(s=>{const k=(s.userData.k+t*.03)%1;s.position.set(VX+Math.sin(k*5+s.userData.k*9)*2+k*6,13+k*22,VZ+Math.cos(s.userData.k*7)*2);s.scale.setScalar(4+k*16);s.material.opacity=.45*Math.sin(k*Math.PI)});
@@ -1566,7 +1566,7 @@ function pvSize(v){
 function pvLoop(){
   if(pv.raf)return; let last=performance.now();
   const f=now=>{pv.raf=0; const views=Object.values(pv.V).filter(v=>v.vis&&v.host&&v.host.isConnected); if(!views.length||document.hidden)return;
-    const dt=Math.min(.05,(now-last)/1000); last=now, g=pv.g;
+    const dt=Math.min(.05,(now-last)/1000); last=now; const g=pv.g;
     if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false)}
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.id==='scene3')v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
