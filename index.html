@@ -1534,7 +1534,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     cam.position.set(.4+Math.sin(t*.13)*.5,2.15+Math.sin(t*.21)*.12,7.4); cam.lookAt(.2,2.05,-2)};
   tick(0,0); return {scene:sc,cam,tick};
 }
-const pv={yaw:.5,drag:null,idle:0,vis:false,raf:0,busy:0};
+const pv={V:{},raf:0,busy:0};
 async function pvBuild(){
   const file=MODELS[AS.H.model3||0], gl=await load('chars/'+file);
   if(pv.g){pv.g.grp.parent&&pv.g.grp.parent.remove(pv.g.grp);pv.g.mixer.stopAllAction()}
@@ -1545,41 +1545,51 @@ async function pvBuild(){
   m.traverse(o=>{if(!g.skinParent&&o.isSkinnedMesh)g.skinParent=o.parent});
   pv.g=g; pv.F={side:'hero',g3:g}; g.F=pv.F; pv.scene.add(grp); grp.scale.set(1,TALL,1); heroLook(pv.F); play(g,'Idle_B',{}); pvLoop();
 }
-function pvSize(){const host=document.getElementById(pv.host||'bigFig');if(!pv.r||!host)return;const inC=pv.host==='scene3'&&camp,cam=inC?camp.cam:pv.cam,w=host.clientWidth||240,h=inC?(host.clientHeight||Math.round(w*.6)):Math.round(w*4/3),sc=host.getBoundingClientRect().width/w||1;pv.r.setPixelRatio(Math.min(3,(devicePixelRatio||1)*Math.max(1,sc)));pv.r.setSize(w,h,false);pv.r.domElement.style.width=w+'px';pv.r.domElement.style.height=h+'px';cam.aspect=w/h;cam.updateProjectionMatrix()}
+/* two live views of the same hero: the character sheet (bigFig) and the 3D camp (scene3); each has its own renderer */
+function pvView(id){
+  if(pv.V[id])return pv.V[id];
+  const v={id,vis:false,yaw:id==='scene3'?.3:.5,drag:null,idle:0,host:null};
+  v.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); v.r.shadowMap.enabled=true; v.r.shadowMap.type=THREE.PCFSoftShadowMap; v.r.outputColorSpace=THREE.SRGBColorSpace;
+  if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick}
+  else{v.scene=pv.scene; v.cam=pv.cam}
+  const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':'Your hero in 3D. Drag to turn.');
+  c.addEventListener('pointerdown',e=>{v.drag=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+  c.addEventListener('pointermove',e=>{if(v.drag==null)return;v.yaw+=(e.clientX-v.drag)*.012;v.drag=e.clientX});
+  const up=()=>{v.drag=null;v.idle=performance.now()}; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
+  v.io=new IntersectionObserver(es=>{v.vis=es[0].isIntersecting;if(v.vis)pvLoop()}); v.ro=new ResizeObserver(()=>pvSize(v));
+  return pv.V[id]=v;
+}
+function pvSize(v){
+  if(!v||!v.host)return; const host=v.host, w=host.clientWidth||240, h=v.id==='scene3'?(host.clientHeight||Math.round(w*.6)):Math.round(w*4/3), sc=host.getBoundingClientRect().width/w||1;
+  v.r.setPixelRatio(Math.min(v.id==='scene3'?2:3,(devicePixelRatio||1)*Math.max(1,sc))); v.r.setSize(w,h,false); v.r.domElement.style.width=w+'px'; v.r.domElement.style.height=h+'px'; v.cam.aspect=w/h; v.cam.updateProjectionMatrix();
+}
 function pvLoop(){
-  if(pv.raf||!pv.r)return; let last=performance.now();
-  const f=now=>{pv.raf=0; if(!pv.vis||document.hidden)return; const dt=Math.min(.05,(now-last)/1000); last=now;
-    const g=pv.g;
-    if(g){
-      if(pv.drag==null&&now-pv.idle>2500){if(pv.host==='scene3')pv.yaw+=(.3-pv.yaw)*Math.min(1,dt*2);else pv.yaw+=dt*.5}
-      g.grp.rotation.y=pv.yaw; g.mixer.update(dt);
-      const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)}
-      wingTick(g.wing,now/1000,dt,false);
+  if(pv.raf)return; let last=performance.now();
+  const f=now=>{pv.raf=0; const views=Object.values(pv.V).filter(v=>v.vis&&v.host&&v.host.isConnected); if(!views.length||document.hidden)return;
+    const dt=Math.min(.05,(now-last)/1000); last=now, g=pv.g;
+    if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false)}
+    for(const v of views){
+      if(v.drag==null&&now-v.idle>2500){if(v.id==='scene3')v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
+      if(g){if(g.grp.parent!==v.scene)v.scene.add(g.grp); g.grp.rotation.y=v.yaw; g.grp.updateMatrixWorld(true)}
+      if(v.tick)v.tick(now/1000,dt);
+      v.r.render(v.scene,v.cam);
     }
-    const inC=pv.host==='scene3'&&camp, sc=inC?camp.scene:pv.scene;
-    if(g&&g.grp.parent!==sc)sc.add(g.grp);
-    if(inC)camp.tick(now/1000,dt);
-    pv.r.render(sc,inC?camp.cam:pv.cam); pv.raf=requestAnimationFrame(f)};
+    pv.raf=requestAnimationFrame(f)};
   pv.raf=requestAnimationFrame(f);
 }
 function pvShow(id){
-  id=typeof id==='string'?id:'bigFig'; const host=document.getElementById(id); if(!host)return; const moved=pv.host!==id; pv.host=id; if(id==='scene3'&&!camp)camp=campBuild(); if(moved&&id==='scene3')pv.yaw=.3;
-  if(!pv.r){
-    pv.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); pv.r.setPixelRatio(Math.min(2,devicePixelRatio||1)); pv.r.shadowMap.enabled=true; pv.r.shadowMap.type=THREE.PCFSoftShadowMap; pv.r.outputColorSpace=THREE.SRGBColorSpace;
+  id=typeof id==='string'?id:'bigFig'; const host=document.getElementById(id); if(!host)return;
+  if(!pv.scene){
     pv.scene=new THREE.Scene(); pv.cam=new THREE.PerspectiveCamera(26,.75,.1,50); pv.cam.position.set(0,1.65,8); pv.cam.lookAt(0,1.3,0);
     pv.scene.add(new THREE.HemisphereLight(0xfff0e0,0x3a2418,1.6));
     const key=new THREE.DirectionalLight(0xffe0c0,2.4); key.position.set(-3,6,6); key.castShadow=true; key.shadow.mapSize.set(512,512); Object.assign(key.shadow.camera,{left:-3,right:3,top:4,bottom:-1,near:1,far:20}); pv.scene.add(key);
     const rimL=new THREE.DirectionalLight(0xff6a2a,1.6); rimL.position.set(3,3,-5); pv.scene.add(rimL);
     const floor=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.ShadowMaterial({opacity:.5})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; pv.scene.add(floor);
-    const c=pv.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label','Your hero in 3D. Drag to turn.');
-    c.addEventListener('pointerdown',e=>{pv.drag=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});
-    c.addEventListener('pointermove',e=>{if(pv.drag==null)return;pv.yaw+=(e.clientX-pv.drag)*.012;pv.drag=e.clientX});
-    const up=()=>{pv.drag=null;pv.idle=performance.now()}; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
-    pv.io=new IntersectionObserver(es=>{pv.vis=es[0].isIntersecting;if(pv.vis)pvLoop()}); pv.ro=new ResizeObserver(pvSize);
   }
-  host.classList.add('g3p');
-  if(pv.r.domElement.parentNode!==host){host.innerHTML='';host.appendChild(pv.r.domElement);if(id==='bigFig')host.insertAdjacentHTML('beforeend','<span class="pvhint">Drag to turn</span>');pv.io.disconnect();pv.ro.disconnect();pv.io.observe(host);pv.ro.observe(host)}
-  pvSize();
+  const v=pvView(id);
+  if(id==='bigFig')host.classList.add('g3p');
+  if(v.r.domElement.parentNode!==host){host.innerHTML='';host.appendChild(v.r.domElement);if(id==='bigFig')host.insertAdjacentHTML('beforeend','<span class="pvhint">Drag to turn</span>');v.io.disconnect();v.ro.disconnect();v.host=host;v.io.observe(host);v.ro.observe(host)}
+  pvSize(v);
   const file=MODELS[AS.H.model3||0];
   if(!pv.g||pv.g.file!==file){if(!pv.busy){pv.busy=1;pvBuild().catch(e=>console.warn(e)).finally(()=>{pv.busy=0})}}
   else heroLook(pv.F);
