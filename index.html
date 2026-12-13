@@ -253,6 +253,8 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
 .cog{position:absolute;top:10px;right:10px;z-index:3;width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:26px;height:26px}
+.cog.rot{right:64px;display:none}@media (pointer:coarse){.cog.rot{display:grid}}
+@media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene{height:calc(100svh - 12px);min-height:300px}}
 .hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:10px;padding:4px 10px 5px;min-height:40px;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
 .hot b{display:block;font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
 .hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
@@ -583,10 +585,11 @@ function bars(d){
 function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
   const hero=`<button class="hot${three?'':' flat'}" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`;
-  if(!three)return cog+hero;
+  const rot='<button class="cog rot" data-act="rotate" aria-label="Turn your phone sideways for a wider view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="14" rx="1.6"/><path d="M11 14.5h2"/><path d="M4 13a8 8 0 0 0 7 8"/><path d="M9 19l2 2-2.4 1.6"/><path d="M20 11a8 8 0 0 0-5-7.4"/></svg></button>';
+  if(!three)return cog+rot+hero;
   const cleared=H.stage-1, t=Math.max(1,Math.min(H.lairT,cleared||1)), gt=Math.max(1,H.stage-1);
   const opts=cleared<1?'<option>Locked</option>':Array.from({length:cleared},(_,i)=>`<option value="${i+1}"${i+1===t?' selected':''}>${i+1}</option>`).join('');
-  return cog+hero+
+  return cog+rot+hero+
    `<button class="hot" id="hot-main" data-act="mode" data-m="main"><b>Main Path</b>Stage ${H.stage}</button>`+
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}`)+`</div>`+
@@ -1115,6 +1118,11 @@ document.addEventListener('click',e=>{
   if(a==='mode') return enter(b.dataset.m);
   if(a==='hero') return showView('hero');
   if(a==='home') return showView('home');
+  if(a==='rotate'){(async()=>{const land=matchMedia('(orientation: landscape)').matches;
+      try{if(land){try{screen.orientation.unlock()}catch(_){}if(document.fullscreenElement)await document.exitFullscreen()}
+        else{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}}
+      catch(_){alert(land?'Turn your phone upright again.':'Turn your phone sideways for a wider view of the camp.')}
+      setTimeout(()=>{if(!$('homeView').hidden)$('scene').scrollIntoView({block:'start'})},450)})();return}
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combine'){const k=b.dataset.g,[t,i]=k.split(':'),c=combCost(k);if(H.gems[k]<3||+i>=4||H.gold<c)return;H.gems[k]-=3;H.gold-=c;const nk=`${t}:${+i+1}`;H.gems[nk]=(H.gems[nk]||0)+1;say(`Combined into a ${gemName(nk)}.`);save();drawHeader();return drawStash()}
