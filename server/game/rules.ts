@@ -62,9 +62,20 @@ export const worn = (H: State) => { const g: Record<string, any> = {}; SLOTS.for
 export const isOn = (H: State, id: number) => Object.values(H.gear).includes(id)
 export const unlock = (H: State, it: any) => { H.ward[`${it.slot}|${it.nm}|${it.r}`] = 1 }
 
+// Drop odds improve with the tier, reaching their best at tier 100:
+// Common 55% -> 15%, Magic 30% -> 40%, Rare 13% -> 33%, Legendary 1.5% -> 12%, Mythic 0.05% -> 0.5%.
+// Bosses give 5x Mythic and 4x Legendary odds; the Boss Lair another 1.5x.
+export function odds(st: number, boss = false, lair = false) {
+  const f = Math.min(1, Math.max(0, (st - 1) / 99)), lm = lair ? 1.5 : 1
+  const M = .0005 * 10 ** f * (boss ? 5 : 1) * lm, L = Math.min(.6, (.015 + .105 * f) * (boss ? 4 : 1) * lm)
+  // Common, Magic and Rare share what is left, in their normal proportions for this tier
+  const r0 = .13 + .2 * f, g0 = .30 + .10 * f, c0 = 1 - .0005 * 10 ** f - (.015 + .105 * f) - r0 - g0, k = (1 - M - L) / (c0 + g0 + r0)
+  return [c0 * k, g0 * k, r0 * k, L, M]
+}
 function rollR(boss: boolean, lair: boolean, st: number) {
-  const lm = lair ? 1.5 : 1, r = Math.random(), pM = .0005 * (boss ? 5 : 1) * lm, pL = (.014 + .001 * st) * (boss ? 4 : 1) * lm, pR = .13, pMg = .30
-  if (r < pM) return 4; if (r < pM + pL) return 3; if (r < pM + pL + pR) return 2; if (r < pM + pL + pR + pMg) return 1; return 0
+  const o = odds(st, boss, lair); let r = Math.random()
+  for (let i = 4; i > 0; i--) { if (r < o[i]) return i; r -= o[i] }
+  return 0
 }
 export function rollAff(it: any, s: string) { const a = AF[s], g = it.r === 4 || (it.r >= 2 && Math.random() < .08); return { s, v: (rand(a.a, a.b) + a.p * it.st) * (g ? 1.5 : 1), g } }
 export function gen(H: State, st: number, boss: boolean, force?: { r: number, slot: string } | null, lair = false) {

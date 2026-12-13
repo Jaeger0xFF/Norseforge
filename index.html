@@ -308,7 +308,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
   <div class="filters" id="filters"></div>
   <div class="tiles" id="stash"></div>
   <div class="gems" id="gemList" hidden></div>
-  <p class="odds">Drop chance per item: Magic 30%, Rare about 13%, Legendary 1.4% (+0.1% per stage), Mythic 1 in 2,000. Bosses always drop 2 items with 4x Legendary and 5x Mythic odds; the Boss Lair adds another 1.5x. Rare and better gear can have crystal sockets. Progress saves in this browser until we connect Supabase.</p>
+  <p class="odds" id="oddsTxt"></p>
 </section>
 </div>
 
@@ -561,7 +561,14 @@ function drawGems(){
     return `<div class="gem"><svg style="color:${GEM[t].c}"><use href="#i-gem"/></svg><div><b>${gemName(k)} ×${n}</b><span>${fmt(gemStat(k),gemVal(k))} when socketed</span></div><button class="btn sm" data-act="combine" data-g="${k}"${n<3||ti>=4||H.gold<c?' disabled':''}>${ti>=4?'Highest tier':`Combine 3 → ${GT[ti+1]} (${c} gold)`}</button></div>`}).join('')
     :'<p class="sub">No crystals yet. Smash golems in the Crystal Mine.</p>';
 }
+/* same table the server uses: odds get better with the tier, best at tier 100 */
+function odds(st,boss,lair){const f=Math.min(1,Math.max(0,(st-1)/99)),lm=lair?1.5:1,M=.0005*10**f*(boss?5:1)*lm,L=Math.min(.6,(.015+.105*f)*(boss?4:1)*lm),
+  r0=.13+.2*f,g0=.30+.10*f,c0=1-.0005*10**f-(.015+.105*f)-r0-g0,k=(1-M-L)/(c0+g0+r0);return [c0*k,g0*k,r0*k,L,M]}
+const pc=x=>x>=.1?Math.round(x*100)+'%':x>=.01?(x*100).toFixed(1)+'%':(x*100).toFixed(2)+'%';
+function oddsText(){const t=H.stage,n=odds(t),b=odds(t,true),l=odds(t,true,true);
+  return `Drop odds at stage ${t}: Common ${pc(n[0])}, Magic ${pc(n[1])}, Rare ${pc(n[2])}, Legendary ${pc(n[3])}, Mythic ${pc(n[4])}. Bosses: Legendary ${pc(b[3])}, Mythic ${pc(b[4])}. Boss Lair: Legendary ${pc(l[3])}, Mythic ${pc(l[4])}. Odds improve every stage up to stage 100. Rare and better gear can have crystal sockets.`}
 function drawStash(){
+  if($('oddsTxt'))$('oddsTxt').textContent=oddsText();
   const gemsN=Object.values(H.gems).reduce((a,b)=>a+b,0);
   $('tabs').innerHTML=`<button class="btn sm" data-act="tab" data-t="gear" aria-pressed="${tab==='gear'}">Gear (${H.items.length})</button><button class="btn sm" data-act="tab" data-t="gems" aria-pressed="${tab==='gems'}">Crystals (${gemsN})</button>`;
   $('filters').hidden=$('stash').hidden=tab!=='gear'; $('gemList').hidden=tab!=='gems'; $('bulkBtn').hidden=$('autoScrapBtn').hidden=tab!=='gear';
