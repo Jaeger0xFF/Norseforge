@@ -187,8 +187,8 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 <style>
 .scene{position:relative;border-radius:18px;overflow:hidden;border:1px solid #3a1d12;height:clamp(230px,52vw,360px);background:#0b0605}
 .scene svg.bg{position:absolute;inset:0;width:100%;height:100%}
-.scene h2{position:absolute;left:16px;top:12px;font-size:clamp(22px,5vw,32px);color:#ffd9a8;text-shadow:0 2px 8px #000}
-.scene .tag{position:absolute;left:16px;top:clamp(44px,9vw,54px);margin:0;color:#e9b48a;font-size:15px;text-shadow:0 1px 4px #000}
+.scene h2{position:absolute;left:14px;top:10px;font-size:clamp(18px,4.2vw,26px);color:#ffd9a8;text-shadow:0 2px 8px #000}
+.scene .tag{position:absolute;left:14px;top:clamp(36px,7.5vw,44px);margin:0;color:#e9b48a;font-size:12.5px;text-shadow:0 1px 4px #000}
 .ember{animation:ember var(--d) linear infinite;animation-delay:var(--dl);transform-box:fill-box;opacity:0}
 @keyframes ember{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-210px);opacity:0}}
 .lava{animation:lava 3s ease-in-out infinite alternate}@keyframes lava{to{opacity:.55}}
@@ -274,17 +274,17 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest{display:none}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:46px 46px;gap:8px}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
-.cog{width:46px;height:46px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
-.cog svg{width:26px;height:26px}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
+.cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
+.cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
 @media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border-radius:0;border:0}#homeView.c3 .scene h2{font-size:22px}#homeView.c3 .scene .tag{font-size:13px;top:42px}}
-.hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:10px;padding:4px 10px 5px;min-height:40px;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:12px;line-height:1.25;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
-.hot b{display:block;font-family:Cinzel,serif;font-size:13.5px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
+.hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:8px;padding:3px 7px 4px;min-height:0;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:10.5px;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
+.hot b{display:block;font-family:Cinzel,serif;font-size:12px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
 .hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
-.hot .hotr{display:block;margin:4px auto 0;font:inherit;font-size:11.5px;color:#ffd9a8;background:rgba(255,140,60,.14);border:1px solid rgba(255,160,80,.45);border-radius:7px;padding:3px 8px;cursor:pointer}
-.hot select{font-size:12px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:1px 2px;min-height:28px}
-.c3 #hot-hero{transform:translate(-50%,8px)}
+.hot .hotr{display:block;margin:3px auto 0;font:inherit;font-size:10px;color:#ffd9a8;background:rgba(255,140,60,.14);border:1px solid rgba(255,160,80,.45);border-radius:6px;padding:2px 6px;cursor:pointer}
+.hot select{font-size:10.5px;background:#1d1510;color:#ffe6c4;border:1px solid #6a3a22;border-radius:6px;padding:0 2px;min-height:22px}
+.c3 #hot-hero{transform:translate(-50%,8px)}.c3 #hot-rift{transform:translate(-50%,0)}
 .hot.flat{visibility:visible;top:auto;bottom:14px;transform:translateX(-50%)}
 .guide table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 12px}.guide th{font-size:12px;color:var(--mute);text-align:left;padding:4px 5px;font-weight:700}
 .guide table{display:block;overflow-x:auto}.guide td{padding:6px 5px;border-top:1px solid var(--line)}.guide td.n,.guide th.n{text-align:right;white-space:nowrap}.guide tr.you td{background:#2a2216}
@@ -731,7 +731,7 @@ function campHot(three){
    `<div class="hot" id="hot-boss" style="--hc:#e0303a;--hc2:#ff7a6a;--hg:rgba(255,40,30,.35)"><button class="hotb" data-act="mode" data-m="boss"${cleared<1||H.keys<1?' disabled':''}><b>Boss Lair</b></button>`+
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}<br>${rline(rating(t),needLair(t))}`)+`</div>`+
    `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt} · ${rline(rating(gt),needMain(gt))}</button>`+
-   `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run ready':'1 key per run'} · Best ${(H.endless&&H.endless.best)||0}<br>You can reach about wave ${reachWave()}</button><button class="hotr" data-act="vshop">Valor shop · ${H.valor||0}</button></div>`;
+   `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run':'1 key'} · Best ${(H.endless&&H.endless.best)||0} · ~W${reachWave()}</button><button class="hotr" data-act="vshop">Valor · ${H.valor||0}</button></div>`;
 }
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
@@ -1797,12 +1797,12 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
   const picks={main:fire,boss:[flag,flagPole],mine:crys,rift};
-  const anchors={main:new THREE.Vector3(FX,1.75,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.75,CZ),rift:new THREE.Vector3(RX,RY+1.55,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const anchors={main:new THREE.Vector3(FX,1.2,FZ),boss:new THREE.Vector3(1.1,5.15,-5.6),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY-1.45,RZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
-      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
-  const fit=aspect=>{const tv=Math.max(Math.tan(19*Math.PI/180),.4/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.updateProjectionMatrix()};
+      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'||k==='rift'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
+  const fit=aspect=>{const tv=Math.max(Math.tan(21*Math.PI/180),.44/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.updateProjectionMatrix()};
   const tick=(t,dt,v)=>{T.value=t;
     crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=9+3*Math.sin(t*2.6); rift.position.y=RY+Math.sin(t*.9)*.18;
     shards.forEach((r,i)=>{const a=r.userData.a+t*.35;r.position.set(Math.cos(a)*r.userData.r,r.userData.y+Math.sin(t*1.3+i)*.12,Math.sin(a)*r.userData.r*.4);r.rotation.x+=dt*.7;r.rotation.y+=dt*.5}); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
