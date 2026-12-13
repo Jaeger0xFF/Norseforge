@@ -1906,6 +1906,75 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const key=new THREE.DirectionalLight(0xfff0dc,2.1); key.position.set(-4,8,7); key.castShadow=true; key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:30}); sc.add(key);
   const rim=new THREE.DirectionalLight(0xff5a20,1.3); rim.position.set(3,4,-9); sc.add(rim);
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
+  /* ---------- Norse touches for the camp ---------- */
+  const nR=Math.random, NT=[];
+  const nTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const NRUNES=[[[0,0,0,1.6],[0,.25,.6,0],[0,.65,.6,.35]],[[0,1.6,0,0],[0,0,.7,.45],[.7,.45,.7,1.6]],[[0,0,0,1.6],[0,.45,.5,.8],[.5,.8,0,1.15]],[[0,0,0,1.6],[0,.25,.5,.55],[0,.65,.5,.95]],
+    [[0,0,0,1.6],[0,0,.5,.4],[.5,.4,0,.8],[0,.8,.55,1.6]],[[.5,0,0,.8],[0,.8,.5,1.6]],[[0,0,.7,1.6],[.7,0,0,1.6]],[[0,0,0,1.6],[.6,0,.6,1.6],[0,.5,.6,.9]],[[.3,0,.3,1.6],[0,.55,.6,.95]],
+    [[.35,0,.35,1.6],[.35,0,0,.4],[.35,0,.7,.4]],[[.5,0,0,.6],[0,.6,.6,1],[.6,1,.1,1.6]],[[0,0,0,1.6],[.7,0,.7,1.6],[0,0,.7,.6],[.7,0,0,.6]]];
+  const nRune=(x,x0,y0,sz)=>{const r=NRUNES[Math.floor(nR()*NRUNES.length)];x.beginPath();for(const [a,b,c,d] of r){x.moveTo(x0+a*sz,y0+b*sz);x.lineTo(x0+c*sz,y0+d*sz)}x.stroke()};
+  const nM=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,flatShading:true,...o});
+  // aurora (Bifrost lights) rippling across the sky
+  {const am=new THREE.ShaderMaterial({uniforms:{t:T},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+     vertexShader:'varying vec2 vUv;uniform float t;void main(){vUv=uv;vec3 p=position;p.z+=sin(p.x*.05+t*.25)*10.+sin(p.x*.13-t*.4)*3.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+     fragmentShader:'varying vec2 vUv;uniform float t;void main(){float x=vUv.x,y=vUv.y;float band=sin(x*40.+t*.8+sin(x*13.-t*.5)*2.)*.5+.5;band=pow(band,3.);float fade=smoothstep(0.,.25,y)*smoothstep(1.,.35,y)*smoothstep(0.,.15,x)*smoothstep(1.,.85,x);vec3 c=mix(vec3(.1,1.,.55),vec3(.55,.3,1.),y);gl_FragColor=vec4(c*(.35+band*.9)*fade*.55,1.);}'});
+   for(const [y,z,r,s] of [[30,-100,.08,1],[24,-90,-.12,.8],[36,-115,.02,1.2]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(220*s,26*s,96,1),am);m.position.set(10,y,z);m.rotation.set(-.25,r,0);sc.add(m)}}
+  // Huginn and Muninn circling over the camp
+  const ravens=[];{const bm=new THREE.MeshStandardMaterial({color:0x0c0a10,roughness:.4,metalness:.2,flatShading:true,fog:false});
+   for(let i=0;i<2;i++){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),bm);b.scale.set(.8,.7,2);g.add(b);
+     const hd=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),bm);hd.position.z=.45;g.add(hd);const bk=new THREE.Mesh(new THREE.ConeGeometry(.05,.22,5),bm);bk.rotation.x=Math.PI/2;bk.position.z=.64;g.add(bk);
+     const tl=new THREE.Mesh(new THREE.BoxGeometry(.3,.03,.4),bm);tl.position.z=-.5;g.add(tl);const W=[];
+     for(const sd of[1,-1]){const p=new THREE.Group();p.position.x=sd*.12;const w=new THREE.Mesh(new THREE.BoxGeometry(1.1,.03,.42),bm);w.position.x=sd*.55;p.add(w);const tip=new THREE.Mesh(new THREE.BoxGeometry(.5,.025,.28),bm);tip.position.set(sd*1.3,0,-.08);p.add(tip);g.add(p);W.push([p,sd])}
+     g.scale.setScalar(1.1);sc.add(g);ravens.push({g,W,ph:i*Math.PI,r:7+i*2.5,h:13+i*2})}}
+  NT.push((t)=>ravens.forEach(o=>{const a=t*.22+o.ph;o.g.position.set(Math.cos(a)*o.r,o.h+Math.sin(t*.7+o.ph)*.8,-14+Math.sin(a)*o.r*.6);o.g.rotation.set(0,-a+Math.PI,Math.sin(a)*.25);const f=Math.sin(t*7+o.ph)*.55;o.W.forEach(([p,sd])=>p.rotation.z=sd*f)}));
+  // a glowing rune circle under the hero
+  {const rt=nTex(512,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='rgba(255,190,90,.95)';x.lineWidth=5;x.beginPath();x.arc(256,256,240,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(256,256,190,0,7);x.stroke();x.beginPath();x.arc(256,256,120,0,7);x.stroke();
+     x.lineWidth=5;x.lineCap='round';for(let i=0;i<20;i++){x.save();x.translate(256,256);x.rotate(i/20*Math.PI*2);nRune(x,-8,-232,24);x.restore()}
+     x.lineWidth=3;for(let k=0;k<3;k++){x.beginPath();for(let j=0;j<3;j++){const a=-Math.PI/2+j*2*Math.PI/3+k*Math.PI/9*0;x.lineTo(256+Math.cos(a)*60+[-18,18,0][k],256+Math.sin(a)*60+[10,10,-20][k])}x.closePath();x.stroke()}});
+   const rc=new THREE.Mesh(new THREE.CircleGeometry(1.55,48),new THREE.MeshBasicMaterial({map:rt,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));rc.rotation.x=-Math.PI/2;rc.position.y=.025;sc.add(rc);
+   NT.push(t=>{rc.rotation.z=t*.05;rc.material.opacity=.45+.12*Math.sin(t*1.4)})}
+  // runestones, and a stone circle on the far left
+  const runeStone=(x,z,ry,s,col='#5fd8ff')=>{const shp=new THREE.Shape();shp.moveTo(-.45,0);shp.lineTo(-.5,1.2);shp.quadraticCurveTo(-.42,1.95,0,2.02);shp.quadraticCurveTo(.46,1.9,.45,1.1);shp.lineTo(.42,0);shp.lineTo(-.45,0);
+    const g=new THREE.ExtrudeGeometry(shp,{depth:.3,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:1});g.translate(0,0,-.15);
+    const face=nTex(128,256,(x,w,h)=>{x.fillStyle='#4a4440';x.fillRect(0,0,w,h);for(let i=0;i<250;i++){x.fillStyle=`rgba(${nR()<.5?'0,0,0':'255,255,255'},${nR()*.08})`;x.fillRect(nR()*w,nR()*h,2+nR()*4,2+nR()*4)}
+      x.strokeStyle='#7a3020';x.lineWidth=12;x.beginPath();x.moveTo(30,h-14);x.bezierCurveTo(10,h*.6,20,h*.25,64,h*.12);x.bezierCurveTo(108,h*.25,118,h*.6,98,h-14);x.stroke()});
+    const gl=nTex(128,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle=col;x.lineWidth=4;x.lineCap='round';for(let r=0;r<5;r++)for(let c=0;c<3;c++)nRune(x,38+c*17,h*.3+r*28,14)});
+    for(const tt of[face,gl]){tt.repeat.set(1,.5);tt.offset.set(.5,0)}
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:face,emissiveMap:gl,emissive:0xffffff,emissiveIntensity:1.2,roughness:.95,flatShading:true}));m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(s);m.castShadow=true;sc.add(m);return m};
+  runeStone(-5.4,-.3,.5,.85);runeStone(4.4,-3.2,-.4,.75);runeStone(-2.9,-10.5,.2,.7,'#ffb050');
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2,m=runeStone(-13+Math.cos(a)*3.2,-20+Math.sin(a)*2.2,-a+Math.PI/2,1.1+nR()*.4,'#7fe0c0')}
+  // the Endless Rift as a rune-ringed gate: stone blocks with glowing violet runes around the portal
+  {const blockM=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const tx=nTex(32,48,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle='#c890ff';x.lineWidth=3;x.lineCap='round';nRune(x,10,8,18)});
+     const mt=[nM(0x2a2430),nM(0x2a2430),nM(0x2a2430),nM(0x2a2430),new THREE.MeshStandardMaterial({color:0x2a2430,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:1.4,roughness:.8}),nM(0x2a2430)];
+     const b=new THREE.Mesh(new THREE.BoxGeometry(.24,.3,.16),mt);b.position.set(Math.cos(a)*1.16,Math.sin(a)*1.16*1.35,.04);b.rotation.z=a-Math.PI/2;rift.add(b);blockM.push(mt[4])}
+   NT.push(t=>blockM.forEach((m,i)=>m.emissiveIntensity=1+.6*Math.sin(t*2-i*.45)))}
+  // torches become rune-carved posts with iron fire baskets
+  {const bt=nTex(256,32,(x,w,h)=>{x.fillStyle='#24160d';x.fillRect(0,0,w,h);x.strokeStyle='#ffb050';x.lineWidth=3;x.lineCap='round';for(let i=0;i<10;i++)nRune(x,6+i*25,4,15)});bt.wrapS=THREE.RepeatWrapping;
+   const bm2=new THREE.MeshStandardMaterial({map:bt,emissiveMap:bt,emissive:0xffffff,emissiveIntensity:.8,roughness:.7}),iron=nM(0x2c2622,{metalness:.6,roughness:.5,flatShading:false});
+   for(const [x,z] of [[-4.6,-1.4],[5.6,.4]]){for(const y of[.5,1.15]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.16,12,1,true),bm2);r.position.set(x,y,z);sc.add(r)}
+     const bs=new THREE.Mesh(new THREE.CylinderGeometry(.2,.08,.22,8,1,true),iron);bs.position.set(x,1.66,z);sc.add(bs);
+     for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.ConeGeometry(.03,.25,4),iron);const a=k/4*Math.PI*2;p.position.set(x+Math.cos(a)*.2,1.82,z+Math.sin(a)*.2);sc.add(p)}}}
+  // a dragon-prow longship drawn up on the far bank
+  {const ship=new THREE.Group();const SX=-9.5,SZ=riverZ(-9.5)-1.6;ship.position.set(SX,-.15,SZ);ship.rotation.y=.35;sc.add(ship);
+   const pl=nTex(256,128,(x,w,h)=>{for(let i=0;i<8;i++){const c=38+nR()*14;x.fillStyle=`rgb(${c+20},${c+6},${c-8})`;x.fillRect(0,i*16,w,16);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,i*16+14,w,2)}for(let i=0;i<30;i++){x.fillStyle='#1a120c';x.fillRect(nR()*w,Math.floor(nR()*8)*16+6,2,2)}});
+   const L=6.4,BW=.85,N=24,K=10,P=[],U=[],I=[];
+   for(let i=0;i<=N;i++){const t=i/N*2-1,wd=BW*Math.sqrt(Math.max(0,1-t*t*t*t)),gun=.9+.7*Math.pow(Math.abs(t),5),dep=.75*(1-t*t*.5);
+     for(let k=0;k<=K;k++){const a=(k/K-.5)*Math.PI;P.push(Math.sin(a)*wd,gun-Math.cos(a)*dep*(wd/BW*.7+.3),t*L/2);U.push(i/N*3,k/K)}}
+   for(let i=0;i<N;i++)for(let k=0;k<K;k++){const a=i*(K+1)+k,b=a+K+1;I.push(a,b,a+1,b,b+1,a+1)}
+   const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));hg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));hg.setIndex(I);hg.computeVertexNormals();
+   const hull=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({map:pl,roughness:.85,side:THREE.DoubleSide}));hull.castShadow=true;ship.add(hull);
+   const carv=nM(0x4a2e1a);
+   for(const sd of[1,-1]){const c=new THREE.Mesh(new THREE.TorusGeometry(.32,.07,6,12,Math.PI*1.2),carv);c.position.set(0,1.75,sd*(L/2+.05));c.rotation.y=Math.PI/2;c.rotation.z=sd>0?.3:Math.PI-.3;ship.add(c)}
+   const hd=new THREE.Group();hd.position.set(0,2.05,L/2+.25);ship.add(hd);
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.2,.22,.42),carv);hd.add(head);const jaw=new THREE.Mesh(new THREE.ConeGeometry(.11,.36,6),carv);jaw.rotation.x=Math.PI/2;jaw.position.z=.34;hd.add(jaw);
+   for(const sd of[1,-1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.04,.3,5),carv);h.position.set(sd*.08,.2,-.08);h.rotation.x=-.7;hd.add(h);const e=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0xffb040}));e.position.set(sd*.11,.05,.12);hd.add(e)}
+   const cols=[0x8a1f14,0xc9a24a,0x1e3a6a,0xb8b0a0];for(const sd of[1,-1])for(let i=0;i<7;i++){const z=-2.2+i*.72,s=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.04,14),nM(cols[(i+(sd>0?0:1))%4]));s.rotation.z=Math.PI/2;s.position.set(sd*(BW*Math.sqrt(1-Math.pow(z/(L/2),4))+.02),1.0,z);ship.add(s)}
+   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,4.2,7),carv);mast.position.set(0,2.6,0);ship.add(mast);
+   const yard=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3,6),carv);yard.position.set(0,4.3,0);yard.rotation.set(0,0,Math.PI/2);ship.add(yard);
+   const st=nTex(128,128,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#e8dcc0':'#8a1f14';x.fillRect(i*16,0,16,h)}x.fillStyle='rgba(0,0,0,.15)';for(let i=0;i<30;i++)x.fillRect(nR()*w,nR()*h,6,6)});
+   const sg=new THREE.PlaneGeometry(2.8,2.2,10,6),sp=sg.attributes.position;for(let i=0;i<sp.count;i++){const px=sp.getX(i),py=sp.getY(i);sp.setZ(i,.35*(1-(px/1.4)**2)*(1-((py-.2)/1.3)**2))}sg.computeVertexNormals();
+   const sail=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:st,roughness:.9,side:THREE.DoubleSide}));sail.position.set(0,3.15,.08);ship.add(sail)}
+  const norseTick=(t,dt)=>NT.forEach(f=>f(t,dt));
   const picks={main:fire,boss:[flag,flagPole],mine:crys,rift,hall:tent};
   const anchors={main:new THREE.Vector3(FX,1.05,FZ),boss:new THREE.Vector3(FLX+.7,5.5,FLZ),mine:new THREE.Vector3(CX,1.2,CZ),rift:new THREE.Vector3(RX,RY+1.4,RZ),hall:new THREE.Vector3(tent.position.x,6,tent.position.z),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
@@ -1936,7 +2005,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     cam.position.set(.2,2.27,7.4);cam.lookAt(.1,aim.y,-2);cam.updateMatrixWorld();
     let sy=2.45;for(;sy>VS[1];sy-=.05){peak.set(VX,-.5+12.3*sy,VZ).project(cam);if(peak.y<=.7)break}
     setVolc(Math.max(VS[1],sy))};
-  const tick=(t,dt,v)=>{T.value=t;
+  const tick=(t,dt,v)=>{T.value=t;norseTick(t,dt||0);
     crys.children.forEach((m,i)=>{if(i)m.rotation.y+=dt*.15}); swirl.rotation.z-=dt*.4; rl.intensity=9+3*Math.sin(t*2.6); rift.position.y=RY+Math.sin(t*.9)*.18;
     shards.forEach((r,i)=>{const a=r.userData.a+t*.35;r.position.set(Math.cos(a)*r.userData.r,r.userData.y+Math.sin(t*1.3+i)*.12,Math.sin(a)*r.userData.r*.4);r.rotation.x+=dt*.7;r.rotation.y+=dt*.5}); cm.emissiveIntensity=.9+.3*Math.sin(t*2.2); cpl.intensity=4+1.5*Math.sin(t*2.2);
     const fk=.85+.15*Math.sin(t*13)+.1*Math.sin(t*7.3); fl.intensity=9*fk; flames.forEach(f=>{const p=f.userData.ph,[w,h]=f.userData.b;f.scale.set(w*(1+.1*Math.sin(t*11+p)),h*(.85+.2*Math.sin(t*9.3+p*2)+.1*Math.sin(t*23+p)),1);f.material.opacity=.8+.2*Math.sin(t*15+p)}); fg.material.opacity=.6+.25*fk;
