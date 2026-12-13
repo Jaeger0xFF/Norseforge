@@ -1744,7 +1744,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const cl=new THREE.PointLight(0xff5a1a,120,45,1.4); cl.position.set(VX,19,VZ+4); sc.add(cl);
   const smoke=[]; for(let i=0;i<16;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:.4}));s.userData.k=i/16;sc.add(s);smoke.push(s)}
   // cliffs and rocks framing the camp
-  for(const [x,z,r,sx,sy,sz] of [[-11,-3,2.4,1.3,2.4,1.2],[-15,-10,3,1.4,3,1.3],[-7.5,-15,2,1,3.6,1],[11.5,-4,2.4,1.2,2.2,1.2],[16,-12,3.2,1.4,2.8,1.4],[10,-19,1.8,1,4.2,1],[-20,-24,4,1.6,2.4,1.4],[24,-26,4.5,1.6,2.2,1.5],[-3,-26,2,1.4,1.6,1.2]]){const m=rock(r,sx,sy,sz);m.position.set(x,r*sy*.45,z);m.rotation.y=Math.random()*6;sc.add(m)}
+  for(const [x,z,r,sx,sy,sz] of [[-11,-3,2.4,1.3,2.4,1.2],[-15,-10,3,1.4,3,1.3],[-7.5,-15,2,1,3.6,1],[11.5,-4,2.4,1.2,2.2,1.2],[16,-12,3.2,1.4,2.8,1.4],[-20,-24,4,1.6,2.4,1.4],[24,-26,4.5,1.6,2.2,1.5],[-3,-26,2,1.4,1.6,1.2]]){const m=rock(r,sx,sy,sz);m.position.set(x,r*sy*.45,z);m.rotation.y=Math.random()*6;sc.add(m)}
   for(let i=0;i<22;i++){const a=Math.random()*Math.PI*2,d=4.5+Math.random()*9,x=Math.cos(a)*d,z=Math.sin(a)*d-2;if(z>1&&Math.abs(x)<5.5)continue;if(Math.hypot(x,z)<3)continue;if(Math.abs(z-riverZ(x))<2)continue;const m=rock(.2+Math.random()*.45,1,.7+Math.random()*.6,1);m.position.set(x,.05,z);sc.add(m)}
   // campfire
   const FX=-1.85,FZ=1.6, fire=new THREE.Group(); fire.position.set(FX,0,FZ); sc.add(fire);
@@ -1758,9 +1758,57 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const fg=glow(2.4,.8); fg.position.y=.6; fire.add(fg);
   const fl=new THREE.PointLight(0xff7a2a,14,10,1.5); fl.position.set(FX,.9,FZ); sc.add(fl);
   // tent, banner and torches
-  const cloth=new THREE.MeshStandardMaterial({color:0x6b4a32,roughness:.9,flatShading:true});
-  const tent=new THREE.Mesh(new THREE.ConeGeometry(1.5,2,4),cloth); tent.rotation.y=Math.PI/4+.4; tent.position.set(3.6,1,-2.6); tent.castShadow=tent.receiveShadow=true; sc.add(tent);
-  const door=new THREE.Mesh(new THREE.CircleGeometry(.55,3),new THREE.MeshBasicMaterial({color:0x0c0604})); door.position.set(3.25,.42,-1.55); door.rotation.set(0,-.4,Math.PI/2); sc.add(door);
+  // Norse longtent: striped canvas over crossed dragon-head poles, open door flaps, warm light inside
+  const tent=new THREE.Group(); tent.position.set(5.6,0,-11); tent.rotation.y=-.62; sc.add(tent);
+  {const TL=4.2,TW=3.6,TH=2.9,EY=.35, red=new THREE.Color(0x8a2418), cream=new THREE.Color(0xc9b08a), dark=new THREE.Color(0x5a3a26);
+   const canvasM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
+   const P=[],C=[],add=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col.r,col.g,col.b)};
+   // a point on a roof slope: u along the tent (0..1), v from eave (0) to ridge (1); side +1/-1; cloth sags between poles
+   const pt=(u,v,sd)=>{const sag=.13*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);return[sd*(TW/2)*(1-v)-sd*sag*.4,EY+(TH-EY)*v-sag,(u-.5)*TL]};
+   const NU=14,NV=6;
+   for(const sd of[1,-1])for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const col=(Math.floor(i/2)%2?cream:red).clone().multiplyScalar(.9+.1*Math.random()),a=pt(i/NU,j/NV,sd),b=pt((i+1)/NU,j/NV,sd),c=pt((i+1)/NU,(j+1)/NV,sd),d=pt(i/NU,(j+1)/NV,sd);add(a,b,c,col);add(a,c,d,col)}
+   // low side walls (from the ground to the eave)
+   for(const sd of[1,-1])for(let i=0;i<NU;i++){const z0=(i/NU-.5)*TL,z1=((i+1)/NU-.5)*TL,x=sd*TW/2,col=dark;add([x,0,z0],[x,0,z1],[x,EY,z1],col);add([x,0,z0],[x,EY,z1],[x,EY,z0],col)}
+   // back gable, closed
+   {const z=-TL/2;add([-TW/2,0,z],[TW/2,0,z],[TW/2,EY,z],red);add([-TW/2,0,z],[TW/2,EY,z],[-TW/2,EY,z],red);add([-TW/2,EY,z],[TW/2,EY,z],[0,TH,z],cream)}
+   // front gable: two door flaps tied open to the sides
+   {const z=TL/2;add([-TW/2,0,z],[-TW/2,EY,z],[-.25,TH*.62,z+.05],cream);add([-TW/2,EY,z],[0,TH,z],[-.25,TH*.62,z+.05],cream);
+    add([TW/2,0,z],[.25,TH*.62,z+.05],[TW/2,EY,z],cream);add([TW/2,EY,z],[.25,TH*.62,z+.05],[0,TH,z],cream);
+    add([-1.05,0,z+.25],[-TW/2,0,z],[-.25,TH*.62,z+.05],red);add([1.05,0,z+.25],[.25,TH*.62,z+.05],[TW/2,0,z],red)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+   const shell=new THREE.Mesh(g,canvasM);shell.castShadow=shell.receiveShadow=true;tent.add(shell);
+   // dark, warmly lit doorway
+   const inner=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.95,0,TL/2-.15),new THREE.Vector3(.95,0,TL/2-.15),new THREE.Vector3(0,TH*.78,TL/2-.15)]),new THREE.MeshBasicMaterial({color:0x2a0f06,side:THREE.DoubleSide}));tent.add(inner);
+   const ig=glow(1.8,.55);ig.position.set(0,.7,TL/2-.4);tent.add(ig);
+   const il=new THREE.PointLight(0xffa050,4,4,1.6);il.position.set(0,.9,TL/2-.6);tent.add(il);
+   // poles: a ridge pole and crossed gable poles ending in carved dragon heads
+   const wd=new THREE.MeshStandardMaterial({color:0x4a2e1a,roughness:.8,flatShading:true}),carve=new THREE.MeshStandardMaterial({color:0x6a4424,roughness:.7,flatShading:true});
+   const beam=(a,b,r)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,A.distanceTo(B),7),wd);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());m.castShadow=true;tent.add(m);return m};
+   beam([0,TH+.02,-TL/2-.25],[0,TH+.02,TL/2+.25],.07);
+   for(const z of[-TL/2-.08,TL/2+.08])for(const sd of[1,-1]){const top=[-sd*.55,TH+.75,z];beam([sd*.75,0,z],top,.07);
+     const head=new THREE.Group();head.position.set(...top);head.rotation.z=sd*.9;tent.add(head);
+     const sn=new THREE.Mesh(new THREE.ConeGeometry(.12,.45,6),carve);sn.position.set(-sd*.12,.12,0);sn.rotation.z=sd*.7;head.add(sn);
+     const hd=new THREE.Mesh(new THREE.DodecahedronGeometry(.13,0),carve);head.add(hd);
+     const ey=new THREE.Mesh(new THREE.SphereGeometry(.025,6,4),new THREE.MeshBasicMaterial({color:0xffb040}));ey.position.set(-sd*.05,.06,.1);head.add(ey)}
+   // guy ropes and stakes
+   const rope=new THREE.LineBasicMaterial({color:0x2b1a10}),rp=[];
+   for(const sd of[1,-1])for(const z of[-TL/2+.2,0,TL/2-.2]){const a=new THREE.Vector3(sd*TW/2,EY,z),b=new THREE.Vector3(sd*(TW/2+1.1),0,z*1.08);rp.push(a,b);
+     const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.01,.3,5),wd);st.position.copy(b).setY(.1);st.rotation.z=sd*.3;tent.add(st)}
+   tent.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rp),rope));
+   // fur rug, barrel, crate, leaning shield and a lantern
+   const rug=new THREE.Mesh(new THREE.CircleGeometry(.85,9),new THREE.MeshStandardMaterial({color:0x7a6650,roughness:1,flatShading:true}));rug.rotation.x=-Math.PI/2;rug.scale.set(1,.7,1);rug.position.set(0,.02,TL/2+.85);rug.receiveShadow=true;tent.add(rug);
+   const barrel=new THREE.Group();barrel.position.set(TW/2+.55,0,TL/2-.2);tent.add(barrel);
+   const bb=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.75,10),new THREE.MeshStandardMaterial({color:0x6a4426,roughness:.85,flatShading:true}));bb.position.y=.38;bb.scale.set(1.08,1,1.08);bb.castShadow=true;barrel.add(bb);
+   for(const y of[.14,.62]){const band=new THREE.Mesh(new THREE.TorusGeometry(.33,.025,4,14),new THREE.MeshStandardMaterial({color:0x2c2622,metalness:.6,roughness:.5}));band.rotation.x=Math.PI/2;band.position.y=y;barrel.add(band)}
+   const crate=new THREE.Mesh(new THREE.BoxGeometry(.55,.45,.55),new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.9,flatShading:true}));crate.position.set(TW/2+.5,.23,TL/2+.55);crate.rotation.y=.5;crate.castShadow=true;tent.add(crate);
+   const sh=new THREE.Group();sh.position.set(-TW/2-.25,.45,TL/2-.5);sh.rotation.set(0,-Math.PI/2+.3,.25);tent.add(sh);
+   const shd=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.06,16),new THREE.MeshStandardMaterial({color:0x8a1f14,roughness:.7}));shd.rotation.x=Math.PI/2;sh.add(shd);
+   const boss=new THREE.Mesh(new THREE.SphereGeometry(.1,10,6,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xb8a070,metalness:.8,roughness:.35}));boss.rotation.x=Math.PI/2;boss.position.z=.03;sh.add(boss);
+   const rim2=new THREE.Mesh(new THREE.TorusGeometry(.45,.03,5,18),new THREE.MeshStandardMaterial({color:0x5a4a3a,metalness:.5,roughness:.5}));sh.add(rim2);
+   const lan=new THREE.Group();lan.position.set(-1.05,0,TL/2+.3);tent.add(lan);
+   const lp=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.3,5),wd);lp.position.y=.65;lan.add(lp);
+   const lb=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.16),new THREE.MeshStandardMaterial({color:0xffc070,emissive:0xff9030,emissiveIntensity:1.6}));lb.position.set(.12,1.18,0);lan.add(lb);
+   const lg=glow(.9,.7);lg.position.set(.12,1.18,0);lan.add(lg)}
   const pole=(x,z,h)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,h,6),new THREE.MeshStandardMaterial({color:0x3a2618,roughness:.8}));p.position.set(x,h/2,z);p.castShadow=true;sc.add(p);return p};
   const flagPole=pole(.5,-5.6,5); const flagG=new THREE.PlaneGeometry(1.2,1.9,8,4); flagG.translate(.6,-.95,0);
   const flag=new THREE.Mesh(flagG,new THREE.MeshStandardMaterial({color:0x8a1a12,roughness:.8,side:THREE.DoubleSide})); flag.position.set(.5,4.9,-5.6); flag.castShadow=true; sc.add(flag); const f0=flagG.attributes.position.array.slice();
