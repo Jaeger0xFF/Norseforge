@@ -1,0 +1,217 @@
+// Norseforge game rules. The server is the only place these run for real;
+// the game in the browser has a copy of the numbers only to show stats.
+// deno-lint-ignore-file no-explicit-any
+
+export const RAR = [
+  { n: 'Common', a: 0, p: 0, x: 1 }, { n: 'Magic', a: 2, p: 0, x: 2 },
+  { n: 'Rare', a: 3, p: 0, x: 4 }, { n: 'Legendary', a: 4, p: 1, x: 12 },
+  { n: 'Mythic', a: 4, p: 2, x: 40 }]
+export const SLOTS = ['helmet', 'chest', 'gloves', 'pants', 'boots', 'weapon', 'shield', 'wings']
+const BN: Record<string, string[]> = {
+  helmet: ['Helm', 'Greathelm', 'Coif', 'Hood'], chest: ['Cuirass', 'Hauberk', 'Breastplate', 'Tunic'], gloves: ['Gauntlets', 'Gloves', 'Grips', 'Bracers'],
+  pants: ['Legguards', 'Greaves', 'Trousers', 'Chausses'], boots: ['Boots', 'Sabatons', 'Treads', 'Striders'], weapon: ['Longsword', 'War Axe', 'Mace', 'Seax', 'Bearded Axe'],
+  shield: ['Round Shield', 'Kite Shield', 'Buckler', 'Tower Shield'], wings: ['Feathered Wings', 'Bone Wings', 'Ember Wings', 'Void Wings', 'Crystal Wings'] }
+export const AF: Record<string, { a: number, b: number, p: number }> = {
+  str: { a: 3, b: 8, p: .8 }, dex: { a: 3, b: 8, p: .8 }, vit: { a: 3, b: 8, p: .8 }, life: { a: 10, b: 25, p: 4 },
+  dmg: { a: 1, b: 3, p: .6 }, arm: { a: 3, b: 8, p: 1.5 }, spd: { a: 3, b: 8, p: 0 }, crit: { a: 1.5, b: 5, p: 0 },
+  cdmg: { a: 8, b: 25, p: 0 }, leech: { a: 1, b: 3, p: 0 }, block: { a: 3, b: 8, p: 0 }, dodge: { a: 2, b: 5, p: 0 } }
+export const POOL: Record<string, string[]> = {
+  weapon: ['dmg', 'str', 'dex', 'crit', 'cdmg', 'spd', 'leech'], shield: ['arm', 'vit', 'life', 'block', 'str'], helmet: ['arm', 'vit', 'life', 'crit', 'dex'],
+  chest: ['arm', 'vit', 'life', 'str', 'leech'], gloves: ['spd', 'crit', 'cdmg', 'dmg', 'dex', 'str'], pants: ['arm', 'vit', 'life', 'dex', 'str'], boots: ['arm', 'vit', 'dex', 'spd', 'life'],
+  wings: ['vit', 'dex', 'dodge', 'spd', 'arm', 'crit'] }
+const BASE: Record<string, [string, number, number][]> = {
+  weapon: [['dmg', 4, 1.6]], shield: [['arm', 6, 2], ['block', 15, 0]], helmet: [['arm', 4, 1.2]], chest: [['arm', 8, 2.5]], gloves: [['arm', 3, 1]],
+  pants: [['arm', 6, 1.8]], boots: [['arm', 3, 1]], wings: [['life', 15, 4], ['dodge', 4, 0]] }
+export const POW: Record<string, string> = { vamp: 'Bloodthirst', thorns: 'Brambles', execute: 'Headsman', frenzy: 'Frenzy', bulwark: 'Bulwark',
+  twin: 'Twin Strike', rage: 'Berserker', undying: 'Undying', crush: 'Crushing Blows' }
+export const GEM: Record<string, { n: string, s: string, v: number }> = {
+  ruby: { n: 'Ruby', s: 'life', v: 10 }, sapphire: { n: 'Sapphire', s: 'cdmg', v: 4 }, emerald: { n: 'Emerald', s: 'crit', v: 1 },
+  topaz: { n: 'Topaz', s: 'dmg', v: 1 }, amethyst: { n: 'Amethyst', s: 'arm', v: 4 }, diamond: { n: 'Diamond', s: 'spd', v: 1.5 } }
+export const GT = ['Chipped', 'Flawed', 'Regular', 'Flawless', 'Royal'], GM = [1, 2, 3.5, 5.5, 8]
+export const ENCS: Record<string, number> = { main: 4, boss: 1, gem: 5 }
+const MYTH = ['Starfall', 'Worldsplitter', 'Eclipse', 'Godshard', 'Nightcrown', 'Ragnar’s Oath']
+const PRE = [['Worn', 'Plain', 'Rusty', 'Simple'], ['Sturdy', 'Keen', 'Fine', 'Polished'], ['Grim', 'Storm', 'Ashen', 'Blood', 'Frost', 'Iron', 'Raven']]
+const SUF = ['of Ruin', 'of the Wolf', 'of Embers', 'of Dusk', 'of Echoes', 'of the Fjord']
+const FOES = [{ k: 'skel', n: 'Bone Warrior' }, { k: 'cult', n: 'Ash Cultist' }, { k: 'ogre', n: 'Marsh Ogre' }]
+const BOSSES = ['Grimtooth', 'Old Hagra', 'The Hollow Jarl', 'Skarn the Red', 'Mother of Ash']
+export const CAP = 60
+
+export const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)]
+export const rand = (a: number, b: number) => a + Math.random() * (b - a)
+export const gemName = (k: string) => { const [t, i] = k.split(':'); return (+i === 2 ? '' : GT[+i] + ' ') + GEM[t].n }
+const gemVal = (k: string) => { const [t, i] = k.split(':'); return GEM[t].v * GM[+i] }
+const gemStat = (k: string) => GEM[k.split(':')[0]].s
+const flat = (k: string) => k === 'block' || k === 'dodge'
+export const ip = (it: any) => it.st * 10 + it.r * 15 + it.upg * 5
+export const need = (l: number) => Math.round(60 * l ** 1.5)
+export const upGold = (it: any) => 12 * (it.upg + 1) * Math.ceil(RAR[it.r].x / 2)
+export const upScrap = (it: any) => (it.upg + 1) * Math.ceil(RAR[it.r].x / 2) * 2
+export const enchCost = (it: any) => Math.ceil(RAR[it.r].x / 2) * 3 * (it.rr + 1)
+export const salv = (it: any) => RAR[it.r].x * (1 + it.upg)
+export const combCost = (k: string) => 15 * (+k.split(':')[1] + 1) ** 2
+
+export function fresh() {
+  return { name: 'Sigrun', skin: 1, hairS: 2, hairC: 3, beard: 0, paint: 1, cape: 0, lvl: 1, xp: 0, pts: 0, attr: { str: 0, dex: 0, vit: 0 },
+    gold: 0, scrap: 0, stage: 1, best: 1, gear: {} as Record<string, number>, items: [] as any[], next: 1, made: false, keys: 1, gems: {} as Record<string, number>,
+    lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean> }
+}
+export type State = ReturnType<typeof fresh>
+export const capN = (H: State) => CAP + (H.stashBonus || 0)
+export const item = (H: State, id: number) => H.items.find((i) => i.id === id)
+export const worn = (H: State) => { const g: Record<string, any> = {}; SLOTS.forEach((s) => g[s] = item(H, H.gear[s])); return g }
+export const isOn = (H: State, id: number) => Object.values(H.gear).includes(id)
+export const unlock = (H: State, it: any) => { H.ward[`${it.slot}|${it.nm}|${it.r}`] = 1 }
+
+function rollR(boss: boolean, lair: boolean, st: number) {
+  const lm = lair ? 1.5 : 1, r = Math.random(), pM = .0005 * (boss ? 5 : 1) * lm, pL = (.014 + .001 * st) * (boss ? 4 : 1) * lm, pR = .13, pMg = .30
+  if (r < pM) return 4; if (r < pM + pL) return 3; if (r < pM + pL + pR) return 2; if (r < pM + pL + pR + pMg) return 1; return 0
+}
+export function rollAff(it: any, s: string) { const a = AF[s], g = it.r === 4 || (it.r >= 2 && Math.random() < .08); return { s, v: (rand(a.a, a.b) + a.p * it.st) * (g ? 1.5 : 1), g } }
+export function gen(H: State, st: number, boss: boolean, force?: { r: number, slot: string } | null, lair = false) {
+  const r = force ? force.r : rollR(boss, lair, st), slot = force ? force.slot : pick(SLOTS), R0 = RAR[r]
+  const it: any = { id: H.next++, slot, r, st, upg: 0, rr: 0, base: BASE[slot].map(([s, v, p]) => ({ s, v: v + p * st })), aff: [], pow: [], nm: pick(BN[slot]), new: true }
+  const pool = [...POOL[slot]]
+  for (let i = 0; i < R0.a && pool.length; i++) it.aff.push(rollAff(it, pool.splice(Math.floor(Math.random() * pool.length), 1)[0]))
+  it.sock = Array(r === 4 ? 2 : r === 3 ? (Math.random() < .5 ? 2 : 1) : r === 2 ? (Math.random() < .3 ? 1 : 0) : r === 1 ? (Math.random() < .1 ? 1 : 0) : 0).fill(null)
+  const pp = Object.keys(POW); for (let i = 0; i < R0.p; i++) it.pow.push(pp.splice(Math.floor(Math.random() * pp.length), 1)[0])
+  it.name = r === 4 ? `${pick(MYTH)} ${it.nm}` : r === 3 ? `${it.nm} of ${POW[it.pow[0]]}` : r === 2 ? `${pick(PRE[2])} ${it.nm} ${pick(SUF)}` : `${pick(PRE[r])} ${it.nm}`
+  return it
+}
+export function starter(H: State) {
+  const w = gen(H, 1, false, { r: 0, slot: 'weapon' }); w.nm = 'Longsword'; w.name = 'Rusty Longsword'; w.new = false
+  H.items.push(w); H.gear.weapon = w.id; unlock(H, w)
+}
+
+export function calc(H: State, g: Record<string, any>, tier: number) {
+  const s: any = { str: 10 + H.attr.str, dex: 10 + H.attr.dex, vit: 10 + H.attr.vit, life: 0, dmg: 0, arm: 0, spd: 0, crit: 5, cdmg: 50, leech: 0, block: 0, dodge: 0, pow: [] as string[] }
+  for (const sl of SLOTS) {
+    const it = g[sl]; if (!it) continue; const k = 1 + .08 * it.upg
+    it.base.forEach((b: any) => s[b.s] += b.v * (flat(b.s) ? 1 : k)); it.aff.forEach((a: any) => s[a.s] += a.v * k); s.pow.push(...it.pow);
+    (it.sock || []).forEach((gm: string | null) => { if (gm) s[gemStat(gm)] += gemVal(gm) })
+  }
+  s.maxLife = Math.round(60 + s.vit * 8 + s.life + H.lvl * 12)
+  s.hit = (3 + s.dmg) * (1 + s.str / 100)
+  s.aps = 1 + s.spd / 100
+  s.critC = Math.min(75, s.crit + s.dex * .1)
+  s.critD = s.cdmg + (s.pow.includes('crush') ? 60 : 0)
+  s.dr = Math.min(.85, s.arm / (s.arm + 60 + 12 * tier))
+  s.blk = Math.min(60, s.block); s.dodge = Math.min(40, s.dodge)
+  s.dps = s.hit * s.aps * (1 + s.critC / 100 * s.critD / 100)
+  return s
+}
+const score = (d: any) => d.dps * d.maxLife / (1 - d.dr) / (1 - d.blk / 100) / (1 - d.dodge / 100)
+export function better(H: State, it: any, tier: number) {
+  if (it.r >= 3) return true
+  const g = worn(H); return score(calc(H, { ...g, [it.slot]: it }, tier)) > score(calc(H, g, tier)) * 1.001
+}
+export const power = (H: State) => Object.values(worn(H)).filter(Boolean).reduce((a: number, it: any) => a + ip(it), 0)
+
+export function spawn(st: number, m: string, b: boolean) {
+  const lair = m === 'boss'
+  const f = m === 'gem' ? { k: 'golem', n: b ? 'Crystal Colossus' : 'Crystal Golem' } : pick(FOES)
+  const life = Math.round(34 * 1.22 ** (st - 1) * (b ? 3.5 : 1) * (lair ? 1.4 : 1) * (f.k === 'ogre' ? 1.3 : f.k === 'golem' ? 1.1 : 1))
+  return { k: f.k, n: b && m !== 'gem' ? pick(BOSSES) : f.n, boss: b, hp: life, max: life,
+    dmg: 3.5 * 1.17 ** (st - 1) * (b ? 1.6 : 1) * (lair ? 1.25 : 1) * (f.k === 'cult' ? 1.2 : f.k === 'golem' ? .9 : 1), aps: f.k === 'cult' ? 1 : .8 }
+}
+export function rollGem(st: number) { const b = Math.min(4, Math.floor((st - 1) / 4) + (Math.random() < .15 ? 1 : 0)); return `${pick(Object.keys(GEM))}:${b}` }
+
+/* ---------- the fight, simulated on the server ----------
+   Mirrors the game's battle timing: each action has a length and hit points.
+   The result is a timeline of actions with every hit already rolled, which the
+   game in the browser plays back. */
+type Hit = { at: number, m: number, k?: number, stun?: boolean, fire?: number, delay?: number }
+const ACTS: Record<string, { dur: number, tele?: number, hits: Hit[] }> = {
+  slash: { dur: .5, hits: [{ at: .55, m: 1 }] }, back: { dur: .48, hits: [{ at: .55, m: 1 }] }, chop: { dur: .62, hits: [{ at: .62, m: 1.5 }] },
+  leap: { dur: 1.25, hits: [{ at: .78, m: 2.5 }] }, whirl: { dur: 1.2, hits: [{ at: .3, m: .7 }, { at: .48, m: .7 }, { at: .66, m: .7 }, { at: .84, m: .8 }] },
+  bash: { dur: .55, hits: [{ at: .5, m: 1.2, stun: true }] },
+  fslash: { dur: .55, hits: [{ at: .58, m: 1 }] }, thrust: { dur: .5, hits: [{ at: .55, m: 1 }] }, fchop: { dur: .7, hits: [{ at: .66, m: 1.1 }] },
+  punch: { dur: .5, hits: [{ at: .55, m: 1 }] }, lunge: { dur: .95, tele: .5, hits: [{ at: .66, m: 1.6 }] },
+  pound: { dur: 1.1, tele: .45, hits: [{ at: .62, m: 1.8 }] }, fireball: { dur: .9, tele: .4, hits: [{ at: .6, m: 1.5, delay: .15 }] },
+  spikes: { dur: 1, tele: .4, hits: [{ at: .6, m: 1.7, delay: .22 }] } }
+const BASIC: Record<string, string[]> = { skel: ['fslash', 'thrust'], cult: ['fslash'], ogre: ['fchop'], golem: ['punch'] }
+const SKILL: Record<string, string> = { skel: 'lunge', cult: 'fireball', ogre: 'pound', golem: 'spikes' }
+const r2 = (x: number) => Math.round(x * 100) / 100
+
+export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean) {
+  const dt = 1 / 60, ev: any[] = []
+  let t = 0, fhp = f.hp, hhp = hp0, sh = d.pow.includes('bulwark') ? Math.round(d.maxLife * .25) : 0, und = und0, over: null | { t: number, win: boolean } = null
+  const sh0 = sh
+  const He: any = { act: null, cd: { leap: 3, whirl: 6.5, bash: 4.5 }, ht: .3, combo: 0, fz: 0 }
+  const Fo: any = { act: null, t: .9, sp: f.boss ? 3.5 : 5.5, stun: 0 }
+  const later: { at: number, fn: () => void }[] = []
+  const start = (who: 'h' | 'f', name: string) => {
+    const A = ACTS[name], e = { t: r2(t), w: who, a: name, o: [] as any[] }; ev.push(e)
+    const act = { name, A, start: t, e, hits: A.hits.map((h) => ({ ...h, at: t + h.at * A.dur, done: false })) }
+    if (who === 'h') He.act = act; else Fo.act = act
+  }
+  const heroHit = (mult: number, twin = false): any => {
+    if (fhp <= 0 || over) return null
+    let x = d.hit * mult; const c = Math.random() * 100 < d.critC; if (c) x *= 1 + d.critD / 100
+    if (d.pow.includes('rage')) x *= 1 + .6 * (1 - hhp / d.maxLife)
+    if (d.pow.includes('execute') && fhp < f.max * .25) x *= 3
+    x = Math.max(1, Math.round(x)); fhp = Math.max(0, fhp - x)
+    const heal = x * d.leech / 100 + (d.pow.includes('vamp') ? d.maxLife * .03 : 0); if (heal > 0) hhp = Math.min(d.maxLife, hhp + heal)
+    if (d.pow.includes('frenzy') && He.fz < 15) He.fz++
+    const out: any = { d: x, c: c ? 1 : 0, fh: fhp, hh: r2(hhp) }
+    if (fhp <= 0) over = { t, win: true }
+    else if (d.pow.includes('twin') && !twin && Math.random() < .2) later.push({ at: t + .12, fn: () => { const o2 = heroHit(mult * .8, true); if (o2) out.tw = o2 } })
+    return out
+  }
+  const foeHit = (mult: number): any => {
+    if (fhp <= 0 || hhp <= 0 || over) return { m: 'x' }
+    if (f.boss && mult > 1) mult *= 1.3
+    if (Math.random() * 100 < d.dodge) return { m: 'd' }
+    if (Math.random() * 100 < d.blk) return { m: 'b' }
+    const x = Math.max(1, Math.round(f.dmg * mult * (1 - d.dr) * rand(.85, 1.15)))
+    let rest = x; if (sh > 0) { const a = Math.min(sh, rest); sh -= a; rest -= a }
+    hhp -= rest; const out: any = { m: 'h', d: x, sh }
+    if (d.pow.includes('thorns')) { const th = Math.max(1, Math.round(x * .4)); fhp = Math.max(0, fhp - th); out.th = th; out.fh = fhp; if (fhp <= 0) { over = { t, win: true }; out.hh = r2(Math.max(0, hhp)); return out } }
+    if (hhp <= 0 && d.pow.includes('undying') && !und) { und = true; hhp = Math.round(d.maxLife * .4); out.u = 1 }
+    hhp = Math.max(0, hhp); out.hh = r2(hhp)
+    if (hhp <= 0) over = { t, win: false }
+    return out
+  }
+  const fire = (act: any, who: 'h' | 'f') => {
+    for (const h of act.hits) {
+      if (h.done || t < h.at || over) continue
+      h.done = true
+      if (who === 'h') {
+        const o = heroHit(h.m); act.e.o.push(o || { d: null })
+        if (o && h.stun && fhp > 0) { Fo.stun = 1.3; Fo.act = null; o.st = 1 }
+      } else if (h.delay) {
+        const slot: any = { m: 'x' }; act.e.o.push(slot)
+        later.push({ at: t + h.delay, fn: () => Object.assign(slot, foeHit(h.m)) })
+      } else act.e.o.push(foeHit(h.m))
+    }
+  }
+  while (!over && t < 90) {
+    t += dt
+    // hero decides
+    for (const k in He.cd) He.cd[k] -= dt; He.ht -= dt
+    if (He.act && t >= He.act.start + He.act.A.dur) He.act = null
+    if (Fo.act && t >= Fo.act.start + Fo.act.A.dur) Fo.act = null
+    if (!He.act) {
+      const tele = Fo.act && Fo.act.A.tele && (t - Fo.act.start) / Fo.act.A.dur < Fo.act.A.tele
+      if (He.cd.bash <= 0 && hasSh && tele) { He.cd.bash = 9; start('h', 'bash') }
+      else if (He.cd.leap <= 0) { He.cd.leap = 8; start('h', 'leap') }
+      else if (He.cd.whirl <= 0) { He.cd.whirl = 11; start('h', 'whirl') }
+      else if (He.cd.bash <= 0 && hasSh) { He.cd.bash = 9; start('h', 'bash') }
+      else if (He.ht <= 0) { He.ht = 1 / (d.aps * (1 + .04 * He.fz)); start('h', ['slash', 'back', 'chop'][He.combo++ % 3]) }
+    }
+    // foe decides
+    if (Fo.stun > 0) Fo.stun -= dt
+    else {
+      Fo.t -= dt; Fo.sp -= dt
+      if (!Fo.act) {
+        if (Fo.sp <= 0) { Fo.sp = f.boss ? 6 : 9; start('f', SKILL[f.k]) }
+        else if (Fo.t <= 0) { Fo.t = 1 / f.aps; start('f', pick(BASIC[f.k])) }
+      }
+    }
+    // delayed hits, then foe hits, then hero hits (same order as the game)
+    for (let i = 0; i < later.length; i++) if (later[i].at <= t) { const l = later.splice(i--, 1)[0]; l.fn() }
+    if (Fo.act) fire(Fo.act, 'f')
+    if (He.act) fire(He.act, 'h')
+  }
+  if (!over) over = { t, win: false }
+  return { ev, end: { t: r2(over.t), win: over.win }, hp: hhp, und, sh0 }
+}

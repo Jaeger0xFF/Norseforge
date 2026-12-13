@@ -381,7 +381,7 @@ const HAIRS=['Short','Long','Braids','Shaved'], BEARD=['None','Short','Braided']
 const PAINT=[null,'#2f5fa8','#9c1f1f','#151515'], CAPE=['#7a1f1f','#23466e','#2f5a32','#4a2f5e'];
 const FOES=[{k:'skel',n:'Bone Warrior'},{k:'cult',n:'Ash Cultist'},{k:'ogre',n:'Marsh Ogre'}];
 const BOSSES=['Grimtooth','Old Hagra','The Hollow Jarl','Skarn the Red','Mother of Ash'];
-const CAP=60, KEY='ashfall-save-v1';
+const CAP=60, CACHE='nf-state-v2';
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -392,8 +392,24 @@ let H, R={timers:[],proj:[],cd:{},on:false,enc:0,hp:null,sh:0,fz:0,und:false,foe
 function fresh(){return {name:'Sigrun',skin:1,hairS:2,hairC:3,beard:0,paint:1,cape:0,lvl:1,xp:0,pts:0,attr:{str:0,dex:0,vit:0},
   gold:0,scrap:0,stage:1,best:1,gear:{},items:[],next:1,made:false,keys:1,gems:{},lairT:1,app:{},ward:{},model3:0}}
 function norm(){if(!H||!Array.isArray(H.items))H=fresh();if(H.keys==null)H.keys=1;H.gems=H.gems||{};H.lairT=H.lairT||1;H.model3=H.model3||0;H.app=H.app||{};H.ward=H.ward||{};H.stashBonus=H.stashBonus||0;H.items.forEach(unlock)}
-function load(){try{H=JSON.parse(localStorage.getItem(KEY))}catch(e){H=null}norm()}
-function save(){H.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}if(window.NET)NET.queueSave()}
+function load(){try{H=JSON.parse(localStorage.getItem(CACHE))}catch(e){H=null}norm()}
+const PREF=(()=>{try{return JSON.parse(localStorage.getItem('nf-prefs'))||{}}catch(e){return {}}})();
+const savePref=()=>{try{localStorage.setItem('nf-prefs',JSON.stringify(PREF))}catch(e){}};
+function save(){try{localStorage.setItem(CACHE,JSON.stringify(H))}catch(e){}}
+/* every change to the hero goes through the game server */
+let busy=0;
+async function api(action,body={},keep=false){
+  if(!window.NET||!NET.ready){say('Still connecting to the server…');throw new Error('offline')}
+  busy++;document.body.classList.add('busy');
+  try{const r=await NET.call(action,body);if(!keep)setState(r);else if(window.NET)NET.gems=r.wallet;return r}
+  catch(e){say(e.message||'Something went wrong. Try again.');throw e}
+  finally{if(!--busy)document.body.classList.remove('busy')}
+}
+function setState(r){
+  if(!r||!r.state)return;
+  if(R.on&&R.run){R.finalH=r.state;if(r.state.keys!=null)H.keys=r.state.keys;return}
+  H=r.state;norm();save();if(window.G3&&G3.ok)G3.refresh();
+}
 const capN=()=>CAP+(H.stashBonus||0);
 const item=id=>H.items.find(i=>i.id===id);
 const worn=()=>{const g={};SLOTS.forEach(s=>g[s]=item(H.gear[s]));return g};
@@ -583,11 +599,7 @@ function bars(d){
   $('heroHp').textContent=`${Math.ceil(hp)} / ${d.maxLife}`;
   const f=R.foe; $('foeBar').style.width=f?100*f.hp/f.max+'%':'0'; $('foeHp').textContent=f?`${Math.ceil(f.hp)} / ${f.max}`:'';
 }
-/* the daily key is decided by the server's clock, so changing the phone's time does nothing */
-let dailyAsk=0;
-function dailyKey(){if(!H.made||dailyAsk||!window.NET||!NET.user||!NET.claimDaily)return;dailyAsk=1;
-  NET.claimDaily().then(r=>{if(r&&r.granted){H.keys++;save();window.DAILY=1;drawHeader();if(!$('homeView').hidden)drawHome()}}).catch(()=>{dailyAsk=0})}
-const dailyTag=()=>window.DAILY?'🗝 Your free daily key is here!':window.NET&&NET.state==='on'&&!NET.user?'Sign in under ⚙ to get a free key every day.':'';
+const dailyTag=()=>!window.NET||!NET.ready?'Connecting to the server…':window.DAILY?'🗝 Your free daily key is here!':NET.guest?'Add your email under ⚙ for 🗝 1 key + ◆ 500 gems.':'';
 function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
   const hero=`<button class="hot${three?'':' flat'}" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`;
@@ -661,10 +673,9 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 function drawHome(){
-  dailyKey();
   $('scene').innerHTML=sceneSVG();
   $('homeView').classList.toggle('c3',!!$('scene3'));
-  const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;save();drawHome()});
+  const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;drawHome()});
   if($('scene3'))try{G3.preview('scene3')}catch(e){console.warn('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
   $('mainInfo').textContent=`Next: Stage ${H.stage}`; $('replayBtn').hidden=H.stage<2; $('replayBtn').textContent=`Replay stage ${H.stage-1}`;
   const cleared=H.stage-1, sel=$('lairTier');
@@ -685,7 +696,7 @@ const upGold=it=>12*(it.upg+1)*Math.ceil(RAR[it.r].x/2), upScrap=it=>(it.upg+1)*
 const enchCost=it=>Math.ceil(RAR[it.r].x/2)*3*(it.rr+1), salv=it=>RAR[it.r].x*(1+it.upg);
 function itemView(id){
   const it=item(id); if(!it) return closeM();
-  if(it.new){it.new=false;save()}
+  if(it.new){it.new=false;window.NET&&NET.ready&&NET.call('seen',{id}).catch(()=>{})}
   const R0=RAR[it.r], k=1+.08*it.upg, on=isOn(id), ec=enchCost(it);
   const lines=[...it.base.map(b=>`<li class="base">${fmt(b.s,b.v*(flat(b.s)?1:k))}</li>`),
     ...it.aff.map((a,j)=>`<li${a.g?' class="g"':''}><span>${a.g?'★ ':''}${fmt(a.s,a.v*k)}</span><button class="rr" data-act="ench" data-id="${id}" data-j="${j}" title="Enchant: reroll this stat (${ec} scrap)" aria-label="Reroll ${AF[a.s].l} for ${ec} scrap"${H.scrap<ec?' disabled':''}>↻</button></li>`),
@@ -739,13 +750,23 @@ function spawn(){
 }
 function rollGem(){const gt=R.tier,b=Math.min(4,Math.floor((gt-1)/4)+(Math.random()<.15?1:0));return `${pick(Object.keys(GEM))}:${b}`}
 function enter(m){
-  if(R.on) return;
-  const rp=m==='replay'; if(rp){if(H.stage<2)return;m='main'} R.replay=rp;
-  const tier=rp?H.stage-1:m==='main'?H.stage:m==='boss'?H.lairT:Math.max(1,H.stage-1);
-  if(m==='boss'){if(H.stage<2||H.keys<1)return;H.keys--;save()}
-  Object.assign(R,{mode:m,tier,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-  showView('battle'); say(m==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:m==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${rp?'Replaying stage':'Stage'} ${tier}. Fight!`);
-  drawAll(); startEnc();
+  if(R.on||R.asking) return;
+  const rp=m==='replay';
+  if(m==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair.');
+  if(rp&&H.stage<2)return;
+  R.asking=true; say('Heading out…');
+  api('fight',{mode:m,tier:H.lairT},true).then(r=>{
+    R.asking=false;
+    const mm=r.mode, tier=r.tier;
+    if(mm==='boss')H.keys=Math.max(0,H.keys-1);
+    Object.assign(R,{mode:mm,tier,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
+    showView('battle'); say(mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
+    drawAll(); startEnc();
+  }).catch(()=>{R.asking=false;R.auto=false;drawArena()});
+}
+function endRun(){
+  if(R.finalH){H=R.finalH;norm();save();if(window.G3&&G3.ok)G3.refresh()}
+  R.run=null;R.finalH=null;
 }
 /* ---------- rigged side-view fighters ---------- */
 const GY=222, rad=a=>a*Math.PI/180;
@@ -850,7 +871,7 @@ const ACT={
   chop:{dur:.62,keys:[[0,{}],[.4,{tor:-16,head:-10,shF:-205,elF:-45,wr:-15,thF:-18,knF:24,dy:-3}],[.62,{tor:34,head:8,shF:-8,elF:-10,wr:-70,thF:-58,knF:80,thB:36,knB:20,dx:16,dy:0}],[1,{}]],hits:[[.62,h(1.5,{k:1.6,tag:'Finisher'})]]},
   leap:{dur:1.25,armor:1,say:'Leap Slam',keys:[[0,{}],[.12,{thF:-50,knF:100,thB:5,knB:95,tor:22,shF:-15,elF:-95}],[.28,{dx:-42,dy:-30,thF:-75,knF:120,thB:-30,knB:120,tor:5,shF:-60,elF:-90}],[.38,{dx:-46,dy:0,thF:-50,knF:100,thB:5,knB:95,tor:24}],[.6,{dx:-14,dy:-95,thF:-85,knF:125,thB:-40,knB:120,tor:-12,shF:-210,elF:-40,wr:-15}],[.78,{dx:18,dy:0,thF:-62,knF:100,thB:40,knB:70,tor:38,shF:-5,elF:-10,wr:-70}],[1,{}]],hits:[[.78,()=>{heroStrike(2.5,{k:2.6});quakeAt(FO)}]]},
   whirl:{dur:1.2,armor:1,say:'Whirlwind',keys:[[0,{}],[.12,{shF:-90,elF:-5,wr:-90,tor:0,shB:-90,elB:-5,thF:-35,knF:45}],[.3,{sx:-1,dx:4}],[.48,{sx:1,dx:8}],[.66,{sx:-1,dx:12}],[.84,{sx:1,dx:14}],[1,{}]],hits:[[.3,h(.7)],[.48,h(.7)],[.66,h(.7)],[.84,h(.8,{k:1.8})]]},
-  bash:{dur:.55,say:'Shield Bash',keys:[[0,{}],[.3,{tor:-10,shB:-40,elB:-10,dx:-4}],[.5,{tor:28,shB:-95,elB:-5,dx:22,thF:-50,knF:55}],[1,{}]],hits:[[.5,()=>{if(heroStrike(1.2,{k:3})&&FO&&!FO.dead){FO.stun=1.3;FO.act=null;fxAt(FO,'Stunned','skill')}}]]},
+  bash:{dur:.55,say:'Shield Bash',keys:[[0,{}],[.3,{tor:-10,shB:-40,elB:-10,dx:-4}],[.5,{tor:28,shB:-95,elB:-5,dx:22,thF:-50,knF:55}],[1,{}]],hits:[[.5,()=>{const o=R.cur;if(heroStrike(1.2,{k:3,out:o})&&o&&o.st&&FO&&!FO.dead){FO.stun=1.3;FO.act=null;fxAt(FO,'Stunned','skill')}}]]},
   roll:{dur:.6,commit:1,keys:[[0,{}],[.15,{thF:-95,knF:135,thB:-70,knB:135,tor:65,head:20,shF:-70,elF:-100,shB:-70,elB:-100,dx:-8,dy:-6}],[.5,{rot:-300,dx:-46,dy:-14}],[.75,{rot:-360,dx:-52,dy:0}],[1,{S:1,rot:-360,dx:-50}]]},
   block:{dur:.38,soft:1,keys:[[0,{}],[.3,{shB:-100,elB:-30,tor:-6,head:-6,dx:-3,thF:-35,knF:55}],[.75,{}],[1,{}]]},
   hit:{dur:.3,soft:1,keys:[[0,{}],[.25,{tor:-16,head:-14,shF:-15,elF:-40,shB:-25,elB:-30,thF:-15,knF:30}],[1,{}]]},
@@ -864,8 +885,8 @@ const ACT={
   punch:{dur:.5,keys:[[0,{}],[.35,{shF:-40,elF:-120,tor:-10}],[.55,{shF:-92,elF:0,tor:22,thF:-48,knF:58,dx:14}],[1,{}]],hits:[[.55,fh(1)]]},
   lunge:{dur:.95,armor:1,tele:.5,say:'Lunge',keys:[[0,{}],[.5,{shF:-50,elF:-120,wr:-10,tor:-14,thF:-10,knF:50,thB:30,knB:40,dx:-8}],[.66,{shF:-92,elF:-2,wr:0,tor:28,thF:-62,knF:70,thB:40,knB:10,dx:30}],[1,{}]],hits:[[.66,fh(1.6,{k:2})]]},
   pound:{dur:1.1,armor:1,tele:.45,say:'Ground Pound',keys:[[0,{}],[.45,{tor:-20,shF:-200,elF:-30,shB:-200,elB:-30,thF:-20,knF:25,dy:-4}],[.62,{tor:40,shF:-20,elF:-10,shB:-20,elB:-10,thF:-60,knF:90,thB:40,knB:40,dx:10,dy:0}],[1,{}]],hits:[[.62,()=>{quakeAt(HE);foeStrike(1.8,{k:2.2})}]]},
-  fireball:{dur:.9,armor:1,tele:.4,say:'Fireball',keys:[[0,{}],[.4,{shF:-190,elF:-20,shB:-190,elB:-20,tor:-12,head:-10}],[.6,{shF:-90,elF:-5,shB:-95,elB:-5,tor:16,dx:6}],[1,{}]],hits:[[.6,()=>spawnFire()]]},
-  spikes:{dur:1,armor:1,tele:.4,say:'Crystal Spikes',keys:[[0,{}],[.4,{shF:-200,elF:-20,shB:-200,elB:-20,tor:-14}],[.6,{shF:-10,elF:0,shB:-10,elB:0,tor:45,thF:-55,knF:85,dx:6}],[1,{}]],hits:[[.6,()=>{spikeFx(HE);later(.22,()=>foeStrike(1.7,{k:2}))}]]}
+  fireball:{dur:.9,armor:1,tele:.4,say:'Fireball',keys:[[0,{}],[.4,{shF:-190,elF:-20,shB:-190,elB:-20,tor:-12,head:-10}],[.6,{shF:-90,elF:-5,shB:-95,elB:-5,tor:16,dx:6}],[1,{}]],hits:[[.6,()=>spawnFire(R.cur)]]},
+  spikes:{dur:1,armor:1,tele:.4,say:'Crystal Spikes',keys:[[0,{}],[.4,{shF:-200,elF:-20,shB:-200,elB:-20,tor:-14}],[.6,{shF:-10,elF:0,shB:-10,elB:0,tor:45,thF:-55,knF:85,dx:6}],[1,{}]],hits:[[.6,()=>{const o=R.cur;spikeFx(HE);later(.22,()=>foeStrike(1.7,{k:2,out:o}))}]]}
 };
 const BASIC={skel:['fslash','thrust'],cult:['fslash'],ogre:['fchop'],golem:['punch']}, SKILL={skel:'lunge',cult:'fireball',ogre:'pound',golem:'spikes'};
 function doAct(F,name){
@@ -879,7 +900,7 @@ function poseOf(F,dt){
   const t=R.time, b=F.base;
   if(F.act){
     const a=F.act, A=a.A; a.t+=dt; let p=Math.min(1,a.t/A.dur);
-    for(const hh of a.hits) if(!hh.done&&p>=hh.at){hh.done=true;hh.fn()}
+    for(const hh of a.hits) if(!hh.done&&p>=hh.at){hh.done=true;R.cur=a.out?a.out.shift():undefined;hh.fn();R.cur=undefined}
     if(F.act!==a) return poseOf(F,0);
     let i=0; while(i<a.keys.length-2&&p>a.keys[i+1][0])i++;
     const [t0,p0]=a.keys[i],[t1,p1]=a.keys[i+1], e=ease(Math.min(1,Math.max(0,(p-t0)/(t1-t0||1)))), o={};
@@ -939,7 +960,7 @@ const cv=$('gore'), gx=cv.getContext('2d'), RM=matchMedia('(prefers-reduced-moti
 let parts=[], splats=[], slashes=[];
 function fitGore(){const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);gx.setTransform(dp,0,0,dp,0,0)}
 const goreRO=new ResizeObserver(fitGore); goreRO.observe($('arena'));
-const bloodOn=()=>H.blood!==false;
+const bloodOn=()=>PREF.blood!==false;
 function bleed(who,amt,crit,kind){
   if(!bloodOn())return;
   const p=anchor(who), dir=who==='foe'?1:-1, bone=kind==='skel'||kind==='golem', n=Math.min(46,(crit?18:7)+Math.round(amt/5));
@@ -953,7 +974,7 @@ function slash(crit){const p=anchor('foe');slashes.push({x:p.x,y:p.y,r:p.w*.8,t:
 function quakeAt(F){sfx('slam',1);const p=anchor(F===HE?'hero':'foe');slashes.push({ring:1,x:p.x,y:p.g,r:8,w:p.w*1.6,t:0});for(let i=0;i<18;i++)parts.push({x:p.x+rand(-20,20),y:p.g-2,vx:rand(-170,170),vy:rand(-160,-30),r:rand(2,4.5),c:pick(['#6b5a48','#8a7560','#4a3c30']),g:p.g,spark:1,life:.6});shake()}
 function spikeFx(F){const p=anchor(F===HE?'hero':'foe');slashes.push({spike:1,x:p.x,y:p.g,w:p.w,t:0})}
 function fireBurst(x,y,g){for(let i=0;i<26;i++)parts.push({x,y,vx:rand(-200,200),vy:rand(-220,40),r:rand(1.5,4),c:pick(['#ffd36b','#ff7a1c','#ff3b0a','#fff1b0']),g,spark:1,life:.55})}
-function spawnFire(){if(!FO||!HE)return;const hipY=GY-60*FO.sc;R.proj.push({x:FO.x-FO.face*-1*18,y:hipY-20,vx:Math.sign(HE.x-FO.x)*240})}
+function spawnFire(out){if(!FO||!HE)return;const hipY=GY-60*FO.sc;R.proj.push({x:FO.x-FO.face*-1*18,y:hipY-20,vx:Math.sign(HE.x-FO.x)*240,out})}
 function clearGore(){parts=[];splats=[];slashes=[];R.proj=[];drawGore(0)}
 function drawGore(dt){
   const r=cv.getBoundingClientRect(); gx.clearRect(0,0,r.width,r.height);
@@ -988,7 +1009,7 @@ const SFX={hit:['impactPunch_heavy_000','impactPunch_heavy_001','impactPunch_hea
   step:['footstep_concrete_000','footstep_concrete_001','footstep_concrete_002','footstep_concrete_003']};
 const VO=['fight','prepare_yourself','final_round','you_win','you_lose','flawless_victory','combo','game_over'];
 const SND={ctx:null,buf:{},busy:{},vo:0};
-const soundOn=()=>H.sound!==false;
+const soundOn=()=>PREF.sound!==false;
 const sndUrl=n=>VO.includes(n)?'vo-'+n+'.ogg':'sfx-'+n+'.ogg';
 function sndLoad(n){if(!SND.ctx||SND.buf[n]||SND.busy[n])return;SND.busy[n]=1;fetch(sndUrl(n)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>SND.ctx.decodeAudioData(b)).then(d=>{SND.buf[n]=d}).catch(()=>{})}
 function sndInit(){if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)();SND.gain=SND.ctx.createGain();SND.gain.gain.value=.7;SND.gain.connect(SND.ctx.destination)}catch(e){return}Object.values(SFX).flat().concat(VO).forEach(sndLoad)}if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{})}
@@ -999,37 +1020,30 @@ document.addEventListener('pointerdown',sndInit,{passive:true});
 const hitSound=(k,crit)=>{sfx(k==='skel'?'bone':k==='golem'?'glass':'hit',crit?1:.8);if(crit)sfx('crit',.7)};
 /* combat */
 function heroStrike(mult,o={}){
-  const d=R.d,f=R.foe; if(!f||f.hp<=0||!FO||FO.dead) return null;
-  let x=d.hit*mult; const c=Math.random()*100<d.critC; if(c)x*=1+d.critD/100;
-  if(d.pow.includes('rage'))x*=1+.6*(1-R.hp/d.maxLife);
-  if(d.pow.includes('execute')&&f.hp<f.max*.25)x*=3;
-  x=Math.max(1,Math.round(x)); f.hp=Math.max(0,f.hp-x);
+  const f=R.foe, out=o.out||R.cur; R.cur=undefined; if(!f||f.hp<=0||!FO||FO.dead||!out||out.d==null) return null;
+  const x=out.d, c=!!out.c; f.hp=out.fh; R.hp=out.hh;
   fxAt(FO,c?x+'!':String(x),c?'crit':'dmg'); slash(c); bleed('foe',x,c,f.k); if(c||o.k>=2)shake(); hitSound(f.k,c);
   if(o.tag==='Finisher'&&Math.random()<.25)vo('combo',.7);
-  const heal=x*d.leech/100+(d.pow.includes('vamp')?d.maxLife*.03:0); if(heal>0)R.hp=Math.min(d.maxLife,R.hp+heal);
-  if(d.pow.includes('frenzy')&&R.fz<15)R.fz++;
   react(FO,(o.k||1)*(c?1.3:1));
   if(f.hp<=0) kill(FO);
-  else if(d.pow.includes('twin')&&Math.random()<.2&&!o.twin) later(.12,()=>heroStrike(mult*.8,{twin:1}));
+  else if(out.tw) later(.12,()=>heroStrike(mult*.8,{out:out.tw}));
   return true;
 }
 function foeStrike(mult,o={}){
-  const d=R.d,f=R.foe; if(!f||f.hp<=0||R.hp<=0||!HE||HE.dead) return;
-  mult*=f.boss&&mult>1?1.3:1;
-  if(Math.random()*100<d.dodge){fxAt(HE,'Dodge','blk');sfx('step',.6);if(!HE.act||HE.act.A.soft)doAct(HE,'roll');return}
-  if(Math.random()*100<d.blk){fxAt(HE,'Block','blk');sfx('block',.9);if(!HE.act||HE.act.A.soft)doAct(HE,'block');sparks();return}
-  const x=Math.max(1,Math.round(f.dmg*mult*(1-d.dr)*rand(.85,1.15)));
-  let rest=x; if(R.sh>0){const a=Math.min(R.sh,rest);R.sh-=a;rest-=a}
-  R.hp-=rest; R.stageDmg=(R.stageDmg||0)+rest; fxAt(HE,'-'+x,'hurt'); sfx(worn().chest?'metal':'hit',.75); if(o.fire)sfx('thud',.8); bleed('hero',x,mult>1,'hero'); if(f.boss||mult>1.4)shake();
+  const f=R.foe, out=o.out||R.cur; R.cur=undefined; if(!f||f.hp<=0||!HE||HE.dead||!out||!out.m||out.m==='x') return;
+  if(out.m==='d'){fxAt(HE,'Dodge','blk');sfx('step',.6);if(!HE.act||HE.act.A.soft)doAct(HE,'roll');return}
+  if(out.m==='b'){fxAt(HE,'Block','blk');sfx('block',.9);if(!HE.act||HE.act.A.soft)doAct(HE,'block');sparks();return}
+  const x=out.d; R.sh=out.sh||0; R.hp=out.hh; R.stageDmg=(R.stageDmg||0)+x;
+  fxAt(HE,'-'+x,'hurt'); sfx(worn().chest?'metal':'hit',.75); if(o.fire)sfx('thud',.8); bleed('hero',x,mult>1,'hero'); if(f.boss||mult>1.4)shake();
   if(o.fire)fireBurst(anchor('hero').x,anchor('hero').y,anchor('hero').g);
   react(HE,o.k||1);
-  if(d.pow.includes('thorns')){const t=Math.max(1,Math.round(x*.4));f.hp=Math.max(0,f.hp-t);fxAt(FO,String(t),'thorn');if(f.hp<=0)return kill(FO)}
-  if(R.hp<=0&&d.pow.includes('undying')&&!R.und){R.und=true;R.hp=Math.round(d.maxLife*.4);fxAt(HE,'Undying!','heal')}
-  R.hp=Math.max(0,R.hp); if(R.hp<=0) kill(HE);
+  if(out.th){f.hp=out.fh;fxAt(FO,String(out.th),'thorn');if(f.hp<=0)return kill(FO)}
+  if(out.u)fxAt(HE,'Undying!','heal');
+  if(R.hp<=0) kill(HE);
 }
 function react(F,k){
   if(!F||F.dead)return; F.fl=.14; F.kv=Math.max(F.kv,26*k);
-  if(F.act&&F.act.A.armor) return;
+  if(F.act&&(F.act.A.armor||F.act.out)) return;
   if(k>=2) doAct(F,'stagger'); else if(!F.act||F.act.A.soft) doAct(F,'hit');
 }
 function kill(F){
@@ -1039,38 +1053,29 @@ function kill(F){
   R.endT=1.7; R.endWin=F===FO;
 }
 function logic(dt){
-  if(!HE||!FO||HE.dead||FO.dead) return;
-  const d=R.d, f=R.foe, hasSh=!!worn().shield;
-  for(const k in R.cd)R.cd[k]-=dt; R.ht-=dt;
-  if(!HE.act&&inRange(HE)&&inRange(FO)){
-    if(R.cd.bash<=0&&hasSh&&FO.tele){R.cd.bash=9;doAct(HE,'bash')}
-    else if(R.cd.leap<=0){R.cd.leap=8;doAct(HE,'leap')}
-    else if(R.cd.whirl<=0){R.cd.whirl=11;doAct(HE,'whirl')}
-    else if(R.cd.bash<=0&&hasSh){R.cd.bash=9;doAct(HE,'bash')}
-    else if(R.ht<=0){R.ht=1/(d.aps*(1+.04*R.fz));doAct(HE,['slash','back','chop'][R.combo++%3])}
-  }
-  if(FO.stun>0){FO.stun-=dt;return}
-  f.t-=dt; f.sp-=dt;
-  if(!FO.act&&inRange(FO)&&inRange(HE)){
-    if(f.sp<=0){f.sp=f.boss?6:9;doAct(FO,SKILL[f.k])}
-    else if(f.t<=0){f.t=1/f.aps;doAct(FO,pick(BASIC[f.k]))}
-  }
+  if(!HE||!FO||HE.dead||FO.dead||!R.script) return;
+  if(FO.stun>0)FO.stun-=dt;
+  if(!R.clockOn){if(inRange(HE)&&inRange(FO)&&!(FO.act&&FO.act.name==='spawn'))R.clockOn=true;else return}
+  R.st+=dt; const S=R.script;
+  while(S.i<S.ev.length&&S.ev[S.i].t<=R.st){const e=S.ev[S.i++],F=e.w==='h'?HE:FO;if(F.dead)continue;doAct(F,e.a);if(F.act)F.act.out=e.o.slice()}
+  if(R.st>S.end.t+2.5&&!R.endT){if(S.end.win){R.foe.hp=0;kill(FO)}else{R.hp=0;kill(HE)}}
 }
 function loop(now){
   const rdt=Math.min(.05,(now-(R.last||now))/1000); R.last=now; const dt=rdt*R.speed; R.time=(R.time||0)+dt;
   if(R.on) logic(dt);
   R.timers=R.timers.filter(tm=>{tm.t-=dt;if(tm.t<=0){tm.fn();return false}return true});
-  R.proj=R.proj.filter(pj=>{pj.x+=pj.vx*dt;if(HE&&Math.abs(pj.x-HE.x)<12){foeStrike(1.5,{fire:1});return false}return pj.x>-60&&pj.x<460});
+  R.proj=R.proj.filter(pj=>{pj.x+=pj.vx*dt;if(HE&&Math.abs(pj.x-HE.x)<12){foeStrike(1.5,{fire:1,out:pj.out});return false}return pj.x>-60&&pj.x<460});
   render(FO,dt); render(HE,dt); if(window.G3&&G3.ok){G3.proj(R.proj);G3.draw()} drawGore(rdt); bars();
   if(R.endT>0){R.endT-=dt;if(R.endT<=0){R.endT=0;R.endWin?win():lose()}}
   R.raf=$('battleView').hidden?0:requestAnimationFrame(loop);
 }
 function ensureLoop(){if(!R.raf){R.last=0;R.raf=requestAnimationFrame(loop)}}
 function startEnc(){
-  R.d=calc(worn()); if(R.hp==null)R.hp=R.d.maxLife; R.hp=Math.min(R.hp,R.d.maxLife);
-  clearGore(); R.timers=[]; R.endT=0;
-  R.foe=spawn(); const f=R.foe; f.t=.9; f.sp=f.boss?3.5:5.5;
-  R.sh=R.d.pow.includes('bulwark')?Math.round(R.d.maxLife*.25):0; R.fz=0; R.ht=.3; R.combo=0; R.cd={leap:3,whirl:6.5,bash:4.5};
+  const E=R.run.encs[R.encI]; R.enc=R.encI;
+  R.d=calc(worn()); R.d.maxLife=R.run.maxLife||R.d.maxLife; R.hp=E.hp0;
+  clearGore(); R.timers=[]; R.endT=0; R.cur=undefined;
+  R.foe={...E.foe,hp:E.foe.max}; const f=R.foe;
+  R.sh=E.sh0||0; R.script={ev:E.ev,i:0,end:E.end}; R.st=0; R.clockOn=false;
   if(!HE||R.enc===0||HE.dead) HE=fighter('hero',null); else {HE.act=null;HE.kv=0;HE.stun=0}
   if(window.G3&&G3.ok)G3.clear('foe');
   FO=fighter('foe',f); engage(); buildRig(HE); buildRig(FO); drawArena();
@@ -1081,40 +1086,28 @@ function startEnc(){
 function gainXP(x){H.xp+=x;let up=0;while(H.xp>=need(H.lvl)){H.xp-=need(H.lvl);H.lvl++;H.pts+=5;up++}if(up){fxAt(HE,'Level up!','heal');say(`Level ${H.lvl}! Spend your attribute points below.`)}}
 function beam(it){sfx('bell',.9);const b=$('beam');b.style.setProperty('--rc',RAR[it.r].c);b.innerHTML=`<span>${RAR[it.r].n.toUpperCase()}</span><b>${esc(it.name)}</b>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 function win(){
-  if(!R.on) return;
-  const f=R.foe, st=R.tier, m=R.mode, mult=m==='boss'?2:1;
-  const xp=Math.round(12*st*(f.boss?5:1)*mult*(m==='gem'?.6:1)), gold=Math.round(rand(4,8)*st*(f.boss?6:1)*mult);
-  H.gold+=gold; gainXP(xp);
-  const drops=[], gems=[];
-  if(m==='gem'){const n=f.boss?4:1+(Math.random()<.5?1:0);for(let i=0;i<n;i++)gems.push(rollGem())}
-  else{const n=m==='boss'?3:f.boss?2:(Math.random()<.4?1:0);for(let i=0;i<n;i++)drops.push(gen(f.boss,null,m==='boss'));
-    if(m==='boss'&&drops.every(d=>d.r<2)){drops[0]=gen(true,{r:2,slot:pick(SLOTS)})}}
-  gems.forEach(k=>H.gems[k]=(H.gems[k]||0)+1); if(gems.length)sfx('gem',.8);
-  if(f.boss&&m==='main'&&!R.replay)H.keys++;
-  let auto=0, sv=0;
-  drops.forEach(it=>{unlock(it);
-    if((H.autoScrap!==false&&!better(it))||H.items.length>=capN()){sv+=salv(it);auto++}
-    else{H.items.push(it);R.recent.unshift(it.id)}});
-  H.scrap+=sv;
-  R.recent=R.recent.slice(0,6);
-  const best=drops.sort((a,b)=>b.r-a.r)[0];
-  if(best&&best.r>=3)beam(best);
-  const loot=[best?`Dropped: ${best.name}${drops.length>1?` and ${drops.length-1} more`:''}`:'',gems.length?`Crystals: ${gems.map(gemName).join(', ')}`:'',f.boss&&m==='main'&&!R.replay?'+1 key':''].filter(Boolean).join('. ');
-  say(`${f.n} defeated. +${gold} gold, +${xp} XP${loot?'. '+loot:''}${auto?`. Auto-scrapped ${auto} weaker item${auto>1?'s':''} (+${sv} scrap)`:''}.`);
-  if(R.enc>=ENCS[m]-1){
+  if(!R.on||!R.run) return;
+  const E=R.run.encs[R.encI], f=R.foe, rw=E.rew||{}, m=R.mode, st=R.tier, last=R.encI>=R.run.encs.length-1;
+  Object.assign(H,rw.snap||{}); if(rw.ups){fxAt(HE,'Level up!','heal')}
+  (rw.kept||[]).forEach(id=>R.recent.unshift(id)); R.recent=R.recent.slice(0,6);
+  if(rw.gems&&rw.gems.length)sfx('gem',.8);
+  const best=rw.best; if(best&&best.r>=3)beam(best);
+  const loot=[best?`Dropped: ${best.name}${best.n>1?` and ${best.n-1} more`:''}`:'',rw.gems&&rw.gems.length?`Crystals: ${rw.gems.join(', ')}`:'',rw.key?'+1 key':''].filter(Boolean).join('. ');
+  say(`${f.n} defeated. +${rw.gold} gold, +${rw.xp} XP${loot?'. '+loot:''}${rw.auto?`. Auto-scrapped ${rw.auto} weaker item${rw.auto>1?'s':''} (+${rw.sv} scrap)`:''}${rw.ups?`. Level ${H.lvl}! Spend your points.`:''}.`);
+  if(last){
     vo(!R.stageDmg?'flawless_victory':'you_win');
-    if(m==='main'&&!R.replay){H.stage++;H.best=Math.max(H.best,H.stage)}
-    R.enc=0; R.hp=null; R.und=false; R.foe=null;
-    const again=R.auto&&(m!=='boss'||H.keys>0);
-    if(again){if(m==='boss')H.keys--;if(m==='main'&&!R.replay)R.tier=H.stage;save();drawAll();setTimeout(()=>{if(R.on)startEnc()},900)}
-    else {R.on=false;save();drawAll();say(m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`)}
+    R.enc=0; R.hp=null; R.und=false; R.foe=null; R.on=false;
+    const mode=R.replay&&m==='main'?'replay':m;
+    endRun(); drawAll();
+    if(!R.run)say(m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`);
+    if(R.auto&&(m!=='boss'||H.keys>0))setTimeout(()=>{if(!R.on&&R.auto&&!$('battleView').hidden)enter(mode)},900);
   } else {
-    R.enc++; R.hp=Math.min(R.d.maxLife,R.hp+R.d.maxLife*.25); save(); drawAll(); setTimeout(()=>{if(R.on)startEnc()},400/R.speed);
+    R.encI++; drawAll(); setTimeout(()=>{if(R.on)startEnc()},400/R.speed);
   }
 }
 function lose(){
   vo(R.mode==='boss'?'game_over':'you_lose');
-  R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; save();
+  R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; endRun();
   say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
 }
 
@@ -1133,64 +1126,56 @@ document.addEventListener('click',e=>{
       setTimeout(()=>{if(!$('homeView').hidden)$('scene').scrollIntoView({block:'start'})},450)})();return}
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
-  if(a==='combine'){const k=b.dataset.g,[t,i]=k.split(':'),c=combCost(k);if(H.gems[k]<3||+i>=4||H.gold<c)return;H.gems[k]-=3;H.gold-=c;const nk=`${t}:${+i+1}`;H.gems[nk]=(H.gems[nk]||0)+1;say(`Combined into a ${gemName(nk)}.`);save();drawHeader();return drawStash()}
+  if(a==='combine'){api('combine',{g:b.dataset.g}).then(r=>{say(`Combined into a ${gemName(r.made)}.`);drawHeader();drawStash()}).catch(()=>{});return}
   if(a==='close') return closeM();
   if(a==='filter'){filt=b.dataset.f;drawStash();if(b.classList.contains('gs'))$('stash').scrollIntoView({behavior:'smooth',block:'start'});return}
-  if(a==='pt'){if(H.pts>0){H.attr[b.dataset.k]++;H.pts--;save();drawSheet()}return}
+  if(a==='pt'){if(H.pts>0)api('point',{k:b.dataset.k}).then(()=>{drawSheet();if(!$('homeView').hidden)drawHome()}).catch(()=>{});return}
   if(a==='look'){H[b.dataset.k]=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('prev').innerHTML=heroSVG(H,worn());return}
-  if(a==='app'){const sl=b.dataset.s,v=b.dataset.v;if(v)H.app[sl]=v;else delete H.app[sl];b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('prev').innerHTML=heroSVG(H,worn());save();return}
-  if(a==='custDone'){H.made=true;confirmReset=false;save();return closeM()}
+  if(a==='app'){const sl=b.dataset.s,v=b.dataset.v;if(v)H.app[sl]=v;else delete H.app[sl];b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('prev').innerHTML=heroSVG(H,worn());window.NET&&NET.ready&&NET.call('look',{look:{app:{[sl]:v}}}).then(setState).catch(()=>{});return}
+  if(a==='custDone'){confirmReset=false;const L={made:true};['name','skin','hairS','hairC','beard','paint','cape','model3'].forEach(k=>L[k]=H[k]);b.disabled=true;api('look',{look:L}).then(()=>closeM()).catch(()=>{b.disabled=false});return}
   if(a==='reset'){if(!confirmReset){confirmReset=true;b.textContent='Tap again to erase everything';return}
-    clearInterval(R.timer);R={...R,on:false,auto:false,enc:0,hp:null,foe:null,recent:[],tier:0,mode:'main'};H=fresh();starter();R.bgm=null;confirmReset=false;save();return custView(true)}
+    R={...R,on:false,auto:false,enc:0,hp:null,foe:null,recent:[],tier:0,mode:'main',run:null};confirmReset=false;api('reset').then(()=>custView(true)).catch(()=>{});return}
   const it=item(id); if(!it) return;
-  if(a==='equip'){H.gear[it.slot]=id;say(`Equipped ${it.name}.`)}
-  if(a==='unequip'){delete H.gear[it.slot]}
-  if(a==='upg'){if(it.upg>=5||H.gold<upGold(it)||H.scrap<upScrap(it))return;H.gold-=upGold(it);H.scrap-=upScrap(it);it.upg++;say(`${it.name} is now +${it.upg}.`)}
-  if(a==='ench'){const c=enchCost(it),j=+b.dataset.j;if(H.scrap<c)return;H.scrap-=c;it.rr++;
-    const others=it.aff.filter((_,i)=>i!==j).map(x=>x.s), pool=POOL[it.slot].filter(s=>!others.includes(s));
-    it.aff[j]=rollAff(it,pick(pool))}
-  if(a==='sock'){const g=b.dataset.g,j=+b.dataset.j;if(!H.gems[g]||it.sock[j])return;H.gems[g]--;it.sock[j]=g;say(`Socketed a ${gemName(g)}.`)}
-  if(a==='unsock'){const j=+b.dataset.j,g=it.sock[j];if(!g)return;H.gems[g]=(H.gems[g]||0)+1;it.sock[j]=null}
-  if(a==='salv'){if(isOn(id))return;(it.sock||[]).forEach(g=>{if(g)H.gems[g]=(H.gems[g]||0)+1});H.scrap+=salv(it);H.items=H.items.filter(i=>i.id!==id);R.recent=R.recent.filter(r=>r!==id);say(`Salvaged ${it.name} for ${salv(it)} scrap.`);save();return closeM()}
-  save(); drawHeader(); drawSheet(); drawStash(); if(!R.on)drawArena(); itemView(id);
+  const done=()=>{drawHeader();drawSheet();drawStash();if(!R.on)drawArena();if(item(id))itemView(id);else closeM()};
+  const call=(act,extra,msg)=>{b.disabled=true;api(act,{id,...extra}).then(r=>{if(msg)say(msg(r));done()}).catch(()=>{b.disabled=false})};
+  if(a==='equip')return call('equip',{},()=>`Equipped ${it.name}.`);
+  if(a==='unequip')return call('unequip');
+  if(a==='upg')return call('upgrade',{},()=>`${it.name} is now +${it.upg+1}.`);
+  if(a==='ench')return call('enchant',{j:+b.dataset.j});
+  if(a==='sock')return call('socket',{j:+b.dataset.j,g:b.dataset.g},()=>`Socketed a ${gemName(b.dataset.g)}.`);
+  if(a==='unsock')return call('unsocket',{j:+b.dataset.j});
+  if(a==='salv'){R.recent=R.recent.filter(r=>r!==id);return call('salvage',{},r=>`Salvaged ${it.name} for ${r.scrap} scrap.`)}
 });
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&H.made)closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('on')&&H.made)closeM()});
 $('fightBtn').addEventListener('click',()=>{
-  if(R.on) return retreat('You retreated. Progress on this run is reset.');
+  if(R.on) return retreat('You retreated. Loot already won is in your stash.');
   enter(R.replay&&R.mode==='main'?'replay':R.mode);
 });
-function retreat(msg){R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
+function retreat(msg){if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
 $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
-$('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value;save()});
+$('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value});
 $('setX').addEventListener('click',()=>$('setM').classList.remove('on'));
 $('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('setM').classList.remove('on')});
-$('soundBtn').addEventListener('click',()=>{H.sound=!soundOn();save();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
-$('bloodBtn').addEventListener('click',()=>{H.blood=!bloodOn();if(!H.blood)clearGore();save();drawArena()});
+$('soundBtn').addEventListener('click',()=>{PREF.sound=!soundOn();savePref();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
+$('bloodBtn').addEventListener('click',()=>{PREF.blood=!bloodOn();if(!PREF.blood)clearGore();savePref();drawArena()});
 $('autoBtn').addEventListener('click',()=>{R.auto=!R.auto;drawArena()});
 $('speedBtn').addEventListener('click',()=>{R.speed=R.speed===1?2:R.speed===2?4:1;drawArena()});
 $('custBtn').addEventListener('click',()=>{confirmReset=false;custView(false)});
-$('autoScrapBtn').addEventListener('click',()=>{H.autoScrap=H.autoScrap===false;save();drawStash()});
+$('autoScrapBtn').addEventListener('click',()=>{api('prefs',{autoScrap:H.autoScrap===false}).then(drawStash).catch(()=>{})});
 $('bulkBtn').addEventListener('click',()=>{
-  const spare=H.items.filter(i=>i.r<=2&&!isOn(i.id)&&!better(i)), got=spare.reduce((n,i)=>n+salv(i),0);
-  spare.forEach(it=>(it.sock||[]).forEach(g=>{if(g)H.gems[g]=(H.gems[g]||0)+1}));
-  H.items=H.items.filter(i=>!spare.includes(i)); R.recent=R.recent.filter(id=>item(id)); H.scrap+=got; save();
-  say(`Scrapped ${spare.length} weaker items for ${got} scrap. Legendary and Mythic gear is always kept.`); drawAll();
+  api('bulk').then(r=>{R.recent=R.recent.filter(id=>item(id));say(`Scrapped ${r.n} weaker items for ${r.scrap} scrap. Legendary and Mythic gear is always kept.`);drawAll()}).catch(()=>{});
 });
 function starter(){const w=gen(false,{r:0,slot:'weapon'});w.nm='Longsword';w.name='Rusty Longsword';w.new=false;H.items.push(w);H.gear.weapon=w.id;unlock(w)}
 load();
-if(!H.items.length)starter();
 window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){return R},get HE(){return HE},get FO(){return FO},
   goldPack:()=>250*Math.max(1,H.stage),
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
-  replaceSave(d){H=d;norm();try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}if(window.G3&&G3.ok)G3.refresh();drawAll()},
-  grant(it){if(it==='key')H.keys++;if(it==='stash')H.stashBonus=(H.stashBonus||0)+10;if(it==='gold')H.gold+=250*Math.max(1,H.stage);save();drawAll()},
-  claimDaily(){dailyAsk=0;dailyKey()},
+  setState(r,first){setState(r);if(r.daily)window.DAILY=1;if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   campGo(k){if(k==='hero')return showView('hero');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
-if(!H.made)custView(true);
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -1688,66 +1673,83 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
 {
 const AS=window.AS, CFG=window.NET_CFG||{}, box=document.getElementById('netBody'), board=document.getElementById('boardBody');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const N=window.NET={state:'off',user:null,gems:null,queueSave(){}};
+const N=window.NET={state:'off',user:null,gems:null,ready:false,guest:false};
 const show=h=>{if(box)box.innerHTML=h};
 const note=t=>{N.note=t;render()};
 const boardMsg=t=>{if(board)board.innerHTML=`<p class="sub">${t}</p>`};
-if(!CFG.url||!CFG.key){show('<p class="sub">Accounts, cloud saves and the gem store turn on once your Supabase project is connected.</p>');boardMsg('The leaderboard turns on once your Supabase project is connected.')}
-else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show('<p class="sub">Accounts and the store work on your GitHub link, not inside Claude.</p>');boardMsg('The leaderboard shows on your GitHub link.')}
+if(!CFG.url||!CFG.key){show('<p class="sub">The game server is not connected.</p>');boardMsg('The leaderboard turns on once your Supabase project is connected.')}
+else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show('<p class="sub">This is a preview. Play the real game on your GitHub link.</p>');boardMsg('The leaderboard shows on your GitHub link.');document.title='Norseforge (preview)'}
 else start();
 async function start(){
   let createClient;
   try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');boardMsg('Leaderboard unavailable offline.');return}
   const sb=createClient(CFG.url,CFG.key); N.sb=sb; N.state='on';
-  let timer=0;
-  N.claimDaily=async()=>{const {data,error}=await sb.rpc('claim_daily_key');if(error)throw error;return data};
-  N.queueSave=()=>{if(!N.user)return;clearTimeout(timer);timer=setTimeout(push,3000)};
-  async function push(){if(!N.user)return;const H=AS.H;const {error}=await sb.from('saves').upsert({user_id:N.user.id,data:H,updated_at:new Date(H.savedAt||Date.now()).toISOString()});N.synced=error?'Cloud save failed: '+error.message:'Saved to the cloud';render();
-    const r=await sb.rpc('submit_score',{p_name:String(H.name||'Hero').slice(0,16),p_stage:Math.max(1,H.best||H.stage||1),p_level:H.lvl||1,p_power:AS.power()});
-    N.boardErr=r.error?r.error.message:'';loadBoard()}
+  const here=location.origin+location.pathname;
+  // every change to the hero goes through the game server
+  N.call=async(action,body={})=>{
+    const {data,error}=await sb.functions.invoke('game',{body:{action,...body}});
+    if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(_){}throw new Error(m)}
+    if(data&&data.error)throw new Error(data.error);
+    if(data){N.gems=data.wallet;N.guest=!!data.guest;N.email=data.email}
+    return data;
+  };
+  async function loadHero(){
+    try{const r=await N.call('state');N.ready=true;AS.setState(r,true);
+      if(r.bonus)note('Welcome! +500 gems and a boss key for adding your email.');else render();
+      loadBoard()}
+    catch(e){N.ready=false;note('Could not reach the game server: '+e.message)}
+  }
+  async function onUser(u){
+    N.user=u||null;N.ready=false;
+    if(!N.user){ // everyone plays with an account: start a guest one
+      const {error}=await sb.auth.signInAnonymously();
+      if(error){note('Guest play is not switched on yet. Sign in with your email to play.');}
+      return}
+    await loadHero();
+  }
+  sb.auth.onAuthStateChange((ev,s)=>{const u=s?s.user:null;
+    if((u&&u.id)!==(N.user&&N.user.id))setTimeout(()=>onUser(u),0);
+    else if(ev==='USER_UPDATED'&&u){N.user=u;setTimeout(loadHero,0)}});
+  const {data:{session}}=await sb.auth.getSession(); await onUser(session?session.user:null); loadBoard();
   async function loadBoard(){
     const {data,error}=await sb.from('leaderboard').select('user_id,name,stage,level,power').order('stage',{ascending:false}).order('level',{ascending:false}).order('power',{ascending:false}).limit(20);
-    if(error){boardMsg('Leaderboard not set up yet: '+esc(error.message));return}
-    if(!data.length){boardMsg('No one on the board yet. Sign in and play to claim the top spot.');return}
+    if(error){boardMsg('Leaderboard unavailable: '+esc(error.message));return}
+    if(!data.length){boardMsg('No one on the board yet. Play to claim the top spot.');return}
     const me=N.user&&N.user.id;
-    board.innerHTML=`<table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Stage</th><th style="text-align:right">Level</th><th style="text-align:right">Power</th></tr></thead><tbody>${data.map((r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td><td class="n">${r.stage|0}</td><td class="n">${r.level|0}</td><td class="n">${r.power|0}</td></tr>`).join('')}</tbody></table>${N.boardErr?`<p class="sub">Could not post your score: ${esc(N.boardErr)}</p>`:N.user?'':'<p class="sub">Sign in to get your hero on the board.</p>'}`;
+    board.innerHTML=`<table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th style="text-align:right">Stage</th><th style="text-align:right">Level</th><th style="text-align:right">Power</th></tr></thead><tbody>${data.map((r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td><td class="n">${r.stage|0}</td><td class="n">${r.level|0}</td><td class="n">${r.power|0}</td></tr>`).join('')}</tbody></table>`;
   }
   N.loadBoard=loadBoard;
-  async function wallet(){if(!N.user)return;const {data}=await sb.from('wallets').select('gems').eq('user_id',N.user.id).maybeSingle();N.gems=data?data.gems:0;render()}
-  async function pull(){
-    const {data,error}=await sb.from('saves').select('data,updated_at').eq('user_id',N.user.id).maybeSingle();
-    if(error){N.synced='Could not load cloud save: '+error.message;return render()}
-    const H=AS.H, remoteT=data?Date.parse(data.updated_at):0;
-    if(data&&data.data&&(!H.savedAt||remoteT>H.savedAt+1000)){AS.replaceSave(data.data);N.synced='Loaded your cloud save'}
-    else{await push()}
-    render();
-  }
-  async function onUser(u){N.user=u||null;if(N.user){await pull();await wallet();AS.claimDaily&&AS.claimDaily()}else{N.gems=null}render()}
-  sb.auth.onAuthStateChange((_e,s)=>{const u=s?s.user:null;if((u&&u.id)!==(N.user&&N.user.id))onUser(u)});
-  const {data:{session}}=await sb.auth.getSession(); await onUser(session?session.user:null); loadBoard();
   const q=new URLSearchParams(location.search);
   if(q.has('paid')){history.replaceState(null,'',location.pathname);
-    if(q.get('paid')==='1'){note('Payment received. Your gems arrive in a few seconds.');for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,2500));await wallet()}}
+    if(q.get('paid')==='1'){note('Payment received. Your gems arrive in a few seconds.');for(let i=0;i<6;i++){await new Promise(r=>setTimeout(r,2500));try{await N.call('state');render()}catch(_){}}}
     else note('Payment cancelled. You were not charged.')}
   box.addEventListener('click',async e=>{
     const b=e.target.closest('[data-net]'); if(!b||b.disabled)return; const a=b.dataset.net;
-    if(a==='login'){const em=document.getElementById('netEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))return note('Enter a valid email address.');b.disabled=true;
-      const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});b.disabled=false;
-      note(error?'Could not send the link: '+error.message:`Check ${em} for your sign-in link, then open it on this device.`)}
-    if(a==='logout'){await push();await sb.auth.signOut();note('Signed out. Your progress is still on this device.')}
+    const em=()=>{const v=(document.getElementById('netEmail')||{}).value;return (v||'').trim()};
+    if(a==='link'){const v=em();if(!/^\S+@\S+\.\S+$/.test(v))return note('Enter a valid email address.');b.disabled=true;
+      const {error}=await sb.auth.updateUser({email:v},{emailRedirectTo:here});b.disabled=false;
+      note(error?'Could not add that email: '+error.message:`Check ${v} and tap the link to save your hero. Your 500 gems and key arrive after that.`)}
+    if(a==='login'){const v=em();if(!/^\S+@\S+\.\S+$/.test(v))return note('Enter a valid email address.');b.disabled=true;
+      const {error}=await sb.auth.signInWithOtp({email:v,options:{emailRedirectTo:here,shouldCreateUser:false}});b.disabled=false;
+      note(error?'Could not send the link: '+error.message:`Check ${v} for your sign-in link, then open it on this device.`)}
+    if(a==='showlogin'){N.loginMode=!N.loginMode;render()}
+    if(a==='logout'){await sb.auth.signOut();note('Signed out. You are playing as a new guest on this device.')}
     if(a==='buy'){b.disabled=true;note('Opening secure checkout…');const {data,error}=await sb.functions.invoke('create-checkout',{body:{pack:b.dataset.p}});b.disabled=false;
       if(error||!data||!data.url)return note('Checkout is not ready: '+((data&&data.error)||(error&&error.message)||'unknown error'));location.href=data.url}
-    if(a==='spend'){b.disabled=true;const it=b.dataset.i;const {data,error}=await sb.rpc('spend_gems',{p_item:it});b.disabled=false;
-      if(error)return note(error.message);N.gems=data;AS.grant(it);note('Bought! '+({key:'+1 boss key',stash:'+10 stash slots',gold:'+'+AS.goldPack()+' gold'})[it])}
+    if(a==='spend'){b.disabled=true;const it=b.dataset.i;try{const r=await N.call('shop',{item:it});AS.setState(r);note('Bought! '+({key:'+1 boss key',stash:'+10 stash slots',gold:'+'+r.gold+' gold'})[it])}catch(err){note(err.message)}b.disabled=false}
   });
 }
 function render(){
   if(N.state!=='on')return;
   const msg=N.note?`<p class="netmsg" role="status">${esc(N.note)}</p>`:'';
-  if(!N.user){show(`${msg}<p class="sub">Sign in to keep your hero safe in the cloud and play on any device. No password needed.</p>
-    <div class="netrow"><input id="netEmail" type="email" placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn sm go" data-net="login">Email me a link</button></div>`);return}
+  if(!N.user||!N.ready&&!N.user){show(`${msg}<p class="sub">Connecting…</p>`);return}
+  if(N.guest){
+    show(`${msg}<p class="sub"><b>You are playing as a guest.</b> Add your email to keep your hero safe, play on any device and get <b>🗝 1 boss key + ◆ 500 gems</b>.</p>
+      <div class="netrow"><input id="netEmail" type="email" placeholder="you@example.com" autocomplete="email" aria-label="Email"><button class="btn sm go" data-net="${N.loginMode?'login':'link'}">${N.loginMode?'Email me a sign-in link':'Save my hero'}</button></div>
+      <p class="sub" style="margin-top:8px">${N.loginMode?'Signing in switches to your saved hero; this guest hero stays on this device.':'Already saved a hero before?'} <button class="btn sm" data-net="showlogin">${N.loginMode?'Back':'Sign in instead'}</button></p>
+      <p class="sub">The gem store opens once your email is added.</p>`);return}
   const g=N.gems==null?'…':N.gems;
-  show(`${msg}<p class="sub">Signed in as <b>${esc(N.user.email||'player')}</b>. ${esc(N.synced||'')}</p>
+  show(`${msg}<p class="sub">Signed in as <b>${esc(N.email||(N.user&&N.user.email)||'player')}</b>. Your hero is saved on the server.</p>
     <p class="gemc">◆ ${g} gems</p>
     <h4>Buy gems</h4><div class="netgrid">
       <button class="btn" data-net="buy" data-p="small">100 gems<br><b>$0.99</b></button>
