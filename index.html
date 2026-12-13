@@ -1171,7 +1171,7 @@ const C=h=>new THREE.Color(h);
 const sane=s=>s.replace(/[\[\]\.:\/]/g,'');
 /* designed 3D wings: each half has an inner and an outer section that folds as it flaps */
 function featherGeo(len,w,c0,c1){
-  const s=new THREE.Shape(); s.moveTo(0,0); s.quadraticCurveTo(w,len*.35,w*.35,len*.92); s.lineTo(0,len); s.lineTo(-w*.2,len*.9); s.quadraticCurveTo(-w*.6,len*.4,0,0);
+  const s=new THREE.Shape(); s.moveTo(0,0); s.quadraticCurveTo(w,len*.35,w*.42,len*.8); s.lineTo(w*.3,len*.86); s.lineTo(w*.32,len*.93); s.lineTo(0,len); s.lineTo(-w*.22,len*.9); s.quadraticCurveTo(-w*.6,len*.4,0,0);
   const g=new THREE.ShapeGeometry(s,6), p=g.attributes.position, col=[], a=C(c0), b=C(c1), t=new THREE.Color();
   for(let i=0;i<p.count;i++){t.copy(a).lerp(b,Math.min(1,Math.max(0,p.getY(i)/len)));col.push(t.r,t.g,t.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return g;
@@ -1191,6 +1191,9 @@ function wingHalf(it){
     tips.forEach(tp=>{add(outer,limb(V(0,0),tp,.028,bone));const cl=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,6),bone);cl.position.copy(tp);cl.quaternion.setFromUnitVectors(V(0,1,0),tp.clone().normalize());add(outer,cl)});
     const s=new THREE.Shape(); s.moveTo(0,0); tips.forEach((tp,i)=>{const prev=i?tips[i-1]:V(.62,.42);if(i===0)s.lineTo(tp.x,tp.y);else s.quadraticCurveTo((prev.x+tp.x)/2*.55,(prev.y+tp.y)/2*.55,tp.x,tp.y)}); s.quadraticCurveTo(-.25,-.5,-.5,-.38); s.lineTo(-.55,-.36); s.lineTo(0,0);
     const ms=new THREE.Mesh(new THREE.ShapeGeometry(s,8),mem); ms.position.z=-.005; add(outer,ms);
+    [V(0,0)].concat(tips).forEach(k=>{const kn=new THREE.Mesh(new THREE.SphereGeometry(k.x||k.y?.03:.065,10,8),bone);kn.position.copy(k).multiplyScalar(k.x||k.y?.55:1);add(outer,kn)});
+    const vein=wingMat({color:0xb02020,emissive:0x601010,emissiveIntensity:.6});
+    tips.slice(1).forEach((tp,i)=>{const a=tp.clone().multiplyScalar(.6),b=tips[i].clone().multiplyScalar(.6);add(outer,limb(a,a.clone().lerp(b,.5).multiplyScalar(.75),.006,vein))});
     const s2=new THREE.Shape(); s2.moveTo(-.55,-.36); s2.lineTo(0,0); s2.quadraticCurveTo(-.2,-.4,-.62,-.62); s2.lineTo(-.55,-.36);
     add(inner,new THREE.Mesh(new THREE.ShapeGeometry(s2,6),mem));
   } else if(n==='Crystal Wings'){
@@ -1199,12 +1202,15 @@ function wingHalf(it){
     const shard=(grp,x,y,len,ang,m)=>{const g=new THREE.OctahedronGeometry(.1,0);g.scale(.55,len/.2,.35);const s=new THREE.Mesh(g,m);s.position.set(x+Math.sin(ang)*len*.5,y-Math.cos(ang)*len*.5,0);s.rotation.z=ang;s.castShadow=true;add(grp,s)};
     for(let i=0;i<5;i++)shard(outer,.06*i,.05*i,.45+i*.09,.25+i*.22,i%2?cry2:cry);
     for(let i=0;i<4;i++)shard(inner,-.05+i*.15,i*.09,.32+i*.05,.05+i*.08,i%2?cry:cry2);
+    for(let i=0;i<6;i++)shard(outer,.1+i*.07,.12+i*.05,.18+Math.random()*.12,.1+i*.3,i%2?cry2:cry);
+    const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.07,0),wingMat({color:0xffffff,emissive:0x7fe7ff,emissiveIntensity:1.2}));add(inner,core);
   } else if(n==='Void Wings'){
     const vo=wingMat({color:0x14071f,transparent:true,opacity:.92,emissive:0x2a0a4a,emissiveIntensity:.6}), edge=wingMat({color:0xc58bff,emissive:0xa54ee8,emissiveIntensity:.9});
     const pts=[V(0,0),V(.55,.36),V(1.15,.78),V(.98,.3),V(1.02,.05),V(.78,-.12),V(.75,-.38),V(.45,-.4),V(.38,-.62),V(.05,-.45),V(-.12,-.2)];
     const s=new THREE.Shape(); s.moveTo(0,0); for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];s.quadraticCurveTo((a.x+b.x)/2+(i>2?-.06:0),(a.y+b.y)/2+(i>2?.06:0),b.x,b.y)} s.lineTo(0,0);
     add(inner,new THREE.Mesh(new THREE.ShapeGeometry(s,10),vo)); add(inner,limb(V(0,0),V(.55,.36),.03,edge)); add(outer,limb(V(0,0),V(.6,.42),.025,edge));
-    const sp=new THREE.BufferGeometry(), sv=[]; for(let i=0;i<26;i++)sv.push(Math.random()*1,Math.random()*1-.45,.02); sp.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
+    [[.98,.3],[1.02,.05],[.75,-.38],[.38,-.62],[.05,-.45]].forEach(([x,y],i)=>{const t=new THREE.Mesh(new THREE.ConeGeometry(.04,.22+i%2*.1,5),vo);t.position.set(x,y-.1,0);t.rotation.z=Math.PI+(x-.5)*.4;add(inner,t)});
+    const sp=new THREE.BufferGeometry(), sv=[]; for(let i=0;i<40;i++)sv.push(Math.random()*1,Math.random()*1-.45,.02); sp.setAttribute('position',new THREE.Float32BufferAttribute(sv,3));
     const stars=new THREE.Points(sp,new THREE.PointsMaterial({color:0xf0dcff,size:.035,transparent:true,opacity:.9,depthWrite:false})); inner.add(stars); half.userData.stars=stars;
   } else {
     const ember=n==='Ember Wings';
@@ -1217,19 +1223,33 @@ function wingHalf(it){
     fan(outer,6,.38,.95,.78,.95,.12,{m:fm,c0:pal.c0,c1:pal.c1},-.01,0,0,.62,.42);
     fan(inner,5,.1,.35,.3,.36,.11,{m:cm,c0:pal2.c0,c1:pal2.c1},.012,0,.02,.55,.36);
     fan(outer,5,.42,.85,.36,.42,.1,{m:cm,c0:pal2.c0,c1:pal2.c1},.012,0,.02,.6,.4);
+    fan(inner,4,.15,.3,.16,.2,.1,{m:cm,c0:pal2.c1,c1:C(pal2.c1).lerp(C(0xffffff),.3).getHex()},.024,0,.1,.5,.33);
+    fan(outer,7,.4,1.05,.95,1.12,.11,{m:fm,c0:pal.c0,c1:pal.c1},-.022,.02,0,.66,.46);
+    const shaft=wingMat({color:C(pal.c1).lerp(C(0xffffff),.5).getHex(),emissive:pal.e,emissiveIntensity:pal.ek*.6});
+    outer.children.filter(c=>c.geometry&&c.geometry.type==='ShapeGeometry').forEach(f=>{const b=new THREE.Box3().setFromBufferAttribute(f.geometry.attributes.position),r=new THREE.Mesh(new THREE.BoxGeometry(.008,(b.max.y-b.min.y)*.85,.006),shaft);r.position.set(0,(b.max.y-b.min.y)*.42,.004);f.add(r)});
     if(ember){const sp=new THREE.BufferGeometry(),sv=new Float32Array(30*3),life=new Float32Array(30);for(let i=0;i<30;i++){sv[i*3]=Math.random();sv[i*3+1]=Math.random()-.5;life[i]=Math.random()}
       sp.setAttribute('position',new THREE.BufferAttribute(sv,3));const em=new THREE.Points(sp,new THREE.PointsMaterial({color:0xffb347,size:.05,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
       inner.add(em);half.userData.embers={pts:em,life}}
   }
   half.userData.inner=inner; half.userData.outer=outer; half.userData.mats=mats; return half;
 }
+function wingMount(it){
+  const R=AS.RAR[it.r], m=new THREE.Group(), metal=wingMat({color:0x6a5a48,metalness:.85,roughness:.35}), trim=wingMat({color:0xc9a24a,metalness:.9,roughness:.3}),
+    gem=wingMat({color:R.c,emissive:R.c,emissiveIntensity:.9,metalness:.2,roughness:.1});
+  const s=new THREE.Shape(); s.moveTo(0,.2); s.lineTo(.16,.1); s.lineTo(.13,-.12); s.lineTo(0,-.24); s.lineTo(-.13,-.12); s.lineTo(-.16,.1); s.lineTo(0,.2);
+  const plate=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:2}),metal); plate.position.z=-.02; m.add(plate);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.07,.014,8,20),trim); rim.position.z=-.045; m.add(rim);
+  const g=new THREE.Mesh(new THREE.OctahedronGeometry(.055,0),gem); g.position.z=-.05; g.scale.z=.6; m.add(g);
+  [[.11,.06],[-.11,.06],[.08,-.13],[-.08,-.13]].forEach(([x,y])=>{const r=new THREE.Mesh(new THREE.SphereGeometry(.014,6,5),trim);r.position.set(x,y,-.04);m.add(r)});
+  m.userData.mats=[metal,trim,gem]; m.userData.gem=g; return m;
+}
 function wingMesh(it){
-  const g=new THREE.Group(), L=wingHalf(it), Rr=wingHalf(it); Rr.scale.x=-1; g.add(L,Rr);
+  const g=new THREE.Group(), L=wingHalf(it), Rr=wingHalf(it), mt=wingMount(it); Rr.scale.x=-1; g.add(L,Rr,mt); L.position.x=.08; Rr.position.x=-.08;
   g.position.set(0,1.55,-.3); g.scale.setScalar(1.15);
-  g.userData={L,Rr,mats:[...L.userData.mats,...Rr.userData.mats],mat:null}; return g;
+  g.userData={L,Rr,mount:mt,mats:[...L.userData.mats,...Rr.userData.mats,...mt.userData.mats],mat:null}; return g;
 }
 function wingTick(w,t,dt,fast){
-  if(!w)return; const u=w.userData, fl=Math.sin(t*(fast?10:3)), fo=Math.sin(t*(fast?10:3)-.6);
+  if(!w)return; const u=w.userData; if(u.mount)u.mount.userData.gem.rotation.z=t*1.5; const fl=Math.sin(t*(fast?10:3)), fo=Math.sin(t*(fast?10:3)-.6);
   for(const [h,s] of [[u.L,1],[u.Rr,-1]]){
     h.rotation.y=s*(.6+fl*.32); h.rotation.z=s*(.12+fl*.1);
     h.userData.outer.rotation.y=s*(-.15+fo*.28); h.userData.outer.rotation.z=s*(fo*.12);
@@ -1291,7 +1311,7 @@ function heroLook(F){
   attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm):null,W.weapon?W.weapon.r:null,'r');
   attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l');
   if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);const wm=g.wing.userData.mats;g.mats=g.mats.filter(m=>!wm.includes(m));g.wing=null}
-  if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
+  if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);const cp=g.m.worldToLocal(ch.getWorldPosition(new THREE.Vector3()));g.wing.position.set(0,cp.y+.12,cp.z-.34);g.wing.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
   const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:FOEFILE[F.kind];
