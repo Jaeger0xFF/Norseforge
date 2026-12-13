@@ -1545,7 +1545,6 @@ async function attach(g,bone,file,rar,side){
   const gl=await load('items/'+file), obj=gl.scene.clone(true), mats=[];
   obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=o.material.clone();mats.push(o.material);
     const R=rar!=null?AS.RAR[rar]:null; tint(o.material,R&&rar>0?C(R.c):null,R?.35:0,R&&rar>=3?C(R.c).multiplyScalar(.45):null)}});
-  if(file==='axe_1handed')obj.rotation.y=Math.PI;
   bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats};
 }
 /* modular outfits: every KayKit hero shares one skeleton, so each gear slot borrows that body part from another hero */
@@ -1691,6 +1690,8 @@ function sync(F,o,dt){
   const fit=c=>({once:true,ts:clips[c].duration/a.A.dur,restart:fresh});
   if(F.dead){const c=sk&&has('Skeletons_Death')?'Skeletons_Death':'Death_A';play(g,c,{once:true,restart:fresh&&g.cur!==c})}
   else if(n==='spawn'){const c=sk&&has('Skeletons_Awaken_Floor')?'Skeletons_Awaken_Floor':'Spawn_Ground';if(has(c))play(g,c,fit(c))}
+  else if(n==='fireball'&&has('Ranged_Magic_Shoot'))play(g,'Ranged_Magic_Shoot',fit('Ranged_Magic_Shoot'));
+  else if(n==='victory'&&F.side==='hero'&&has('Cheering'))play(g,'Cheering',fit('Cheering'));
   else if(n&&CLIPS[n]&&has(CLIPS[n])){const c=CLIPS[n];play(g,c,(n==='hit'||n==='stagger')?{once:true,restart:fresh}:fit(c))}
   else if(n==='leap'&&has('Jump_Full_Long'))play(g,'Jump_Full_Long',fit('Jump_Full_Long'));
   else if(n==='roll'&&has('Jump_Idle'))play(g,'Jump_Idle',{});
@@ -2263,11 +2264,21 @@ function pvSize(v){
   if(!v||!v.host)return; const host=v.host, w=host.clientWidth||240, h=v.full?(host.clientHeight||Math.round(w*.6)):Math.round(w*4/3), sc=host.getBoundingClientRect().width/w||1;
   v.r.setPixelRatio(Math.min(v.full?2:3,(devicePixelRatio||1)*Math.max(1,sc))); v.r.setSize(w,h,false); v.r.domElement.style.width=w+'px'; v.r.domElement.style.height=h+'px'; v.cam.aspect=w/h; v.cam.updateProjectionMatrix(); if(v.fit)v.fit(w/h);
 }
+function heroPose(g,inCamp,dt){
+  const has=c=>!!clips[c], D=c=>clips[c]?clips[c].duration:0;
+  if(!inCamp||!has('Sit_Floor_Idle')){if(g.pose!=='stand'){g.pose='stand';play(g,'Idle_B',{})}return}
+  if(g.pose==='stand'||!g.pose){g.pose='wave';g.pt=0;play(g,has('Waving')?'Waving':'Idle_B',{once:true,restart:true})}
+  g.pt+=dt;
+  if(g.pose==='wave'&&g.pt>=D('Waving')-.1){g.pose='down';g.pt=0;play(g,'Sit_Floor_Down',{once:true,restart:true})}
+  else if(g.pose==='down'&&g.pt>=D('Sit_Floor_Down')-.05){g.pose='sit';g.pt=0;g.next=20+Math.random()*15;play(g,'Sit_Floor_Idle',{})}
+  else if(g.pose==='sit'&&g.pt>=g.next&&has('Sit_Floor_StandUp')){g.pose='up';g.pt=0;play(g,'Sit_Floor_StandUp',{once:true,restart:true})}
+  else if(g.pose==='up'&&g.pt>=D('Sit_Floor_StandUp')-.05){g.pose='wave';g.pt=0;play(g,'Waving',{once:true,restart:true})}
+}
 function pvLoop(){
   if(pv.raf)return; let last=performance.now();
   const f=now=>{pv.raf=0; const views=Object.values(pv.V).filter(v=>v.vis&&v.host&&v.host.isConnected); if(!views.length||document.hidden)return;
     const dt=Math.min(.05,(now-last)/1000); last=now; const g=pv.g;
-    if(g){g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
+    if(g){heroPose(g,views.some(v=>v.id==='scene3'),dt);g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.full)v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
       if(g&&v.noHero){if(g.grp.parent===v.scene)v.scene.remove(g.grp)}
@@ -2302,6 +2313,8 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
   try{const c=await load('anims/Rig_Medium_CombatMelee');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_Special');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_MovementAdvanced');for(const a of c.animations)clips[a.name]=a}catch(e){}
+  // extra moves: spellcasting for the Ash Cultist, cheering, waving and sitting by the fire
+  for(const f of ['Rig_Medium_CombatRanged','Rig_Medium_Simulation'])try{const c=await load('anims/'+f);for(const a of c.animations)if(!clips[a.name])clips[a.name]=a}catch(e){}
   window.G3.ok=true; AS.onReady(); window.BOOT&&BOOT.set('g3');
 }).catch(e=>{console.warn('3D unavailable, using 2D',e);cv3.remove();window.BOOT&&BOOT.set('g3')});
 }
