@@ -1,0 +1,2 @@
+Hero weapons and shields (pp_*.json): "Free Low Poly Fantasy RPG Weapons" by Polyperfect,
+converted from the FBX files to glTF for this game. Used under the license of the store it was downloaded from.
