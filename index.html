@@ -2313,9 +2313,9 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
   try{const c=await load('anims/Rig_Medium_CombatMelee');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_Special');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_MovementAdvanced');for(const a of c.animations)clips[a.name]=a}catch(e){}
-  // extra moves: spellcasting for the Ash Cultist, cheering, waving and sitting by the fire
-  for(const f of ['Rig_Medium_CombatRanged','Rig_Medium_Simulation'])try{const c=await load('anims/'+f);for(const a of c.animations)if(!clips[a.name])clips[a.name]=a}catch(e){}
   window.G3.ok=true; AS.onReady(); window.BOOT&&BOOT.set('g3');
+  // extra moves load after the game is up, so they never hold back the 3D camp: spellcasting, cheering, waving, sitting
+  for(const f of ['Rig_Medium_CombatRanged','Rig_Medium_Simulation'])try{const c=await load('anims/'+f);for(const a of c.animations)if(!clips[a.name])clips[a.name]=a}catch(e){}
 }).catch(e=>{console.warn('3D unavailable, using 2D',e);cv3.remove();window.BOOT&&BOOT.set('g3')});
 }
 </script>
