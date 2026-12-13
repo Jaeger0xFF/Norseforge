@@ -200,7 +200,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
   <div class="portals">
     <article class="portal p-main"><svg class="pi"><use href="#i-weapon"/></svg><h3>Main Path</h3><p class="sub">Push deeper into the mountain: 3 fights and a boss per stage. Every boss drops a key.</p><p class="info" id="mainInfo"></p><button class="btn go" data-act="mode" data-m="main">Enter</button></article>
     <article class="portal p-boss"><svg class="pi"><use href="#i-skull"/></svg><h3>Boss Lair</h3><p class="sub">One tough boss with 3 drops, at least one Rare, and better Legendary and Mythic odds. Costs 1 key.</p><label class="info" for="lairTier">Tier <select id="lairTier"></select></label><p class="info" id="bossInfo" style="margin-top:0"></p><button class="btn go" id="bossGo" data-act="mode" data-m="boss">Enter</button></article>
-    <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Gem Mine</h3><p class="sub">Smash 5 crystal golems for gems. Socket gems into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
+    <article class="portal p-gem"><svg class="pi"><use href="#i-gem"/></svg><h3>Crystal Mine</h3><p class="sub">Smash 5 crystal golems for crystals. Socket crystals into gear, and combine 3 into a better one.</p><p class="info" id="gemInfo"></p><button class="btn go" data-act="mode" data-m="gem">Enter</button></article>
   </div>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
   <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
@@ -295,7 +295,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
   <div class="filters" id="filters"></div>
   <div class="tiles" id="stash"></div>
   <div class="gems" id="gemList" hidden></div>
-  <p class="odds">Drop chance per item: Magic 30%, Rare about 13%, Legendary 1.4% (+0.1% per stage), Mythic 1 in 2,000. Bosses always drop 2 items with 4x Legendary and 5x Mythic odds; the Boss Lair adds another 1.5x. Rare and better gear can have gem sockets. Progress saves in this browser until we connect Supabase.</p>
+  <p class="odds">Drop chance per item: Magic 30%, Rare about 13%, Legendary 1.4% (+0.1% per stage), Mythic 1 in 2,000. Bosses always drop 2 items with 4x Legendary and 5x Mythic odds; the Boss Lair adds another 1.5x. Rare and better gear can have crystal sockets. Progress saves in this browser until we connect Supabase.</p>
 </section>
 </div>
 
@@ -526,11 +526,11 @@ function drawGems(){
   const ks=gemKeys();
   $('gemList').innerHTML=ks.length?ks.map(k=>{const [t,i]=k.split(':'),n=H.gems[k],c=combCost(k),ti=+i;
     return `<div class="gem"><svg style="color:${GEM[t].c}"><use href="#i-gem"/></svg><div><b>${gemName(k)} ×${n}</b><span>${fmt(gemStat(k),gemVal(k))} when socketed</span></div><button class="btn sm" data-act="combine" data-g="${k}"${n<3||ti>=4||H.gold<c?' disabled':''}>${ti>=4?'Highest tier':`Combine 3 → ${GT[ti+1]} (${c} gold)`}</button></div>`}).join('')
-    :'<p class="sub">No gems yet. Smash golems in the Gem Mine.</p>';
+    :'<p class="sub">No crystals yet. Smash golems in the Crystal Mine.</p>';
 }
 function drawStash(){
   const gemsN=Object.values(H.gems).reduce((a,b)=>a+b,0);
-  $('tabs').innerHTML=`<button class="btn sm" data-act="tab" data-t="gear" aria-pressed="${tab==='gear'}">Gear (${H.items.length})</button><button class="btn sm" data-act="tab" data-t="gems" aria-pressed="${tab==='gems'}">Gems (${gemsN})</button>`;
+  $('tabs').innerHTML=`<button class="btn sm" data-act="tab" data-t="gear" aria-pressed="${tab==='gear'}">Gear (${H.items.length})</button><button class="btn sm" data-act="tab" data-t="gems" aria-pressed="${tab==='gems'}">Crystals (${gemsN})</button>`;
   $('filters').hidden=$('stash').hidden=tab!=='gear'; $('gemList').hidden=tab!=='gems'; $('bulkBtn').hidden=$('autoScrapBtn').hidden=tab!=='gear';
   drawGems();
   const list=H.items.filter(i=>filt==='all'||i.slot===filt).sort((a,b)=>b.r-a.r||ip(b)-ip(a));
@@ -549,7 +549,7 @@ function drawArena(){
   const m=R.mode, N=ENCS[m], tier=R.tier||H.stage;
   if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
   $('arena').classList.toggle('boss',m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
-  $('encLbl').textContent=m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Gem Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  $('encLbl').textContent=m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
   $('fightBtn').textContent=R.on?'Retreat':m==='boss'?`Fight again (1 key, ${H.keys} left)`:'Fight';
@@ -636,7 +636,7 @@ function drawHome(){
   $('bossInfo').textContent=cleared<1?'Clear Stage 1 to unlock.':`Keys: ${H.keys}${H.keys<1?'. Beat Main Path bosses for more.':''}`;
   $('bossGo').disabled=cleared<1||H.keys<1;
   const gt=Math.max(1,H.stage-1), base=Math.min(4,Math.floor((gt-1)/4));
-  $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} gems`;
+  $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
 function showView(v){$('homeView').hidden=v!=='home';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 function drawAll(){drawHeader();drawArena();drawSheet();drawStash();if(!$('homeView').hidden)drawHome()}
@@ -655,7 +655,7 @@ function itemView(id){
   const ks=gemKeys();
   const sk=(it.sock||[]).length?`<div class="socks"><b>Sockets</b>${it.sock.map((g,j)=>g
     ?`<div class="sockrow"><span style="color:${GEM[g.split(':')[0]].c}">◆ ${gemName(g)}: ${fmt(gemStat(g),gemVal(g))}</span><button class="btn sm" data-act="unsock" data-id="${id}" data-j="${j}">Remove</button></div>`
-    :`<div class="sockrow"><span class="sub" style="margin:0">◇ Empty socket. Pick a gem:</span></div><div class="gpick">${ks.map(k=>`<button class="btn sm" data-act="sock" data-id="${id}" data-j="${j}" data-g="${k}" style="color:${GEM[k.split(':')[0]].c}">${gemName(k)} ×${H.gems[k]}</button>`).join('')||'<span class="sub">No gems yet. Visit the Gem Mine.</span>'}</div>`).join('')}</div>`:'';
+    :`<div class="sockrow"><span class="sub" style="margin:0">◇ Empty socket. Pick a crystal:</span></div><div class="gpick">${ks.map(k=>`<button class="btn sm" data-act="sock" data-id="${id}" data-j="${j}" data-g="${k}" style="color:${GEM[k.split(':')[0]].c}">${gemName(k)} ×${H.gems[k]}</button>`).join('')||'<span class="sub">No crystals yet. Visit the Crystal Mine.</span>'}</div>`).join('')}</div>`:'';
   let cmp='';
   if(!on){
     const g=worn(), a=calc(g), b=calc({...g,[it.slot]:it});
@@ -705,7 +705,7 @@ function enter(m){
   const tier=m==='main'?H.stage:m==='boss'?H.lairT:Math.max(1,H.stage-1);
   if(m==='boss'){if(H.stage<2||H.keys<1)return;H.keys--;save()}
   Object.assign(R,{mode:m,tier,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-  showView('battle'); say(m==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:m==='gem'?`Gem Mine, tier ${tier}. Smash the golems!`:`Stage ${tier}. Fight!`);
+  showView('battle'); say(m==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:m==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`Stage ${tier}. Fight!`);
   drawAll(); startEnc();
 }
 /* ---------- rigged side-view fighters ---------- */
@@ -1060,7 +1060,7 @@ function win(){
   R.recent=R.recent.slice(0,6);
   const best=drops.sort((a,b)=>b.r-a.r)[0];
   if(best&&best.r>=3)beam(best);
-  const loot=[best?`Dropped: ${best.name}${drops.length>1?` and ${drops.length-1} more`:''}`:'',gems.length?`Gems: ${gems.map(gemName).join(', ')}`:'',f.boss&&m==='main'?'+1 key':''].filter(Boolean).join('. ');
+  const loot=[best?`Dropped: ${best.name}${drops.length>1?` and ${drops.length-1} more`:''}`:'',gems.length?`Crystals: ${gems.map(gemName).join(', ')}`:'',f.boss&&m==='main'?'+1 key':''].filter(Boolean).join('. ');
   say(`${f.n} defeated. +${gold} gold, +${xp} XP${loot?'. '+loot:''}${auto?`. Auto-scrapped ${auto} weaker item${auto>1?'s':''} (+${sv} scrap)`:''}.`);
   if(R.enc>=ENCS[m]-1){
     vo(!R.stageDmg?'flawless_victory':'you_win');
@@ -1076,7 +1076,7 @@ function win(){
 function lose(){
   vo(R.mode==='boss'?'game_over':'you_lose');
   R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; save();
-  say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket gems, or try the Gem Mine, then try again.'); drawAll();
+  say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
 }
 
 /* ---------- events ---------- */
