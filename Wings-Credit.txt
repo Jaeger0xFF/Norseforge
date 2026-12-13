@@ -1,0 +1,5 @@
+Wing models in a3d-wings.json:
+"Stylized Wings" free 3D model by jaeysart (@jaeysart), from CGTrader:
+https://www.cgtrader.com/free-3d-models/animal/bird/free-3d-model-stylized-wings
+Used under CGTrader's free licence (commercial use allowed). The meshes were smoothed,
+resized, recoloured and rigged to flap for Norseforge.
