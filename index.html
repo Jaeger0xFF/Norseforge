@@ -33,6 +33,26 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,#5a1a0c 0%,#1a0705 45%,#0b0605 100%);color:#ffd9a8;font-family:Georgia,serif;transition:opacity .6s">
+  <style>#boot.out{opacity:0;pointer-events:none}#boot .bx{width:min(320px,80vw);text-align:center}#boot h1{font-family:Cinzel,Georgia,serif;font-size:clamp(34px,9vw,52px);letter-spacing:.06em;margin:0 0 6px;color:#ffcf7a;text-shadow:0 0 18px #ff7a1c88}
+  #boot .rune{width:64px;height:64px;margin:18px auto;border:3px solid #ff9a3c55;border-top-color:#ffb347;border-radius:50%;animation:bspin 1.1s linear infinite;box-shadow:0 0 22px #ff6a1455}
+  @keyframes bspin{to{transform:rotate(360deg)}}#boot .bar{height:8px;border-radius:6px;background:#2a1610;overflow:hidden;border:1px solid #5a3220}#boot .bar i{display:block;height:100%;width:4%;background:linear-gradient(90deg,#c9461a,#ffb347);transition:width .4s}
+  #boot p{font-family:system-ui,sans-serif;font-size:14px;color:#d9b48a;margin:10px 0 0;min-height:1.3em}#boot button{margin-top:14px;font:600 15px system-ui;padding:10px 18px;border-radius:10px;border:1px solid #8a4a22;background:#c9461a;color:#fff}
+  #boot .em{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ff7a1c;animation:bem linear infinite}@keyframes bem{to{transform:translate(var(--dx),-100vh);opacity:0}}</style>
+  <div class="bx"><h1>NORSEFORGE</h1><div class="rune" aria-hidden="true"></div><div class="bar" aria-hidden="true"><i id="bootBar"></i></div><p id="bootMsg">Lighting the forge…</p><div id="bootAct"></div></div>
+</div>
+<script>
+/* loading screen: waits for the game server and the 3D models, then fades out */
+(function(){const b=document.getElementById('boot');for(let i=0;i<24;i++){const e=document.createElement('i');e.className='em';e.style.left=Math.random()*100+'%';e.style.setProperty('--dx',(Math.random()*120-60)+'px');e.style.animationDuration=(4+Math.random()*5)+'s';e.style.animationDelay=(-Math.random()*8)+'s';b.appendChild(e)}})();
+window.BOOT={net:false,g3:false,n:0,total:7,gone:false,
+  tick(msg){this.n++;const p=Math.min(95,8+this.n/this.total*80);const el=document.getElementById('bootBar');if(el)el.style.width=p+'%';if(msg)this.msg(msg)},
+  msg(t){const el=document.getElementById('bootMsg');if(el)el.textContent=t},
+  set(k){this[k]=true;this.tick(k==='net'?'Your hero is ready…':'The camp is ready…');if(this.net&&this.g3)this.done()},
+  done(){if(this.gone)return;this.gone=true;const el=document.getElementById('bootBar');if(el)el.style.width='100%';const b=document.getElementById('boot');setTimeout(()=>{b.classList.add('out');setTimeout(()=>b.remove(),700)},250)},
+  fail(t){this.msg(t);const a=document.getElementById('bootAct');if(a&&!a.firstChild)a.innerHTML='<button onclick="location.reload()">Try again</button>'}};
+setTimeout(()=>{if(!BOOT.gone&&BOOT.net){BOOT.g3=true;BOOT.done()}},25000);
+setTimeout(()=>{if(!BOOT.gone)BOOT.fail('This is taking a while. Check your connection.')},30000);
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="gm0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e7eb"/><stop offset=".5" stop-color="#8d949c"/><stop offset="1" stop-color="#40464e"/></linearGradient><linearGradient id="gm1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4c8ff"/><stop offset=".5" stop-color="#4f74d8"/><stop offset="1" stop-color="#1e3375"/></linearGradient><linearGradient id="gm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#5e470a"/></linearGradient><linearGradient id="gm3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08f"/><stop offset=".5" stop-color="#e06d12"/><stop offset="1" stop-color="#6e2f03"/></linearGradient><linearGradient id="gm4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d0ff"/><stop offset=".5" stop-color="#a54ee8"/><stop offset="1" stop-color="#43166e"/></linearGradient>
   <linearGradient id="gcl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93806a"/><stop offset="1" stop-color="#4e4032"/></linearGradient>
@@ -1297,7 +1317,7 @@ R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to se
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module">
+<script type="module" onerror="window.BOOT&&BOOT.set('g3')">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -1323,7 +1343,8 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,20),new THREE.ShadowMater
 function size(){const r=host.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);cv3.style.width=r.width+'px';cv3.style.height=r.height+'px';cam.aspect=r.width/r.height;cam.fov=cam.aspect<1.1?36:30;cam.updateProjectionMatrix()}
 new ResizeObserver(size).observe(host); size();
 const loader=new GLTFLoader(), cache={}, clips={};
-const load=u=>cache[u]||(cache[u]=fetch('a3d-'+u.replace(/\//g,'-')+'.json').then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()}).then(j=>{const s=atob(j.glb),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Promise((res,rej)=>loader.parse(b.buffer,'',res,rej))}));
+const load=u=>cache[u]||(cache[u]=loadRaw(u).then(x=>{window.BOOT&&!BOOT.gone&&BOOT.tick('Forging the camp…');return x}));
+const loadRaw=u=>(fetch('a3d-'+u.replace(/\//g,'-')+'.json').then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()}).then(j=>{const s=atob(j.glb),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Promise((res,rej)=>loader.parse(b.buffer,'',res,rej))}));
 const figs={hero:null,foe:null};
 const C=h=>new THREE.Color(h);
 const sane=s=>s.replace(/[\[\]\.:\/]/g,'');
@@ -1829,8 +1850,8 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
   try{const c=await load('anims/Rig_Medium_CombatMelee');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_Special');for(const a of c.animations)clips[a.name]=a}catch(e){}
   try{const c=await load('anims/Rig_Medium_MovementAdvanced');for(const a of c.animations)clips[a.name]=a}catch(e){}
-  window.G3.ok=true; AS.onReady();
-}).catch(e=>{console.warn('3D unavailable, using 2D',e);cv3.remove()});
+  window.G3.ok=true; AS.onReady(); window.BOOT&&BOOT.set('g3');
+}).catch(e=>{console.warn('3D unavailable, using 2D',e);cv3.remove();window.BOOT&&BOOT.set('g3')});
 }
 </script>
 
@@ -1842,12 +1863,12 @@ const N=window.NET={state:'off',user:null,gems:null,ready:false,guest:false};
 const show=h=>{if(box)box.innerHTML=h};
 const note=t=>{N.note=t;render()};
 const boardMsg=t=>{if(board)board.innerHTML=`<p class="sub">${t}</p>`};
-if(!CFG.url||!CFG.key){show('<p class="sub">The game server is not connected.</p>');boardMsg('The leaderboard turns on once your Supabase project is connected.')}
-else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){show('<p class="sub">This is a preview. Play the real game on your GitHub link.</p>');boardMsg('The leaderboard shows on your GitHub link.');document.title='Norseforge (preview)'}
+if(!CFG.url||!CFG.key){window.BOOT&&BOOT.set('net');show('<p class="sub">The game server is not connected.</p>');boardMsg('The leaderboard turns on once your Supabase project is connected.')}
+else if(/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname)){window.BOOT&&BOOT.set('net');show('<p class="sub">This is a preview. Play the real game on your GitHub link.</p>');boardMsg('The leaderboard shows on your GitHub link.');document.title='Norseforge (preview)'}
 else start();
 async function start(){
   let createClient;
-  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){show('<p class="sub">Could not reach the online service. Check your connection.</p>');boardMsg('Leaderboard unavailable offline.');return}
+  try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'))}catch(e){window.BOOT&&BOOT.fail('Could not reach the game server. Check your connection.');show('<p class="sub">Could not reach the online service. Check your connection.</p>');boardMsg('Leaderboard unavailable offline.');return}
   const sb=createClient(CFG.url,CFG.key); N.sb=sb; N.state='on';
   const here=location.origin+location.pathname;
   // every change to the hero goes through the game server
@@ -1859,16 +1880,16 @@ async function start(){
     return data;
   };
   async function loadHero(){
-    try{const r=await N.call('state');N.ready=true;AS.setState(r,true);
+    try{window.BOOT&&BOOT.msg('Calling your hero…');const r=await N.call('state');N.ready=true;AS.setState(r,true);window.BOOT&&BOOT.set('net');
       if(r.bonus)note('Welcome! +500 gems and a boss key for adding your email.');else render();
       loadBoard()}
-    catch(e){N.ready=false;note('Could not reach the game server: '+e.message)}
+    catch(e){N.ready=false;note('Could not reach the game server: '+e.message);window.BOOT&&BOOT.fail('Could not reach the game server. Check your connection.')}
   }
   async function onUser(u){
     N.user=u||null;N.ready=false;
     if(!N.user){ // everyone plays with an account: start a guest one
       const {error}=await sb.auth.signInAnonymously();
-      if(error){note('Guest play is not switched on yet. Sign in with your email to play.');}
+      if(error){note('Guest play is not switched on yet. Sign in with your email to play.');window.BOOT&&BOOT.set('net')}
       return}
     await loadHero();
   }
