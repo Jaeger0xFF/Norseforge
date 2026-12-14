@@ -1687,11 +1687,39 @@ function fxTick(g,dt,t){
   else{a.copyWithin(6,0,(N-1)*6);a.set([_v1.x,_v1.y,_v1.z],0);a.set([_v2.x,_v2.y,_v2.z],3)}
   g.trail.geometry.attributes.position.needsUpdate=true;
 }
+/* hair is part of each hero's head model; under a helmet it pokes through, so trim it away and keep the face (skin, eyes, brows, moustache) */
+const hairCut=new WeakMap();
+function texReader(map){
+  const im=map&&map.image; if(!im||!im.width)return null;
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  return (u,v,flip)=>{u=((u%1)+1)%1;v=((v%1)+1)%1;if(flip)v=1-v;const i=(Math.min(c.height-1,v*c.height|0)*c.width+Math.min(c.width-1,u*c.width|0))*4;return [d[i],d[i+1],d[i+2]]};
+}
+function cutHair(geo,map){
+  if(hairCut.has(geo))return hairCut.get(geo);
+  const rd=texReader(map); if(!rd){hairCut.set(geo,null);return null}
+  const pos=geo.attributes.position, uv=geo.attributes.uv; if(!uv){hairCut.set(geo,null);return null}
+  const idx=geo.index?geo.index.array:Array.from({length:pos.count},(_,i)=>i);
+  const skin=c=>c[0]>225&&c[1]>160&&c[2]>120&&c[0]-c[2]>60, tri=[];
+  for(let i=0;i<idx.length;i+=3){const a=idx[i],b=idx[i+1],e=idx[i+2];
+    tri.push({x:(pos.getX(a)+pos.getX(b)+pos.getX(e))/3,y:(pos.getY(a)+pos.getY(b)+pos.getY(e))/3,z:(pos.getZ(a)+pos.getZ(b)+pos.getZ(e))/3,
+      u:(uv.getX(a)+uv.getX(b)+uv.getX(e))/3,v:(uv.getY(a)+uv.getY(b)+uv.getY(e))/3,i})}
+  // which way up the texture is: the cheeks must come out skin-coloured
+  const cheek=tri.filter(t=>t.z>.3&&Math.abs(t.x)>.25&&t.y>1.35&&t.y<1.6), score=f=>cheek.filter(t=>skin(rd(t.u,t.v,f))).length;
+  const flip=score(true)>score(false), keep=[];
+  for(const t of tri){const face=t.z>.3&&Math.abs(t.x)<.32&&t.y>1.3&&t.y<1.88;if(face||skin(rd(t.u,t.v,flip)))keep.push(idx[t.i],idx[t.i+1],idx[t.i+2])}
+  const g2=geo.clone(); g2.setIndex(keep); hairCut.set(geo,g2); return g2;
+}
+function hairFit(g,helmet){
+  g.m.traverse(o=>{if(!o.isSkinnedMesh||o.userData.borrowed||!/_Head$/.test(o.name)||/Skeleton/.test(o.name))return;
+    if(!o.userData.geo0)o.userData.geo0=o.geometry;
+    const cut=helmet?cutHair(o.userData.geo0,o.material.map):null; o.geometry=cut||o.userData.geo0})
+}
 function heroLook(F){
   if(WD===undefined&&!wdWait){wdWait=true;WDp.then(()=>{G3.refresh();if(pv.F)heroLook(pv.F)})}
   const g=F.g3; if(!g)return; const W=AS.applyApp(AS.worn()), H=AS.H, base=MODELS[H.model3||0];
   const key=JSON.stringify([H.fx,H.model3,H.cape,...AS.SLOTS.map(s=>W[s]?W[s].nm+W[s].r:'-')]); if(g.look===key)return; g.look=key;
-  dress(g,outfit(W,base)).then(()=>tintAll(g,W,H)).catch(e=>console.warn('outfit',e));
+  const P0=outfit(W,base); dress(g,P0).then(()=>{tintAll(g,W,H);try{hairFit(g,!!P0.helmet)}catch(e){console.warn('hair',e)}}).catch(e=>console.warn('outfit',e));
   tintAll(g,W,H);
   attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm,W.weapon.r):null,W.weapon?W.weapon.r:null,'r');
   attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l');
