@@ -75,7 +75,8 @@ export function fresh() {
     gold: 0, scrap: 0, stage: 1, best: 1, gear: {} as Record<string, number>, items: [] as any[], next: 1, made: false, keys: 1, gems: {} as Record<string, number>,
     lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean>,
     valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '', vkeyDay: '',
-    arena: { day: '', tix: 5, pts: 0, rank: 0, top: 0, wins: 0, losses: 0, offers: [] as any[] } }
+    arena: { day: '', tix: 5, pts: 0, rank: 0, top: 0, wins: 0, losses: 0, offers: [] as any[] },
+    daily: { day: '', p: {} as Record<string, number>, got: {} as Record<string, boolean> } }
 }
 export type State = ReturnType<typeof fresh>
 export const capN = (H: State) => CAP + (H.stashBonus || 0)

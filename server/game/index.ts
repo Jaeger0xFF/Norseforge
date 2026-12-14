@@ -149,6 +149,7 @@ function runEndless(H: G.State) {
     if (L.k === 'valkyrie') H.ward['wings|Valkyrie Wings|4'] = 1
     else (H.fx as any)[L.k] = true
   }
+  qAdd(H, 'rift')
   return { mode: 'endless', tier: 1, won: false, encs, endless: { reached, record, best: H.endless.best, valor, gold, xp, ups, keys, gems: gems.map(G.gemName), loot, scrap, unlocked, paid, week: weekOf(day) } }
 }
 async function endlessBoard(uid: string, H: G.State, week: string, reached: number) {
@@ -243,7 +244,7 @@ async function arenaFight(uid: string, H: G.State, body: any) {
   const me = snapOf(H), t = Math.max(1, Math.round(((A.t50 || 1) + strengthTier(oppSnap)) / 2))
   // points come from the odds with the gear worn right now, so swapping gear around does not pay
   const odds = duelOdds(me, oppSnap, t), winPts = Math.round(15 + 30 * (1 - odds)), losePts = Math.round(5 + 15 * odds)
-  A.tix--
+  A.tix--; qAdd(H, 'arena')
   const g = G.worn(H), d = G.calc(H, g, t), f = G.heroFoe(oppSnap, t, opp.n)
   const sim = G.fight(d, f, d.maxLife, false, !!g.shield), won = sim.end.win
   const before = rankOf(A.pts || 0), res: any = { won, name: opp.n, kind: opp.kind }
@@ -273,6 +274,32 @@ async function arenaFight(uid: string, H: G.State, body: any) {
   const snap = { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap, valor: H.valor }
   return { mode: 'arena', tier: t, won, maxLife: d.maxLife, arena: { ...res, offers: A.offers.map(pub) },
     encs: [{ foe, hp0: d.maxLife, sh0: sim.sh0, ev: sim.ev, end: sim.end, rew: { gold: res.gold || 0, xp: 0, ups: 0, snap } }] }
+}
+
+/* ---------- daily quests: six goals that reset at midnight (Chicago); each pays out, and finishing all six pays a bonus ---------- */
+const QUESTS = [
+  { k: 'main', need: 3 }, { k: 'rift', need: 1 }, { k: 'boss', need: 1 },
+  { k: 'arena', need: 5 }, { k: 'gem', need: 1 }, { k: 'sock', need: 1 }]
+function dq(H: G.State) { const d = chiDay(); if (!H.daily || H.daily.day !== d) H.daily = { day: d, p: {}, got: {} }; return H.daily }
+function qAdd(H: G.State, k: string, n = 1) { const D = dq(H), Q = QUESTS.find((q) => q.k === k)!; D.p[k] = Math.min(Q.need, (D.p[k] || 0) + n) }
+function qClaim(H: G.State, k: string) {
+  const D = dq(H), best = Math.max(1, H.best), gem = (t: number) => { const g = G.rollGem(t); H.gems[g] = (H.gems[g] || 0) + 1; return G.gemName(g) }
+  if (k === 'all') {
+    if (D.got.all) no('Bonus already claimed today.')
+    if (!QUESTS.every((q) => D.got[q.k])) no('Claim all six quests first.')
+    D.got.all = true; H.keys++; H.valor += 50; return { reward: '1 boss key and 50 Valor' }
+  }
+  const Q = QUESTS.find((q) => q.k === k); if (!Q) no('Unknown quest.')
+  if (D.got[k]) no('Already claimed today.'); if ((D.p[k] || 0) < Q!.need) no('That quest is not finished yet.')
+  D.got[k] = true
+  switch (k) {
+    case 'main': { const g = 40 * best; H.gold += g; return { reward: `${g} gold` } }
+    case 'rift': H.valor += 25; return { reward: '25 Valor' }
+    case 'boss': return { reward: gem(best) }
+    case 'arena': H.valor += 30; return { reward: '30 Valor' }
+    case 'gem': return { reward: gem(best + 4) }
+    default: { const g = 40 * best; H.gold += g; return { reward: `${g} gold` } }
+  }
 }
 
 /* ---------- actions ---------- */
@@ -321,6 +348,7 @@ function runFight(H: G.State, body: any): any {
     if (e < N - 1) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .25)
   }
   if (won && m === 'main' && !replay) { H.stage++; H.best = Math.max(H.best, H.stage) }
+  if (won && m === 'main') qAdd(H, 'main'); if (m === 'boss') qAdd(H, 'boss'); if (won && m === 'gem') qAdd(H, 'gem')
   return { mode: m, replay, tier, won, encs, maxLife: d.maxLife }
 }
 
@@ -337,7 +365,7 @@ function act(H: G.State, a: string, b: any): any {
       H.scrap -= c; x.rr++; const others = x.aff.filter((_: any, i: number) => i !== j).map((y: any) => y.s), pool = G.POOL[x.slot].filter((s) => !others.includes(s))
       x.aff[j] = G.rollAff(x, G.pick(pool)); return {}
     }
-    case 'socket': { const x = needIt(), j = int(b.j, 0, 9), g = String(b.g || ''); if (!H.gems[g]) no('You have none of that crystal.'); if (j >= (x.sock || []).length || x.sock[j]) no('That socket is not free.'); H.gems[g]--; x.sock[j] = g; return {} }
+    case 'socket': { const x = needIt(), j = int(b.j, 0, 9), g = String(b.g || ''); if (!H.gems[g]) no('You have none of that crystal.'); if (j >= (x.sock || []).length || x.sock[j]) no('That socket is not free.'); H.gems[g]--; x.sock[j] = g; qAdd(H, 'sock'); return {} }
     case 'unsocket': { const x = needIt(), j = int(b.j, 0, 9), g = x.sock?.[j]; if (!g) no('Nothing in that socket.'); H.gems[g] = (H.gems[g] || 0) + 1; x.sock[j] = null; return {} }
     case 'salvage': {
       const x = needIt(); if (G.isOn(H, x.id)) no('Unequip it first.')
@@ -372,6 +400,7 @@ function act(H: G.State, a: string, b: any): any {
       let left = G.SOCK_CRYSTALS; for (const [k, c] of have) { const u = Math.min(c, left); H.gems[k] -= u; left -= u; if (!left) break }
       H.gold -= g; x.sock = [...(x.sock || []), null]; return { gold: g }
     }
+    case 'quest': return qClaim(H, String(b.k || ''))
     case 'points': {
       // several attribute points at once (the game batches quick clicks)
       const add: Record<string, number> = {}; let n = 0
