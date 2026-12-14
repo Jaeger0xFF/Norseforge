@@ -442,6 +442,17 @@ const savePref=()=>{try{localStorage.setItem('nf-prefs',JSON.stringify(PREF))}ca
 function save(){try{localStorage.setItem(CACHE,JSON.stringify(H))}catch(e){}}
 /* every change to the hero goes through the game server */
 let busy=0;
+// attribute points: clicks count on screen at once and go to the server together once the clicking stops
+let ptQ={str:0,dex:0,vit:0},ptT=null,ptBusy=false;
+const ptReapply=()=>{for(const k in ptQ){H.attr[k]+=ptQ[k];H.pts-=ptQ[k]}};
+async function ptFlush(){
+  if(ptBusy){clearTimeout(ptT);ptT=setTimeout(ptFlush,300);return}
+  const q=ptQ; if(!q.str&&!q.dex&&!q.vit)return; ptQ={str:0,dex:0,vit:0}; ptBusy=true;
+  try{const r=await NET.call('points',q);H=r.state;norm();ptReapply();save();if(window.G3&&G3.ok)G3.refresh()}
+  catch(e){say(e.message||'Could not save your points. Try again.');try{const r=await NET.call('state',{});H=r.state;norm();ptQ={str:0,dex:0,vit:0};save()}catch(_){}}
+  finally{ptBusy=false;drawSheet();if(!$('homeView').hidden)drawHome()}
+}
+addEventListener('pagehide',()=>{if(ptQ.str||ptQ.dex||ptQ.vit){clearTimeout(ptT);ptFlush()}});
 async function api(action,body={},keep=false){
   if(!window.NET||!NET.ready){say('Still connecting to the server…');throw new Error('offline')}
   busy++;document.body.classList.add('busy');
@@ -1384,7 +1395,7 @@ document.addEventListener('click',e=>{
   if(a==='combine'){api('combine',{g:b.dataset.g}).then(r=>{say(`Combined into a ${gemName(r.made)}.`);drawHeader();drawStash()}).catch(()=>{});return}
   if(a==='close') return closeM();
   if(a==='filter'){filt=b.dataset.f;drawStash();if(b.classList.contains('gs'))$('stash').scrollIntoView({behavior:'smooth',block:'start'});return}
-  if(a==='pt'){if(H.pts>0)api('point',{k:b.dataset.k}).then(()=>{drawSheet();if(!$('homeView').hidden)drawHome()}).catch(()=>{});return}
+  if(a==='pt'){const k=b.dataset.k;if(H.pts>0&&H.attr[k]!=null){H.pts--;H.attr[k]++;ptQ[k]++;drawSheet();clearTimeout(ptT);ptT=setTimeout(ptFlush,500)}return}
   if(a==='look'){H[b.dataset.k]=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showPrev();return}
   if(a==='app'){const sl=b.dataset.s,v=b.dataset.v;if(v)H.app[sl]=v;else delete H.app[sl];b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showPrev();window.NET&&NET.ready&&NET.call('look',{look:{app:{[sl]:v}}}).then(setState).catch(()=>{});return}
   if(a==='custDone'){confirmReset=false;const L={made:true};['name','skin','hairS','hairC','beard','paint','cape','model3'].forEach(k=>L[k]=H[k]);b.disabled=true;api('look',{look:L}).then(()=>closeM()).catch(()=>{b.disabled=false});return}

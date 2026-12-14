@@ -354,6 +354,13 @@ function act(H: G.State, a: string, b: any): any {
       let left = G.SOCK_CRYSTALS; for (const [k, c] of have) { const u = Math.min(c, left); H.gems[k] -= u; left -= u; if (!left) break }
       H.gold -= g; x.sock = [...(x.sock || []), null]; return { gold: g }
     }
+    case 'points': {
+      // several attribute points at once (the game batches quick clicks)
+      const add: Record<string, number> = {}; let n = 0
+      for (const k of ['str', 'dex', 'vit']) { add[k] = int(b[k] ?? 0, 0, 5000); n += add[k] }
+      if (n < 1) no('No points chosen.'); if (H.pts < n) no('Not enough points to spend.')
+      H.pts -= n; for (const k in add) (H.attr as any)[k] += add[k]; return {}
+    }
     case 'point': { const k = String(b.k); if (!['str', 'dex', 'vit'].includes(k)) no('Unknown attribute.'); if (H.pts < 1) no('No points to spend.'); H.pts--; (H.attr as any)[k]++; return {} }
     case 'look': {
       const L = b.look || {}
