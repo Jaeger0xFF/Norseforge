@@ -11,7 +11,8 @@ const envKey = (name: string, legacy: string) => {
 }
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const admin = createClient(URL_, envKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
+// x-region lets the game ask for the server next to the database; max-age lets browsers skip the permission check before every call
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region', 'Access-Control-Max-Age': '86400' }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 // Sign-in check done here with the project's public keys (cached while the server is warm),
 // instead of asking the auth server on every request: that extra trip was a big part of the wait.
