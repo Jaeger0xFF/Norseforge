@@ -75,7 +75,7 @@ export function fresh() {
     gold: 0, scrap: 0, stage: 1, best: 1, gear: {} as Record<string, number>, items: [] as any[], next: 1, made: false, keys: 1, gems: {} as Record<string, number>,
     lairT: 1, app: {} as Record<string, string>, ward: {} as Record<string, number>, model3: 0, stashBonus: 0, autoScrap: true, bonus: {} as Record<string, boolean>,
     valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '', vkeyDay: '',
-    arena: { day: '', tix: 5, pts: 0, rank: 0, wins: 0, losses: 0, best: 0, offers: [] as any[] } }
+    arena: { day: '', tix: 5, pts: 0, rank: 0, top: 0, wins: 0, losses: 0, offers: [] as any[] } }
 }
 export type State = ReturnType<typeof fresh>
 export const capN = (H: State) => CAP + (H.stashBonus || 0)
@@ -151,6 +151,15 @@ export function duelFoe(t: number, champ: boolean, name: string) {
   const life = Math.round(34 * grow(t, 1.22, 1.12) * 3.5 * (champ ? 1.5 : 1.1))
   return { k: 'duel', n: name, boss: champ, hp: life, max: life, dmg: 3.5 * grow(t, 1.17, 1.10) * 1.6 * (champ ? 1.2 : 1), aps: .9 }
 }
+// Another hero (a player's saved hero or a CPU hero) as a duel opponent. They fight with their own damage,
+// crits, attack speed, armor, block, dodge, life steal and Legendary powers, just like the attacker does.
+// They also use the hero's moves (combo, leap, whirlwind) played with matching enemy animations.
+export const PVP_K = 1.1
+export function heroFoe(HS: any, t: number, name: string) {
+  const d = calc(HS, HS.gear, t)
+  return { k: 'duel', n: name, boss: false, hp: d.maxLife, max: d.maxLife, dmg: d.hit * PVP_K, aps: d.aps,
+    dr: d.dr, blk: d.blk, dodge: d.dodge, pvp: { critC: d.critC, critD: d.critD, leech: d.leech, pow: d.pow as string[] } }
+}
 export function rollGem(st: number) { const b = Math.min(4, Math.floor((st - 1) / 4) + (Math.random() < .15 ? 1 : 0)); return `${pick(Object.keys(GEM))}:${b}` }
 
 /* ---------- the fight, simulated on the server ----------
@@ -173,9 +182,13 @@ const r2 = (x: number) => Math.round(x * 100) / 100
 export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean) {
   const dt = 1 / 60, ev: any[] = []
   let t = 0, fhp = f.hp, hhp = hp0, sh = d.pow.includes('bulwark') ? Math.round(d.maxLife * .25) : 0, und = und0, over: null | { t: number, win: boolean } = null
+  const P = f.pvp, fp = (k: string) => !!P && P.pow.includes(k)
+  let fsh = fp('bulwark') ? Math.round(f.max * .25) : 0, fund = false
   const sh0 = sh
   const He: any = { act: null, cd: { leap: 3, whirl: 6.5, bash: 4.5 }, ht: .3, combo: 0, fz: 0 }
-  const Fo: any = { act: null, t: .9, sp: f.boss ? 3.5 : 5.5, stun: 0 }
+  const Fo: any = { act: null, t: .9, sp: f.boss ? 3.5 : 5.5, stun: 0, cd: { leap: 3, whirl: 6.5 }, combo: 0, fz: 0 }
+  // the opponent hero's moves, as enemy animations: combo = slash, thrust, chop; leap = lunge; whirlwind = pound
+  const PVPM: Record<string, number> = { fslash: 1, thrust: 1, fchop: 1.5, lunge: 2.5, pound: 2.9 }
   const later: { at: number, fn: () => void }[] = []
   const start = (who: 'h' | 'f', name: string) => {
     const A = ACTS[name], e = { t: r2(t), w: who, a: name, o: [] as any[] }; ev.push(e)
@@ -184,10 +197,16 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
   }
   const heroHit = (mult: number, twin = false): any => {
     if (fhp <= 0 || over) return null
+    if ((f.dodge && Math.random() * 100 < f.dodge) || (f.blk && Math.random() * 100 < f.blk)) return { d: null }
     let x = d.hit * mult; const c = Math.random() * 100 < d.critC; if (c) x *= 1 + d.critD / 100
     if (d.pow.includes('rage')) x *= 1 + .6 * (1 - hhp / d.maxLife)
     if (d.pow.includes('execute') && fhp < f.max * .25) x *= 3
-    x = Math.max(1, Math.round(x)); fhp = Math.max(0, fhp - x)
+    if (f.dr) x *= 1 - f.dr
+    x = Math.max(1, Math.round(x))
+    let rest = x; if (fsh > 0) { const a = Math.min(fsh, rest); fsh -= a; rest -= a }
+    fhp = Math.max(0, fhp - rest)
+    if (fhp <= 0 && fp('undying') && !fund) { fund = true; fhp = Math.round(f.max * .4) }
+    if (fp('thorns')) hhp = Math.max(1, hhp - Math.round(x * .4))
     const heal = x * d.leech / 100 + (d.pow.includes('vamp') ? d.maxLife * .03 : 0); if (heal > 0) hhp = Math.min(d.maxLife, hhp + heal)
     if (d.pow.includes('frenzy') && He.fz < 15) He.fz++
     const out: any = { d: x, c: c ? 1 : 0, fh: fhp, hh: r2(hhp) }
@@ -200,9 +219,19 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
     if (f.boss && mult > 1) mult *= 1.3
     if (Math.random() * 100 < d.dodge) return { m: 'd' }
     if (Math.random() * 100 < d.blk) return { m: 'b' }
-    const x = Math.max(1, Math.round(f.dmg * mult * (1 - d.dr) * rand(.85, 1.15)))
+    let raw = f.dmg * mult
+    if (P) {
+      if (Math.random() * 100 < P.critC) raw *= 1 + P.critD / 100
+      if (fp('rage')) raw *= 1 + .6 * (1 - fhp / f.max)
+      if (fp('execute') && hhp < d.maxLife * .25) raw *= 3
+      if (fp('twin') && Math.random() < .2) raw *= 1.8
+      if (fp('frenzy') && Fo.fz < 15) Fo.fz++
+    }
+    const x = Math.max(1, Math.round(raw * (1 - d.dr) * rand(.85, 1.15)))
+    if (P) { const heal = x * P.leech / 100 + (fp('vamp') ? f.max * .03 : 0); if (heal > 0) fhp = Math.min(f.max, fhp + heal) }
     let rest = x; if (sh > 0) { const a = Math.min(sh, rest); sh -= a; rest -= a }
     hhp -= rest; const out: any = { m: 'h', d: x, sh }
+    if (P) out.fh = Math.round(fhp)
     if (d.pow.includes('thorns')) { const th = Math.max(1, Math.round(x * .4)); fhp = Math.max(0, fhp - th); out.th = th; out.fh = fhp; if (fhp <= 0) { over = { t, win: true }; out.hh = r2(Math.max(0, hhp)); return out } }
     if (hhp <= 0 && d.pow.includes('undying') && !und) { und = true; hhp = Math.round(d.maxLife * .4); out.u = 1 }
     hhp = Math.max(0, hhp); out.hh = r2(hhp)
@@ -215,11 +244,11 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
       h.done = true
       if (who === 'h') {
         const o = heroHit(h.m); act.e.o.push(o || { d: null })
-        if (o && h.stun && fhp > 0) { Fo.stun = 1.3; Fo.act = null; o.st = 1 }
+        if (o && o.d != null && h.stun && fhp > 0 && !P) { Fo.stun = 1.3; Fo.act = null; o.st = 1 }
       } else if (h.delay) {
         const slot: any = { m: 'x' }; act.e.o.push(slot)
         later.push({ at: t + h.delay, fn: () => Object.assign(slot, foeHit(h.m)) })
-      } else act.e.o.push(foeHit(h.m))
+      } else act.e.o.push(foeHit(P ? PVPM[act.name] ?? h.m : h.m))
     }
   }
   while (!over && t < 90) {
@@ -229,7 +258,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
     if (He.act && t >= He.act.start + He.act.A.dur) He.act = null
     if (Fo.act && t >= Fo.act.start + Fo.act.A.dur) Fo.act = null
     if (!He.act) {
-      const tele = Fo.act && Fo.act.A.tele && (t - Fo.act.start) / Fo.act.A.dur < Fo.act.A.tele
+      const tele = !P && Fo.act && Fo.act.A.tele && (t - Fo.act.start) / Fo.act.A.dur < Fo.act.A.tele
       if (He.cd.bash <= 0 && hasSh && tele) { He.cd.bash = 9; start('h', 'bash') }
       else if (He.cd.leap <= 0) { He.cd.leap = 8; start('h', 'leap') }
       else if (He.cd.whirl <= 0) { He.cd.whirl = 11; start('h', 'whirl') }
@@ -237,7 +266,16 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
       else if (He.ht <= 0) { He.ht = 1 / (d.aps * (1 + .04 * He.fz)); start('h', ['slash', 'back', 'chop'][He.combo++ % 3]) }
     }
     // foe decides
+    if (P) { for (const k in Fo.cd) Fo.cd[k] -= dt }
     if (Fo.stun > 0) Fo.stun -= dt
+    else if (P) {
+      Fo.t -= dt
+      if (!Fo.act) {
+        if (Fo.cd.leap <= 0) { Fo.cd.leap = 8; start('f', 'lunge') }
+        else if (Fo.cd.whirl <= 0) { Fo.cd.whirl = 11; start('f', 'pound') }
+        else if (Fo.t <= 0) { Fo.t = 1 / (f.aps * (1 + .04 * Fo.fz)); start('f', ['fslash', 'thrust', 'fchop'][Fo.combo++ % 3]) }
+      }
+    }
     else {
       Fo.t -= dt; Fo.sp -= dt
       if (!Fo.act) {

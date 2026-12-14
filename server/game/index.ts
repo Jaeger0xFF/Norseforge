@@ -150,71 +150,110 @@ async function weeklyTitles(uid: string, H: G.State) {
 }
 
 
-/* ---------- Arena: an NPC ladder now; saved real-player champions can join it later ---------- */
-const ARANKS = ['Bronze', 'Silver', 'Gold', 'Einherjar', "Valhalla's Gate"]
-const ACHAMP = [
-  { n: 'Ulf Bonebreaker', m: 'Barbarian', wp: 'kk_mace', sh: 'shield_round_barbarian' },
-  { n: 'Hild the Shieldmaiden', m: 'Knight', wp: 'kk_longsword', sh: 'kk_kite' },
-  { n: 'Jarl Ragnvald', m: 'Barbarian', wp: 'kk_beardaxe', sh: 'kk_tower' },
-  { n: 'Brynhild the Valkyrie', m: 'Knight', wp: 'kk_greatsword', sh: 'kk_tower' }]
+/* ---------- Arena: duel other players' saved heroes; CPU heroes fill in when nobody fits ---------- */
+// Every player who enters the Arena saves a copy of their hero (gear, stats, powers) in arena_heroes.
+// Others fight that copy, so nobody has to be online. Points decide the rank; Valhalla's Gate is the top.
+const ARANKS = ['Bronze', 'Silver', 'Gold', 'Einherjar', "Valhalla's Gate"], ARANK_AT = [0, 200, 500, 1000, 1800]
 const AFIRST = ['Sigurd', 'Astrid', 'Bjorn', 'Freydis', 'Ivar', 'Gunnhild', 'Leif', 'Sigrid', 'Halfdan', 'Thyra', 'Erik', 'Ragna', 'Torvald', 'Helga', 'Arne', 'Solveig', 'Knut', 'Ingrid', 'Harald', 'Yrsa']
 const AEPI = ['the Grey', 'Ironhand', 'the Bold', 'Wolfsbane', 'Stormborn', 'the Red', 'Axebiter', 'Frostbeard', 'the Fair', 'Shieldbreaker', 'Ravenfriend', 'the Quiet', 'Longstride', 'Bloodaxe', 'Ashwalker']
-const AMODELS = ['Knight', 'Barbarian', 'Rogue', 'Ranger', 'Rogue_Hooded']
-const AWP = ['kk_longsword', 'kk_waraxe', 'kk_beardaxe', 'kk_mace', 'kk_seax', 'kk_greatsword']
-const ASH = ['shield_round', 'shield_round_barbarian', 'kk_kite', 'kk_tower']
-const ATIX = 5, APTS = 100
-// Opponents are matched to the hero's real strength (not stage), measured by simulating duels.
-function winRate(H: G.State, t: number, n = 8) { const g = G.worn(H), sh = !!g.shield; let w = 0; for (let i = 0; i < n; i++) { const d = G.calc(H, g, t), f = G.duelFoe(t, false, 'x'); if (G.fight(d, f, d.maxLife, false, sh).end.win) w++ } return w / n }
-function coinTier(H: G.State) { let lo = 1, hi = 400; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (winRate(H, mid) >= .5) lo = mid; else hi = mid } return lo }
-// Duels are close to all-or-nothing: one tier past the coin flip and the hero nearly always loses.
-// Everyday opponents follow your strength, so points can always be earned. Champions stand at fixed tiers:
-// reaching the next rank means your hero really got stronger.
-const CHAMP_T = [12, 35, 70, 110]
-function makeOffers(H: G.State) {
-  const t = coinTier(H); (H.arena as any).t50 = t
-  return ([[-3, 'Easy', 10], [-1, 'Even', 20], [0, 'Hard', 35]] as [number, string, number][]).map(([o, lbl, pts]) =>
-    ({ n: `${G.pick(AFIRST)} ${G.pick(AEPI)}`, m: G.pick(AMODELS), wp: G.pick(AWP), sh: G.pick(ASH), tier: Math.max(1, t + o), off: o, lbl, pts }))
+const ATIX = 5
+const rankOf = (pts: number) => { let r = 0; for (let i = 0; i < ARANK_AT.length; i++) if (pts >= ARANK_AT[i]) r = i; return r }
+// what a duel needs from a hero, small enough to store
+const slim = (it: any) => it && ({ slot: it.slot, r: it.r, st: it.st, upg: it.upg, nm: it.nm, base: it.base, aff: it.aff, pow: it.pow, sock: it.sock })
+function snapOf(H: G.State) { const g = G.worn(H), gear: any = {}; for (const sl of G.SLOTS) if (g[sl]) gear[sl] = slim(g[sl]); return { lvl: H.lvl, attr: { ...H.attr }, gear } }
+// how strong a hero is: the tier where it beats a standard opponent about half the time
+function strengthTier(HS: any) {
+  const sh = !!HS.gear.shield, wr = (t: number) => { let w = 0; for (let i = 0; i < 6; i++) { const d = G.calc(HS, HS.gear, t), f = G.duelFoe(t, false, 'x'); if (G.fight(d, f, d.maxLife, false, sh).end.win) w++ } return w / 6 }
+  let lo = 1, hi = 400; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (wr(mid) >= .5) lo = mid; else hi = mid } return lo
 }
-function arenaState(H: G.State) {
+// chance that `me` beats `opp`, from a handful of simulated duels
+function duelOdds(me: any, opp: any, t: number, n = 10) {
+  let w = 0; for (let i = 0; i < n; i++) { const d = G.calc(me, me.gear, t), f = G.heroFoe(opp, t, 'x'); if (G.fight(d, f, d.maxLife, false, !!me.gear.shield).end.win) w++ }
+  return w / n
+}
+// a CPU hero built like you: same level and points, gear of similar rarity and stage, random powers
+function cpuHero(H: G.State, shift: number) {
+  const mine = G.worn(H), fake: any = { next: 1 }, gear: any = {}
+  for (const sl of G.SLOTS) {
+    const it = mine[sl]; if (!it && sl === 'shield' && Math.random() < .5) continue
+    const r = Math.max(0, Math.min(4, (it ? it.r : 1) + (Math.random() < .3 ? (Math.random() < .5 ? -1 : 1) : 0)))
+    const x = G.gen(fake, Math.max(1, (it ? it.st : H.best) + shift), false, { r, slot: sl }); x.upg = it ? it.upg : 0; gear[sl] = slim(x)
+  }
+  return { lvl: H.lvl, attr: { ...H.attr }, gear }
+}
+async function arenaSave(uid: string, H: G.State, A: any) {
+  const snap = snapOf(H), t50 = strengthTier(snap); A.t50 = t50
+  await admin.from('arena_heroes').upsert({ user_id: uid, name: String(H.name || 'Hero').slice(0, 16), model3: H.model3 || 0, t50, pts: A.pts, rank: A.rank, snap, updated_at: new Date().toISOString() })
+  return snap
+}
+async function arenaOffers(uid: string, H: G.State, A: any, me: any) {
+  const t = A.t50 || 1
+  const { data } = await admin.from('arena_heroes').select('user_id,name,model3,t50,pts,rank,snap').neq('user_id', uid).gte('t50', t - 10).lte('t50', t + 10).limit(30)
+  const real = (data || []).sort(() => Math.random() - .5).slice(0, 3)
+  const offers: any[] = real.map((p: any) => ({ kind: 'player', id: p.user_id, n: p.name, model3: p.model3, pts: p.pts, rank: p.rank, snap: p.snap }))
+  const shifts = [-5, -1, 2]
+  while (offers.length < 3) offers.push({ kind: 'cpu', n: `${G.pick(AFIRST)} ${G.pick(AEPI)}`, model3: Math.floor(Math.random() * 6), snap: cpuHero(H, shifts[offers.length]) })
+  for (const o of offers) {
+    const w = o.snap.gear.weapon, s = o.snap.gear.shield
+    o.wp = w ? { nm: w.nm, r: w.r } : null; o.sh = s ? { nm: s.nm } : null
+    o.pow = [...new Set(Object.values(o.snap.gear).flatMap((x: any) => x.pow || []))]
+    o.odds = duelOdds(me, o.snap, t)
+    o.win = Math.round(15 + 30 * (1 - o.odds)); o.lose = Math.round(5 + 15 * o.odds)
+  }
+  A.offers = offers.sort((a, b) => b.odds - a.odds)
+}
+const pub = (o: any) => { const { snap: _s, ...rest } = o; return rest }
+async function arenaTop() {
+  const { data } = await admin.from('arena_heroes').select('name,pts,rank').order('pts', { ascending: false }).limit(10)
+  return data || []
+}
+async function arenaOpen(uid: string, H: G.State) {
   const A: any = H.arena, d = chiDay()
   if (A.day !== d) { A.day = d; A.tix = ATIX }
-  if (!Array.isArray(A.offers) || A.offers.length !== 3) A.offers = makeOffers(H)
-  return A
+  A.rank = rankOf(A.pts || 0); delete A.offers
+  const me = await arenaSave(uid, H, A); await arenaOffers(uid, H, A, me)
+  const { data: mine } = await admin.from('arena_heroes').select('def_w,def_l').eq('user_id', uid).maybeSingle()
+  return { arena: { offers: A.offers.map(pub), top: await arenaTop(), def: mine || { def_w: 0, def_l: 0 }, at: ARANK_AT } }
 }
-function runArena(H: G.State, body: any) {
-  const A = arenaState(H); if (A.tix < 1) no('No Arena tickets left today. You get 5 new ones tomorrow.')
-  const pick = int(body.pick, 0, 3); let opp: any, champ = false
-  if (pick === 3) {
-    if (A.rank >= 4) no("You already stand at Valhalla's Gate.")
-    if (A.pts < APTS) no(`Earn ${APTS} Arena points to challenge the champion.`)
-    const c = ACHAMP[A.rank]; champ = true; opp = { ...c, tier: CHAMP_T[A.rank], lbl: 'Champion', pts: 0 }
-  } else opp = A.offers[pick]
-  if (!opp) no('Pick an opponent.')
-  // re-checked with the gear worn now, so taking gear off to get weaker offers and putting it back on does not help
-  if (!champ) opp = { ...opp, tier: Math.max(opp.tier, Math.max(1, coinTier(H) + (opp.off ?? 0))) }
+async function arenaFight(uid: string, H: G.State, body: any) {
+  const A: any = H.arena, d0 = chiDay()
+  if (A.day !== d0) { A.day = d0; A.tix = ATIX }
+  if (A.tix < 1) no('No Arena tickets left today. You get 5 new ones tomorrow.')
+  const pick = int(body.pick, 0, 2), opp = A.offers && A.offers[pick]; if (!opp || !opp.snap) no('Open the Arena again to see your opponents.')
+  let oppSnap = opp.snap
+  if (opp.kind === 'player') { const { data } = await admin.from('arena_heroes').select('snap,name').eq('user_id', opp.id).maybeSingle(); if (data) oppSnap = data.snap }
+  const me = snapOf(H), t = Math.max(1, Math.round(((A.t50 || 1) + strengthTier(oppSnap)) / 2))
+  // points come from the odds with the gear worn right now, so swapping gear around does not pay
+  const odds = duelOdds(me, oppSnap, t), winPts = Math.round(15 + 30 * (1 - odds)), losePts = Math.round(5 + 15 * odds)
   A.tix--
-  const g = G.worn(H), d = G.calc(H, g, opp.tier), f = G.duelFoe(opp.tier, champ, opp.n)
-  const sim = G.fight(d, f, d.maxLife, false, !!g.shield), won = sim.end.win, res: any = { won, champ, name: opp.n, lbl: opp.lbl }
+  const g = G.worn(H), d = G.calc(H, g, t), f = G.heroFoe(oppSnap, t, opp.n)
+  const sim = G.fight(d, f, d.maxLife, false, !!g.shield), won = sim.end.win
+  const before = rankOf(A.pts || 0), res: any = { won, name: opp.n, kind: opp.kind }
   if (won) {
-    const gold = Math.round(G.rand(6, 10) * opp.tier * (champ ? 8 : 3)), valor = champ ? 50 * (A.rank + 1) : Math.round(opp.pts / 2)
-    H.gold += gold; H.valor += valor; res.gold = gold; res.valor = valor; A.wins++
-    if (champ) {
-      A.rank++; A.pts = 0; res.rankUp = ARANKS[A.rank]
-      const r = A.rank >= 4 ? 4 : A.rank === 3 ? 3 : A.rank === 2 ? (Math.random() < .5 ? 3 : 2) : 2
-      const it = G.gen(H, Math.max(1, H.best), false, { r, slot: G.pick(G.SLOTS) }); G.unlock(H, it)
-      if (H.items.length < G.capN(H)) { H.items.push(it); res.chest = { name: it.name, r: it.r, id: it.id } }
-      else { H.scrap += G.salv(it); res.chest = { name: it.name, r: it.r, scrapped: true } }
-      if (A.rank >= 4) { H.titles['arena'] = "Valhalla's Chosen"; H.title = "Valhalla's Chosen"; res.title = "Valhalla's Chosen" }
-    } else {
-      A.pts = A.rank >= 4 ? A.pts + opp.pts : Math.min(APTS, A.pts + opp.pts); res.pts = opp.pts
-      if (A.rank >= 4) A.best = Math.max(A.best || 0, A.pts)
-    }
-  } else { A.losses++; if (!champ) { const lost = Math.min(5, A.pts); A.pts -= lost; res.lost = lost } }
-  A.offers = makeOffers(H)
-  Object.assign(res, { rank: A.rank, rankName: ARANKS[A.rank], total: A.pts, tix: A.tix })
-  const foe = { k: 'duel', n: f.n, boss: champ, max: f.max, m: opp.m, wp: opp.wp, sh: opp.sh }
+    A.pts = (A.pts || 0) + winPts; A.wins = (A.wins || 0) + 1; res.pts = winPts
+    const gold = Math.round(G.rand(6, 10) * t * 3), valor = 8 + 4 * before; H.gold += gold; H.valor += valor; res.gold = gold; res.valor = valor
+  } else {
+    const floor = ARANK_AT[before], lost = Math.min(losePts, Math.max(0, (A.pts || 0) - floor)); A.pts = (A.pts || 0) - lost; A.losses = (A.losses || 0) + 1; res.lost = lost
+  }
+  A.rank = rankOf(A.pts)
+  if (A.rank > (A.top || 0)) {
+    // first time reaching a rank: a chest, and the title at Valhalla's Gate
+    A.top = A.rank; res.rankUp = ARANKS[A.rank]
+    const r = A.rank >= 4 ? 4 : A.rank === 3 ? 3 : A.rank === 2 ? (Math.random() < .5 ? 3 : 2) : 2
+    const it = G.gen(H, Math.max(1, H.best), false, { r, slot: G.pick(G.SLOTS) }); G.unlock(H, it)
+    if (H.items.length < G.capN(H)) { H.items.push(it); res.chest = { name: it.name, r: it.r, id: it.id } } else { H.scrap += G.salv(it); res.chest = { name: it.name, r: it.r, scrapped: true } }
+    if (A.rank >= 4) { H.titles['arena'] = "Valhalla's Chosen"; H.title = "Valhalla's Chosen"; res.title = "Valhalla's Chosen" }
+  }
+  if (opp.kind === 'player') {
+    const { data: row } = await admin.from('arena_heroes').select('def_w,def_l').eq('user_id', opp.id).maybeSingle()
+    if (row) await admin.from('arena_heroes').update(won ? { def_l: row.def_l + 1 } : { def_w: row.def_w + 1 }).eq('user_id', opp.id)
+  }
+  const mine = await arenaSave(uid, H, A); await arenaOffers(uid, H, A, mine)
+  Object.assign(res, { rank: A.rank, rankName: ARANKS[A.rank], total: A.pts, tix: A.tix, next: ARANK_AT[A.rank + 1] ?? null })
+  const w = oppSnap.gear.weapon, s = oppSnap.gear.shield
+  const foe = { k: 'duel', n: f.n, boss: false, max: f.max, model3: opp.model3, wp: w ? { nm: w.nm, r: w.r } : null, sh: s ? { nm: s.nm } : null }
   const snap = { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap, valor: H.valor }
-  return { mode: 'arena', tier: opp.tier, won, maxLife: d.maxLife, arena: res,
+  return { mode: 'arena', tier: t, won, maxLife: d.maxLife, arena: { ...res, offers: A.offers.map(pub) },
     encs: [{ foe, hp0: d.maxLife, sh0: sim.sh0, ev: sim.ev, end: sim.end, rew: { gold: res.gold || 0, xp: 0, ups: 0, snap } }] }
 }
 
@@ -224,7 +263,6 @@ function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G
 function runFight(H: G.State, body: any): any {
   let m = String(body.mode || 'main'), replay = false, tier: number
   if (m === 'endless') return runEndless(H)
-  if (m === 'arena') return runArena(H, body)
   if (m === 'replay') { if (H.stage < 2) no('Clear stage 1 first.'); m = 'main'; replay = true }
   if (!['main', 'boss', 'gem'].includes(m)) no('Unknown mode.')
   if (m === 'main') tier = replay ? H.stage - 1 : H.stage
@@ -334,7 +372,6 @@ function act(H: G.State, a: string, b: any): any {
       const slot = String(b.slot || ''); if (!G.SLOTS.includes(slot)) no('Pick a slot.'); if (H.items.length >= G.capN(H)) no('Your stash is full.')
       H.valor -= price; const it = G.gen(H, Math.max(1, H.best), false, { r: +k.slice(1), slot }); it.new = true; H.items.push(it); G.unlock(H, it); return { bought: it.name, id: it.id }
     }
-    case 'arena': { arenaState(H); return {} }
     case 'prefs': { if (b.autoScrap != null) H.autoScrap = !!b.autoScrap; if (b.lairT != null) H.lairT = int(b.lairT, 1, Math.max(1, H.stage - 1)); return {} }
     case 'reset': {
       const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title }
@@ -368,6 +405,8 @@ Deno.serve(async (req) => {
       let out: any = {}, titleCheck: string | null = null
       if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
+      else if (a === 'arena') out = await arenaOpen(uid, H)
+      else if (a === 'fight' && body.mode === 'arena') out = await arenaFight(uid, H, body)
       else if (a === 'fight') out = runFight(H, body)
       else out = act(H, a, body)
       const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null

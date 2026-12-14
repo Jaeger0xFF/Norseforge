@@ -276,7 +276,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sheet,body[data-view=hall] .chest{display:none}
 #hallView .scene{height:clamp(420px,74vh,660px);background:#120804}
-.aopp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b1410;border:1px solid #3a2a1c;border-radius:12px;padding:10px 12px;margin:8px 0}.aopp small{display:block;color:var(--mute);font-size:13px}.aopp.champ{border-color:#7a5a2a;background:linear-gradient(#2a1d10,#1b1410)}
+.aopp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b1410;border:1px solid #3a2a1c;border-radius:12px;padding:10px 12px;margin:8px 0}.aopp small{display:block;color:var(--mute);font-size:13px}.atag{font-size:11px;padding:1px 6px;border-radius:6px;background:#3a2a1c;color:#d8c08a;vertical-align:middle}.atag.player{background:#2a4a2a;color:#a8f0a0}.atop{margin:0 0 8px;padding-left:20px;font-size:14px}.atop li{margin:2px 0}
 .abar{position:relative;height:22px;border-radius:11px;background:#1b1410;border:1px solid #3a2a1c;overflow:hidden;margin:8px 0}.abar i{display:block;height:100%}.abar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .hback svg{width:21px;height:21px}
 .hot.hflat{position:static;visibility:visible;transform:none;display:block;margin:10px auto 0}#hallScene:not(:has(#hall3)){height:auto;padding:90px 14px 18px}
@@ -841,44 +841,48 @@ function drawHall(){
   setTimeout(done,9000);
 }
 
-/* ---------- Arena (NPC ladder, run on the server) ---------- */
-const ARANKS=[['Bronze','#cd8a4a'],['Silver','#c9d2dc'],['Gold','#f2c14e'],['Einherjar','#8fd0ff'],["Valhalla's Gate",'#ffe27a']];
-const ACHAMPS=['Ulf Bonebreaker','Hild the Shieldmaiden','Jarl Ragnvald','Brynhild the Valkyrie'], ACHAMP_T=[12,35,70,110];
-const ALOOK={Knight:'Knight',Barbarian:'Barbarian',Rogue:'Rogue',Ranger:'Ranger',Rogue_Hooded:'Hooded rogue'};
+/* ---------- Arena: duel other players' saved heroes (CPU heroes fill in) ---------- */
+const ARANKS=[['Bronze','#cd8a4a'],['Silver','#c9d2dc'],['Gold','#f2c14e'],['Einherjar','#8fd0ff'],["Valhalla's Gate",'#ffe27a']], ARANK_AT=[0,200,500,1000,1800];
+const AMODEL=['Knight','Barbarian','Rogue','Hooded rogue','Ranger','Mage'];
+let ARENA=null;
 function arenaView(){
   if(!window.NET||!NET.ready){openM('<div class="cust"><h3>Arena</h3><p>Connecting to the server…</p><button class="btn" data-act="close">Close</button></div>');return}
-  api('arena',{}).then(arenaDraw).catch(()=>{});
+  openM('<div class="cust"><h3>Arena</h3><p>Finding opponents…</p></div>');
+  api('arena',{}).then(r=>{ARENA=r.arena||{};arenaDraw()}).catch(()=>closeM());
 }
 function arenaDraw(){
-  const A=H.arena||{pts:0,rank:0,tix:5,offers:[]}, rk=Math.min(4,A.rank||0), [rn,rc]=ARANKS[rk], top=rk>=4;
-  const G_='<span style="color:#7fe08a">',Y_='<span style="color:#f2c14e">',R_='<span style="color:#ff7a6a">';
-  const odds={Easy:G_+'Should win</span>',Even:G_+'Likely win</span>',Hard:Y_+'Coin flip</span>'};
-  const champOdds=t=>{const m=(A.t50||0)-t;return m>=4?G_+'Likely win</span>':m>=2?Y_+'Close fight</span>':R_+'Too strong for now</span>'};
-  const card=(o,i)=>`<div class="aopp"><div><b>${esc(o.n)}</b><small>${ALOOK[o.m]||o.m} · ${o.lbl} · tier ${o.tier}</small><small>${odds[o.lbl]||''} · win +${o.pts} pts, +${Math.round(o.pts/2)} Valor</small></div>
+  const A=H.arena||{pts:0,tix:5}, X=ARENA||{}, pts=A.pts||0, rk=ARANK_AT.reduce((r,v,i)=>pts>=v?i:r,0), [rn,rc]=ARANKS[rk], nxt=ARANK_AT[rk+1];
+  const odds=o=>o>=.7?'<span style="color:#7fe08a">Likely win</span>':o>=.35?'<span style="color:#f2c14e">Close fight</span>':'<span style="color:#ff7a6a">Tough</span>';
+  const card=(o,i)=>`<div class="aopp"><div><b>${esc(o.n)}</b> <span class="atag ${o.kind}">${o.kind==='player'?'Player':'CPU'}</span>
+      <small>${AMODEL[o.model3]||'Hero'}${o.kind==='player'?` · ${ARANKS[o.rank||0][0]} · ${o.pts} pts`:''}${o.pow&&o.pow.length?' · '+o.pow.map(p=>POW[p]?POW[p].n:p).join(', '):''}</small>
+      <small>${odds(o.odds)} · win +${o.win} · lose −${o.lose}</small></div>
     <button class="btn go sm" data-act="afight" data-k="${i}"${A.tix<1?' disabled':''}>Fight</button></div>`;
-  const ch=top?'':`<div class="aopp champ"><div><b>${ACHAMPS[rk]}</b><small>${rn} champion · tier ${ACHAMP_T[rk]} · ${champOdds(ACHAMP_T[rk])}</small>
-      <small>${A.pts>=100?'Beat them to reach <b>'+ARANKS[rk+1][0]+'</b>, plus a chest':'Unlocks at 100 points'}</small></div>
-    <button class="btn go sm" data-act="afight" data-k="3"${A.pts<100||A.tix<1?' disabled':''}>Challenge</button></div>`;
-  openM(`<div class="cust arena-m"><h3 style="font-size:24px;color:${rc}">Arena · ${rn}</h3>
-    ${top?`<p>You stand at <b style="color:${rc}">Valhalla's Gate</b>. Every win adds to your score: <b>${A.pts}</b> points (best ${A.best||A.pts}).</p>`
-      :`<div class="abar"><i style="width:${Math.min(100,A.pts)}%;background:${rc}"></i><span>${A.pts} / 100 points</span></div>`}
-    <p class="sub">🎟 ${A.tix} of 5 tickets left today · ${A.wins||0} wins, ${A.losses||0} losses. Opponents are matched to your hero's strength.</p>
-    ${(A.offers||[]).map(card).join('')}${ch}
-    <p class="sub" style="margin-top:10px">Ranks: ${ARANKS.map(([n,c],i)=>`<span style="color:${c};${i===rk?'font-weight:800;text-decoration:underline':''}">${n}</span>`).join(' → ')}</p>
+  const prog=nxt?`<div class="abar"><i style="width:${Math.min(100,(pts-ARANK_AT[rk])/(nxt-ARANK_AT[rk])*100)}%;background:${rc}"></i><span>${pts} / ${nxt} points to ${ARANKS[rk+1][0]}</span></div>`
+    :`<p>You stand at <b style="color:${rc}">Valhalla's Gate</b> with <b>${pts}</b> points.</p>`;
+  const top=(X.top||[]).map((p,i)=>`<li><b style="color:${ARANKS[p.rank||0][1]}">${i+1}. ${esc(p.name)}</b> · ${p.pts} pts</li>`).join('');
+  const def=X.def||{def_w:0,def_l:0};
+  openM(`<div class="cust arena-m"><h3 style="font-size:24px;color:${rc}">Arena · ${rn}</h3>${prog}
+    <p class="sub">🎟 ${A.tix} of 5 tickets left today · ${A.wins||0} wins, ${A.losses||0} losses</p>
+    <p class="sub">Your saved hero defends you while you're away: ${def.def_w} defended, ${def.def_l} beaten.</p>
+    ${(X.offers||[]).map(card).join('')||'<p>No opponents yet.</p>'}
+    <p class="sub" style="margin-top:8px">You fight a copy of each hero with their real gear and powers. When no player is close to your strength, a CPU hero built like you takes the spot.</p>
+    ${top?`<h4 style="margin:12px 0 4px">Top of the Arena</h4><ol class="atop">${top}</ol>`:''}
+    <p class="sub">Ranks: ${ARANKS.map(([n,c],i)=>`<span style="color:${c};${i===rk?'font-weight:800;text-decoration:underline':''}">${n} ${ARANK_AT[i]}</span>`).join(' → ')}</p>
     <div class="acts"><button class="btn sm" data-act="close">Close</button></div></div>`);
 }
 function arenaDone(won){
   const r=R.run&&R.run.arena; R.on=false; R.enc=0; R.hp=null; R.foe=null; R.und=false; R.sh=0; endRun(); drawAll();
   if(!r)return;
+  if(r.offers)ARENA={...(ARENA||{}),offers:r.offers};
   if(won&&r.chest&&r.chest.r>=3)beam(r.chest);
   const [rn,rc]=ARANKS[Math.min(4,r.rank)];
-  const lines=won?[`+${r.gold} gold, +${r.valor} Valor`,r.pts?`+${r.pts} Arena points`:'',r.rankUp?`<b style="color:${rc}">You reached ${r.rankUp}!</b>`:'',
+  const lines=won?[`+${r.pts} Arena points`,`+${r.gold} gold, +${r.valor} Valor`,r.rankUp?`<b style="color:${rc}">You reached ${r.rankUp}!</b>`:'',
       r.chest?`Chest: <b style="color:${RAR[r.chest.r].c}">${esc(r.chest.name)}</b>${r.chest.scrapped?' (stash full, salvaged)':''}`:'',r.title?`New title: <b>${esc(r.title)}</b> (pick it in Customize)`:'']
-    :[r.lost?`−${r.lost} Arena points`:'No points lost',r.champ?'Grow stronger and challenge the champion again.':'Try an easier opponent, or upgrade your gear.'];
+    :[r.lost?`−${r.lost} Arena points`:'No points lost (you can\'t drop below your rank)','Try a fight marked Likely win, or upgrade your gear.'];
   say(won?`${r.name} defeated in the Arena!`:`${r.name} won the duel.`);
-  openM(`<div class="cust"><h3 style="font-size:24px;color:${won?'#7fe08a':'#ff7a6a'}">${won?'Victory':'Defeat'}</h3><p>${won?'You beat':'You lost to'} <b>${esc(r.name)}</b>${r.champ?' in a champion duel':''}.</p>
-    <ul>${lines.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul><p class="sub">Rank: <b style="color:${rc}">${rn}</b> · ${r.total} points · 🎟 ${r.tix} tickets left today</p>
-    <div class="acts"><button class="btn go" data-act="aagain"${r.tix<1?' disabled':''}>Arena</button><button class="btn sm" data-act="ahall">Mead Hall</button></div></div>`);
+  openM(`<div class="cust"><h3 style="font-size:24px;color:${won?'#7fe08a':'#ff7a6a'}">${won?'Victory':'Defeat'}</h3><p>${won?'You beat':'You lost to'} <b>${esc(r.name)}</b> (${r.kind==='player'?'player':'CPU'}).</p>
+    <ul>${lines.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul><p class="sub">Rank: <b style="color:${rc}">${rn}</b> · ${r.total} points${r.next?` · next rank at ${r.next}`:''} · 🎟 ${r.tix} tickets left today</p>
+    <div class="acts"><button class="btn go" data-act="aagain">Arena</button><button class="btn sm" data-act="ahall">Mead Hall</button></div></div>`);
 }
 function drawAll(){drawHeader();drawArena();drawSheet();drawStash();if(!$('homeView').hidden)drawHome()}
 
@@ -1692,7 +1696,7 @@ function heroLook(F){
   if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);const cp=g.m.worldToLocal(ch.getWorldPosition(new THREE.Vector3()));g.wing.position.set(0,cp.y+.12,cp.z-.34);g.wing.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
-  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:F.kind==='duel'?(F.f.m||'Knight'):FOEFILE[F.kind];
+  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:F.kind==='duel'?(F.f.m||MODELS[F.f.model3||0]||'Knight'):FOEFILE[F.kind];
   const gl=await load('chars/'+file);
   if(side==='hero'&&AS.HE!==F)return; if(side==='foe'&&AS.FO!==F)return;
   clearSide(side);
@@ -1711,7 +1715,8 @@ async function build(F){
     }
     m.traverse(o=>{if(o.isMesh&&o.material.emissive&&/Eyes/i.test(o.name)){o.material.userData.e0=C(f.boss?0xff2a1a:k==='golem'?0x7fe7ff:0x6fd8ff);o.material.emissive.copy(o.material.userData.e0)}});
     if(k==='ogre')m.traverse(o=>{if(o.isMesh&&/BearHat/i.test(o.name))o.visible=false});
-    const [wr,wl]=k==='duel'?[f.wp||'kk_longsword',f.sh||'shield_round']:FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
+    const gf=(x,fn,d)=>!x?d:typeof x==='string'?x:fn(x.nm,x.r);
+    const [wr,wl]=k==='duel'?[gf(f.wp,WPN,'kk_longsword'),gf(f.sh,SHD,null)]:FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
   } else heroLook(F);
   play(g,'Idle_A',{});
 }
