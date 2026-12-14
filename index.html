@@ -1645,6 +1645,14 @@ async function dress(g,P){
       (g.skinParent||g.m).add(mesh); mesh.bind(new THREE.Skeleton(bones,sm.skeleton.boneInverses.map(x=>x.clone())),sm.bindMatrix.clone());
       mesh.material.userData.e0=C(0); slot.meshes.push(mesh); slot.mats.push(mesh.material); g.mats.push(mesh.material);
     }
+    // some pieces (the skeleton's great helm, the bone mage's hat) are not fitted to the body but pinned to a bone: pin a copy to the same bone
+    const pinned=[]; gl.scene.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.parent&&o.parent.isBone&&re.test(partName(o)))pinned.push(o)});
+    for(const pm of pinned){
+      const bone=g.bones[sane(pm.parent.name)]; if(!bone)continue;
+      const mesh=new THREE.Mesh(pm.geometry,pm.material.clone()); mesh.name=pm.name; mesh.position.copy(pm.position); mesh.quaternion.copy(pm.quaternion); mesh.scale.copy(pm.scale);
+      mesh.userData.borrowed=1; mesh.castShadow=true; bone.add(mesh);
+      mesh.material.userData.e0=C(0); slot.meshes.push(mesh); slot.mats.push(mesh.material); g.mats.push(mesh.material);
+    }
   }
 }
 function tintAll(g,W,H){
