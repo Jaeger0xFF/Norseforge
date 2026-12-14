@@ -290,7 +290,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 @keyframes hlspin{to{transform:rotate(360deg)}}@keyframes hlbar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){.hl-ring,.hl-bar i{animation:none}}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.qlist .qn{font-weight:700}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
 .cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
@@ -753,13 +753,29 @@ function questReady(){const D=questDay();let n=QUESTS.filter(q=>(D.p[q.k]||0)>=q
 function questView(){
   const D=questDay(), all=QUESTS.every(q=>D.got[q.k]);
   const row=q=>{const p=Math.min(q.need,D.p[q.k]||0),got=D.got[q.k],ok=p>=q.need;
-    return `<li class="${got?'done':''}"><span class="qn">${q.n}</span><span class="qbar"><i style="width:${100*p/q.need}%"></i></span><span class="qr">${p} / ${q.need} · Reward: ${q.r()}</span>
+    return `<li class="${got?'done':''}"><button class="qn qgo" data-act="qgo" data-k="${q.k}" aria-label="Go: ${q.n}">${q.n} <span aria-hidden="true">›</span></button><span class="qbar"><i style="width:${100*p/q.need}%"></i></span><span class="qr">${p} / ${q.need} · Reward: ${q.r()}</span>
       ${got?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${ok?' go':''}" data-act="qclaim" data-k="${q.k}"${ok?'':' disabled'}>Claim</button>`}</li>`};
   openM(`<div class="cust"><h3>Daily Quests</h3><p class="sub">New quests every day at midnight (Chicago time).</p>
     <ul class="qlist">${QUESTS.map(row).join('')}
       <li class="bonus${D.got.all?' done':''}"><span class="qn">Finish all six</span><span class="qr">Bonus: 1 boss key and 50 Valor</span>
       ${D.got.all?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${all?' go':''}" data-act="qclaim" data-k="all"${all?'':' disabled'}>Claim</button>`}</li></ul>
-    <div class="acts"><button class="btn" data-act="close">Close</button></div></div>`);
+    <p class="sub">Tap a quest to go straight there.</p><div class="acts"><button class="btn" data-act="close">Close</button></div></div>`);
+}
+// tapping a quest takes you to where it's done
+function questGo(k){
+  closeM();
+  if(k==='main')return enter('main');
+  if(k==='rift')return enter('endless');
+  if(k==='boss')return enter('boss');
+  if(k==='gem')return enter('gem');
+  if(k==='arena')return arenaView();
+  if(k==='sock'){
+    // open the first piece of worn gear with an empty socket and a crystal to put in it; otherwise the gear screen
+    const W=worn(), have=Object.values(H.gems||{}).some(c=>c>0), it=SLOTS.map(sl=>W[sl]).find(x=>x&&(x.sock||[]).some(g=>!g));
+    showView('hero');
+    if(it&&have)return itemView(it.id);
+    say(!have?'You need a crystal first: the Crystal Mine drops them.':'None of your worn gear has an empty socket. The blacksmith can add one to an item.');
+  }
 }
 function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
@@ -1410,6 +1426,7 @@ document.addEventListener('click',e=>{
   if(a==='title'){H.title=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));window.NET&&NET.ready&&NET.call('look',{look:{title:H.title}}).then(setState).catch(()=>{});return}
   if(a==='info')return infoView();
   if(a==='quests')return questView();
+  if(a==='qgo')return questGo(b.dataset.k);
   if(a==='qclaim'){b.disabled=true;api('quest',{k:b.dataset.k}).then(r=>{say(`Quest reward: ${r.reward}.`);sfx('bell',.7);questView();if(!$('homeView').hidden)drawHome()}).catch(()=>questView());return}
   if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}
   if(a==='infoX')return $('infoM').classList.remove('on');
