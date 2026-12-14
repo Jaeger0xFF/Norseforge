@@ -1143,6 +1143,8 @@ function poseOf(F,dt){
     let i=0; while(i<a.keys.length-2&&p>a.keys[i+1][0])i++;
     const [t0,p0]=a.keys[i],[t1,p1]=a.keys[i+1], e=ease(Math.min(1,Math.max(0,(p-t0)/(t1-t0||1)))), o={};
     for(const k of PK) o[k]=p0[k]+(p1[k]-p0[k])*e;
+    // during back-to-back attacks there is no idle moment to walk home, so drift the start point back to the fighter's spot
+    if(!A.commit&&F.kv<=2&&!F.dead&&F.ex!=null)a.x0+=(F.ex-a.x0)*Math.min(1,dt*1.5);
     F.x=a.x0+F.face*o.dx; F.tele=A.tele&&p<A.tele;
     if(p>=1&&!A.hold){ if(A.commit)a.x0=F.x; F.act=null; F.tele=false; if(!A.commit)F.x=a.x0; }
     return o;
@@ -1165,6 +1167,8 @@ function setT(el,x,y,a,extra=''){if(el)el.setAttribute('transform',`translate(${
 function render(F,dt){
   if(!F) return;
   if(F.kv>2){F.x-=F.face*F.kv*dt;F.kv*=Math.pow(.015,dt);if(F.act)F.act.x0-=F.face*F.kv*dt}else F.kv=0;
+  // never pushed more than a step behind their spot, so long fights can't shove anyone off screen
+  if(F.ex!=null&&!F.dead){const back=F.face*(F.x-F.ex);if(back<-45){F.x=F.ex-45*F.face;if(F.act)F.act.x0=Math.max(F.act.x0*F.face,(F.ex-45*F.face)*F.face)*F.face}}
   const g3=window.G3&&G3.ok;
   if(!g3&&!F.j) return;
   const o=poseOf(F,dt);
@@ -1459,7 +1463,7 @@ const AS=window.AS; if(!AS) throw new Error('game not ready');
 const U=.021, SX=1.6, GY=AS.GY, BASE='assets/', BIG=1.12, TALL=1.1;
 const MODELS=AS.MODELS3;
 const FOEFILE={skel:'Skeleton_Warrior',cult:'Skeleton_Mage',ogre:'Barbarian',golem:'Skeleton_Minion'};
-const FOEGEAR={skel:['Skeleton_Blade','Skeleton_Shield_Small_A'],cult:['Skeleton_Staff',null],ogre:['axe_2handed',null],golem:[null,null]};
+const FOEGEAR={skel:['Skeleton_Blade','Skeleton_Shield_Small_A'],cult:['Skeleton_Staff',null],ogre:['axe_2handed',null],golem:['kk_crystalstaff',null]};
 // hero weapons and shields from KayKit Fantasy Weapons Bits (CC0, Kay Lousberg); Legendary and Mythic swords become a greatsword
 const WPN=(n,r)=>n==='Bearded Axe'?'kk_beardaxe':n.includes('Axe')?'kk_waraxe':n==='Mace'?'kk_mace':n==='Seax'?'kk_seax':r>=3?'kk_greatsword':'kk_longsword';
 const SHD=n=>n==='Kite Shield'?'kk_kite':n==='Tower Shield'?'kk_tower':n==='Buckler'?'shield_round_barbarian':'shield_round';
@@ -1810,6 +1814,9 @@ function sync(F,o,dt){
   if(F.dead){const c=sk&&has('Skeletons_Death')?'Skeletons_Death':'Death_A';play(g,c,{once:true,restart:fresh&&g.cur!==c})}
   else if(n==='spawn'){const c=sk&&has('Skeletons_Awaken_Floor')?'Skeletons_Awaken_Floor':'Spawn_Ground';if(has(c))play(g,c,fit(c))}
   else if(n==='fireball'&&has('Ranged_Magic_Shoot'))play(g,'Ranged_Magic_Shoot',fit('Ranged_Magic_Shoot'));
+  // the Crystal Golem fights with its crystal staff: swings it, and raises it to call the crystal spikes
+  else if(F.kind==='golem'&&n==='spikes'&&has('Ranged_Magic_Raise'))play(g,'Ranged_Magic_Raise',fit('Ranged_Magic_Raise'));
+  else if(F.kind==='golem'&&n==='punch'&&has('Melee_1H_Attack_Slice_Diagonal'))play(g,'Melee_1H_Attack_Slice_Diagonal',fit('Melee_1H_Attack_Slice_Diagonal'));
   else if(n==='victory'&&F.side==='hero'&&has('Cheering'))play(g,'Cheering',fit('Cheering'));
   else if(n&&CLIPS[n]&&has(CLIPS[n])){const c=CLIPS[n];play(g,c,(n==='hit'||n==='stagger')?{once:true,restart:fresh}:fit(c))}
   else if(n==='leap'&&has('Jump_Full_Long'))play(g,'Jump_Full_Long',fit('Jump_Full_Long'));
@@ -2449,6 +2456,8 @@ Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBas
   window.G3.ok=true; AS.onReady(); window.BOOT&&BOOT.set('g3');
   // extra moves load after the game is up, so they never hold back the 3D camp: spellcasting, cheering, waving, sitting
   for(const f of ['Rig_Medium_CombatRanged','Rig_Medium_Simulation'])try{const c=await load('anims/'+f);for(const a of c.animations)if(!clips[a.name])clips[a.name]=a}catch(e){}
+  // load every enemy and its weapons in the background now, so entering a fight doesn't wait for downloads
+  for(const k in FOEFILE){load('chars/'+FOEFILE[k]).catch(()=>{});for(const w of FOEGEAR[k]||[])if(w)load('items/'+w).catch(()=>{})}
 }).catch(e=>{console.warn('3D unavailable, using 2D',e);cv3.remove();window.BOOT&&BOOT.set('g3')});
 }
 </script>

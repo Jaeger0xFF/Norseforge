@@ -3,6 +3,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import * as G from './rules.ts'
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5'
 
 const envKey = (name: string, legacy: string) => {
   try { const v = JSON.parse(Deno.env.get(name) ?? '{}').default; if (v) return v as string } catch (_e) { /* fall back */ }
@@ -12,6 +13,22 @@ const URL_ = Deno.env.get('SUPABASE_URL')!
 const admin = createClient(URL_, envKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+// Sign-in check done here with the project's public keys (cached while the server is warm),
+// instead of asking the auth server on every request: that extra trip was a big part of the wait.
+const PUB_URL = URL_.startsWith('https://') ? URL_ : 'https://alolmscwphqmrodbzvkc.supabase.co'
+const JWKS = createRemoteJWKSet(new URL(PUB_URL + '/auth/v1/.well-known/jwks.json'))
+async function whoIs(req: Request, sbFallback: () => Promise<any>) {
+  const tok = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!tok) return null
+  try {
+    const { payload } = await jwtVerify(tok, JWKS, { issuer: PUB_URL + '/auth/v1' })
+    if (!payload.sub || payload.role !== 'authenticated') return null
+    return { id: payload.sub as string, is_anonymous: !!(payload as any).is_anonymous, email: ((payload as any).email || null) as string | null }
+  } catch (_e) {
+    // keys we cannot check locally (for example an older shared-secret token): ask the auth server
+    const u = await sbFallback(); return u ? { id: u.id, is_anonymous: !!u.is_anonymous, email: u.email ?? null } : null
+  }
+}
 class Nope extends Error {}
 const no = (m: string) => { throw new Nope(m) }
 const int = (v: unknown, lo: number, hi: number) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo }
@@ -391,15 +408,17 @@ function act(H: G.State, a: string, b: any): any {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const sb = createClient(URL_, envKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } })
-    const { data: { user } } = await sb.auth.getUser()
+    const user = await whoIs(req, async () => {
+      const sb = createClient(URL_, envKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } })
+      const { data } = await sb.auth.getUser(); return data.user
+    })
     if (!user) return json({ error: 'Please sign in first.' }, 401)
     const uid = user.id, body = await req.json().catch(() => ({})), a = String(body.action || 'state')
     const extra: any = {}
     if (a === 'state') {
       // daily key and the one-time sign-up bonus are claimed here, by the server clock
-      const { data: daily } = await admin.rpc('claim_daily_for', { p_user: uid }); if (daily) extra.daily = true
-      const { data: bonus } = await admin.rpc('claim_signup_bonus_for', { p_user: uid }); if (bonus) extra.bonus = true
+      const [{ data: daily }, { data: bonus }] = await Promise.all([admin.rpc('claim_daily_for', { p_user: uid }), admin.rpc('claim_signup_bonus_for', { p_user: uid })])
+      if (daily) extra.daily = true; if (bonus) extra.bonus = true
     }
     if (a === 'shop') {
       const item = String(body.item); if (user.is_anonymous) return json({ error: 'Add your email to use the store.' }, 400)
@@ -418,9 +437,11 @@ Deno.serve(async (req) => {
       else out = act(H, a, body)
       const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null
       if (changed && !(await saveState(uid, H, v))) continue
-      if (a === 'fight' && out.endless) await endlessBoard(uid, H, out.endless.week, out.endless.reached)
-      if (a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade') await board(uid, H)
-      const { data: w } = await admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle()
+      // leaderboards and the gem wallet at the same time rather than one after another
+      const [, , { data: w }] = await Promise.all([
+        a === 'fight' && out.endless ? endlessBoard(uid, H, out.endless.week, out.endless.reached) : null,
+        a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade' ? board(uid, H) : null,
+        admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle()])
       return json({ ok: true, state: H, ...extra, ...out, wallet: w ? w.gems : 0, guest: !!user.is_anonymous, email: user.email ?? null })
     }
     return json({ error: 'Busy, please try again.' }, 409)
