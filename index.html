@@ -1600,6 +1600,8 @@ async function attach(g,bone,file,rar,side){
     const R=rar!=null?AS.RAR[rar]:null; tint(o.material,R&&rar>0?C(R.c):null,R?.35:0,R&&rar>=3?C(R.c).multiplyScalar(.45):null)}});
   // one-sided weapons (axe blade, staff skull) are modelled facing back from the hand: turn them so the front leads
   if(/^(kk_beardaxe|Skeleton_Staff|axe_1handed)$/.test(file))obj.rotation.y=Math.PI;
+  // shields sit out in front of the hand so the fist doesn't poke through; kite and tower shields stand point-down
+  if(side==='l'&&/shield|kk_kite|kk_tower/i.test(file)){obj.position.z=/Skeleton/.test(file)?.1:.15;if(/kk_kite|kk_tower/.test(file))obj.rotation.z=-Math.PI/2}
   bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats};
 }
 /* modular outfits: every KayKit hero shares one skeleton, so each gear slot borrows that body part from another hero */
