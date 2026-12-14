@@ -428,7 +428,7 @@ function act(H: G.State, a: string, b: any): any {
     }
     case 'prefs': { if (b.autoScrap != null) H.autoScrap = !!b.autoScrap; if (b.lairT != null) H.lairT = int(b.lairT, 1, Math.max(1, H.stage - 1)); return {} }
     case 'reset': {
-      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title }
+      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title, guide: H.guide }
       const F = G.fresh(); Object.keys(H).forEach((k) => delete (H as any)[k]); Object.assign(H, F, keep); G.starter(H); return {}
     }
     default: no('Unknown action.')
@@ -456,11 +456,20 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 400)
       extra.gems = left; extra.item = item
     }
+    if (a === 'guide') {
+      // 5 gems for reading a section of the guide, once per section per account (the database keeps the record)
+      const sec = String(body.k || '')
+      if (!['drops', 'gear', 'powers', 'crystals', 'modes', 'stats'].includes(sec)) return json({ error: 'Unknown guide section.' }, 400)
+      const { data: left, error } = await admin.rpc('claim_guide_for', { p_user: uid, p_section: sec })
+      if (error) throw error
+      extra.guide = sec; extra.paid = left !== null
+    }
     for (let tries = 0; tries < 4; tries++) {
       const { H, v } = await loadState(uid)
       let out: any = {}, titleCheck: string | null = null
       if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
+      else if (a === 'guide') { H.guide = H.guide || {}; H.guide[extra.guide] = true; out.reward = extra.paid ? '5 gems' : '' }
       else if (a === 'arena') out = await arenaOpen(uid, H)
       else if (a === 'fight' && body.mode === 'arena') out = await arenaFight(uid, H, body)
       else if (a === 'fight') out = runFight(H, body)
