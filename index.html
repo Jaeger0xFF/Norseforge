@@ -386,7 +386,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
 <div class="over" id="infoM" role="dialog" aria-modal="true" aria-label="Guide"><div class="box guide"><div class="shead"><h2>Guide</h2><button class="btn sm" data-act="infoX">Close</button></div><div class="filters" id="infoTabs"></div><div id="infoBody"></div></div></div>
-<div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div><p><button class="btn sm" data-act="news">What's new</button></p>
+<div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div><p><button class="btn sm" data-act="news">What's new</button></p><p class="prow" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="mus" id="musBtn">Music: on</button><button class="btn sm" data-act="snd" id="sndBtn2">Sound: on</button><label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)">Music volume <input type="range" id="musVol" min="0" max="100" style="width:120px"></label></p>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
   <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
 </div></div>
@@ -960,7 +960,7 @@ function drawHome(){
   $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){document.body.dataset.view=v;$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet('camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
@@ -1380,10 +1380,89 @@ const SND={ctx:null,buf:{},busy:{},vo:0};
 const soundOn=()=>PREF.sound!==false;
 const sndUrl=n=>VO.includes(n)?'vo-'+n+'.ogg':'sfx-'+n+'.ogg';
 function sndLoad(n){if(!SND.ctx||SND.buf[n]||SND.busy[n])return;SND.busy[n]=1;fetch(sndUrl(n)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>SND.ctx.decodeAudioData(b)).then(d=>{SND.buf[n]=d}).catch(()=>{})}
-function sndInit(){if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)();SND.gain=SND.ctx.createGain();SND.gain.gain.value=.7;SND.gain.connect(SND.ctx.destination)}catch(e){return}Object.values(SFX).flat().concat(VO).forEach(sndLoad)}if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{})}
+function sndInit(){if(!SND.ctx){try{SND.ctx=new(window.AudioContext||window.webkitAudioContext)();SND.gain=SND.ctx.createGain();SND.gain.gain.value=.7;SND.gain.connect(SND.ctx.destination)}catch(e){return}Object.values(SFX).flat().concat(VO).forEach(sndLoad)}if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});musStart()}
 function playBuf(n,vol,rate){if(!soundOn()||!SND.ctx)return;const b=SND.buf[n];if(!b){sndLoad(n);return}try{const s=SND.ctx.createBufferSource(),g=SND.ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g).connect(SND.gain);s.start()}catch(e){}}
 function sfx(group,vol=1,rate=1){const l=SFX[group];if(l)playBuf(pick(l),vol,rate*(.92+Math.random()*.16))}
-function vo(){}
+/* music and stings, made live in the browser (no files): drone, wind, lyre (plucked string), frame drum, war horn */
+const MUS={want:'camp',cur:'',L:null,buf:{},t:0,step:0,timer:0,mi:5};
+const musOn=()=>PREF.music!==false, musVol=()=>PREF.musVol==null?.55:PREF.musVol;
+const mtof=m=>440*2**((m-69)/12);
+// D minor (Aeolian): chords for each bar, as notes (60 = middle C)
+const CH={Dm:[50,57,62,65],C:[48,55,60,64],Bb:[46,53,58,62],Am:[45,52,57,60],F:[41,53,57,60]};
+const MOOD={camp:{bpm:62,drone:.1,wind:.04,prog:['Dm','Dm','Bb','C','Dm','Dm','F','C']},
+  battle:{bpm:96,drone:.09,wind:0,prog:['Dm','Dm','C','Bb'],kick:[1,0,0,1,0,0,1,0]},
+  boss:{bpm:104,drone:.12,wind:.02,prog:['Dm','Bb','C','Am'],kick:[1,0,1,1,0,0,1,1],horn:1}};
+const MEL=[50,53,55,57,60,62,65,67,69,72];
+function musBuf(k,secs,fill){const c=SND.ctx;if(MUS.buf[k])return MUS.buf[k];const sr=c.sampleRate,n=Math.floor(sr*secs),b=c.createBuffer(1,n,sr);fill(b.getChannelData(0),sr,n);return MUS.buf[k]=b}
+// plucked string (Karplus-Strong): a burst of soft noise that rings at the note's pitch, like a lyre
+const pluckBuf=m=>musBuf('p'+m,2.4,(d,sr,n)=>{const P=Math.max(2,Math.round(sr/mtof(m))),r=new Float32Array(P),k=m<50?.9985:m<62?.9975:.996;let last=0;for(let i=0;i<P;i++){last=last*.5+(Math.random()*2-1)*.5;r[i]=last}let j=0;for(let i=0;i<n;i++){const nx=j+1<P?j+1:0,v=r[j];d[i]=v*(i<200?i/200:1);r[j]=(v+r[nx])*.5*k;j=nx}});
+// frame drum: a deep thump falling in pitch, with a little skin noise
+const drumBuf=()=>musBuf('drum',.7,(d,sr,n)=>{let ph=0,lp=0;for(let i=0;i<n;i++){const t=i/sr;ph+=2*Math.PI*(48+75*Math.exp(-t*22))/sr;lp+=((Math.random()*2-1)-lp)*.08;d[i]=(Math.sin(ph)*Math.exp(-t*6.5)+lp*Math.exp(-t*30)*1.4)*.9}});
+const noiseBuf=()=>musBuf('noise',3,(d,sr,n)=>{for(let i=0;i<n;i++)d[i]=Math.random()*2-1});
+function musGraph(){
+  const c=SND.ctx,L={};L.out=c.createGain();L.out.gain.value=0;L.out.connect(c.destination);
+  L.bus=c.createGain();L.bus.connect(L.out);
+  // a hall-like echo, built from fading noise
+  L.rev=c.createConvolver();const sr=c.sampleRate,len=Math.floor(sr*2.6),ir=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+  L.rev.buffer=ir;L.rg=c.createGain();L.rg.gain.value=.32;L.bus.connect(L.rev);L.rev.connect(L.rg);L.rg.connect(L.out);
+  // the drone: low D and A, through a slowly breathing filter
+  L.dg=c.createGain();L.dg.gain.value=0;L.lp=c.createBiquadFilter();L.lp.type='lowpass';L.lp.frequency.value=320;L.lp.Q.value=4;L.lp.connect(L.dg);L.dg.connect(L.bus);
+  [[38,0],[38,7],[45,-5],[50,4]].forEach(([m,cents],i)=>{const o=c.createOscillator();o.type=i<3?'sawtooth':'triangle';o.frequency.value=mtof(m);o.detune.value=cents;const g=c.createGain();g.gain.value=i<3?.33:.5;o.connect(g).connect(L.lp);o.start()});
+  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.07;lg.gain.value=140;lfo.connect(lg).connect(L.lp.frequency);lfo.start();
+  // wind
+  L.wg=c.createGain();L.wg.gain.value=0;const w=c.createBufferSource();w.buffer=noiseBuf();w.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.8;
+  const wl=c.createOscillator(),wlg=c.createGain();wl.frequency.value=.11;wlg.gain.value=260;wl.connect(wlg).connect(bp.frequency);wl.start();w.connect(bp).connect(L.wg);L.wg.connect(L.out);w.start();
+  MUS.L=L;
+}
+function musPlay(buf,t,vol,dest,rate=1,pan=0){const c=SND.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=vol;let n=s.connect(g);if(pan&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;n=n.connect(p)}n.connect(dest);s.start(t)}
+const pluck=(m,t,vol,dest)=>musPlay(pluckBuf(m),t,vol,dest||MUS.L.bus,1,(Math.random()-.5)*.6);
+// war horn: two buzzing tones that open up as the breath builds
+function horn(m,t,dur,vol,dest){const c=SND.ctx,g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.Q.value=2;
+  f.frequency.setValueAtTime(250,t);f.frequency.linearRampToValueAtTime(1500,t+.3);f.frequency.linearRampToValueAtTime(800,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.22);g.gain.setValueAtTime(vol,t+dur-.1);g.gain.exponentialRampToValueAtTime(.001,t+dur+.45);
+  f.connect(g).connect(dest||MUS.L.bus);
+  [-6,6].forEach(dc=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(mtof(m-1),t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+.16);o.detune.value=dc;o.connect(f);o.start(t);o.stop(t+dur+.5)})}
+function musStep(s,t,M){
+  const L=MUS.L,beat=s%2===0,b8=s%8,bar=Math.floor(s/8),ch=CH[M.prog[bar%M.prog.length]];
+  if(MUS.cur==='camp'){
+    if(b8===0&&bar%2===0)ch.forEach((m,i)=>pluck(m,t+i*.07,.26));
+    if(beat&&b8!==0&&Math.random()<.5){MUS.mi=Math.max(3,Math.min(9,MUS.mi+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)]));pluck(MEL[MUS.mi],t,.3)}
+    if(b8===0&&bar%4===0)musPlay(drumBuf(),t,.25,L.bus,.8);
+  } else {
+    if(M.kick[b8])musPlay(drumBuf(),t,b8===0?.95:.7,L.bus);
+    else if(!beat)musPlay(drumBuf(),t,.14,L.bus,2.1);
+    const pat=[0,1,2,1,3,1,2,1];pluck(ch[pat[b8]]+(M.horn?0:12),t,b8===0?.26:.17);
+    if(M.horn&&b8===0&&bar%4===0){horn(ch[0]-12,t,(60/M.bpm)*3.5,.17);horn(ch[0]-5,t,(60/M.bpm)*3.5,.1)}
+    if(!M.horn&&b8===0&&bar%8===4)horn(50,t,(60/M.bpm)*1.8,.09);
+  }
+}
+function musTick(){
+  const c=SND.ctx;if(!c||!MUS.L)return;
+  if(!musOn()||document.hidden||c.state!=='running'){MUS.t=0;return}
+  const M=MOOD[MUS.cur];if(!M)return;
+  if(MUS.t<c.currentTime)MUS.t=c.currentTime+.06;
+  while(MUS.t<c.currentTime+.3){musStep(MUS.step,MUS.t,M);MUS.step++;MUS.t+=30/M.bpm}
+}
+function musApply(){
+  const c=SND.ctx,L=MUS.L;if(!c||!L)return;const now=c.currentTime,on=musOn()&&!document.hidden&&MOOD[MUS.want];
+  L.out.gain.setTargetAtTime(on?musVol():0,now,.4);
+  if(MUS.want!==MUS.cur&&MOOD[MUS.want]){MUS.cur=MUS.want;MUS.step=0;const M=MOOD[MUS.cur];L.dg.gain.setTargetAtTime(M.drone,now,1.2);L.wg.gain.setTargetAtTime(M.wind,now,1.5)}
+}
+// what should be playing: 'camp', 'battle' or 'boss'
+function musSet(k){MUS.want=k;musApply()}
+function musStart(){if(!SND.ctx||MUS.L)return;try{musGraph()}catch(e){return}MUS.timer=setInterval(musTick,60);musApply()}
+window.NFAUDIO={musSet,vo,MUS,SND};
+document.addEventListener('visibilitychange',()=>{musApply();if(!document.hidden)MUS.t=0});
+// short sound cues, played through the sound-effects volume
+function vo(k){
+  const c=SND.ctx;if(!c||!soundOn()||!MUS.L)return;const t=c.currentTime+.02,D=SND.gain;
+  if(k==='fight')horn(50,t,.7,.28,D);
+  else if(k==='prepare_yourself'||k==='final_round'){horn(38,t,1.5,.32,D);horn(45,t+.05,1.5,.2,D);musPlay(drumBuf(),t,.9,D,.85)}
+  else if(k==='you_win'||k==='flawless_victory'){[62,65,69,74].forEach((m,i)=>pluck(m,t+i*.09,.5,D));musPlay(drumBuf(),t,.7,D);if(k==='flawless_victory')horn(62,t+.38,.8,.18,D)}
+  else if(k==='you_lose'||k==='game_over'){horn(50,t,.6,.22,D);horn(45,t+.65,1.2,.2,D)}
+  else if(k==='lvl')[69,74,77,81,86].forEach((m,i)=>pluck(m,t+i*.07,.45,D));
+}
 document.addEventListener('pointerdown',sndInit,{passive:true});
 const hitSound=(k,crit)=>{sfx(k==='skel'?'bone':k==='golem'?'glass':'hit',crit?1:.8);if(crit)sfx('crit',.7)};
 /* combat */
@@ -1448,6 +1527,7 @@ function startEnc(){
   if(window.G3&&G3.ok)G3.clear('foe');
   FO=fighter('foe',f); engage(); buildRig(HE); buildRig(FO); drawArena();
   if(R.enc===0){R.stageDmg=0;vo(R.mode==='boss'?'prepare_yourself':'fight')}else if(f.boss)vo('final_round');
+  musSet(f.boss||R.mode==='boss'?'boss':'battle');
   if(window.G3&&G3.ok&&FO.kind!=='ogre'){FO.x=FO.ex;doAct(FO,'spawn')}
   ensureLoop();
 }
@@ -1460,18 +1540,18 @@ function win(){
     const E=R.run.encs[R.encI], rw=E.rew||{}; Object.assign(H,rw.snap||{});
     if(rw.chest){if(rw.chest.r>=3)beam(rw.chest);if(rw.chest.id)R.recent.unshift(rw.chest.id)}
     say(`Wave ${E.wave} cleared. +${rw.gold} gold, +${rw.valor} Valor${rw.gem?', '+rw.gem:''}${rw.gem2?', bonus '+rw.gem2:''}${rw.chest?`. Chest: ${rw.chest.name}`:''}.`);
-    if(R.encI>=R.run.encs.length-1){R.on=false;endRiftRun();return}
+    if(R.encI>=R.run.encs.length-1){R.on=false;vo('you_win');musCalm();endRiftRun();return}
     R.encI++; drawHeader(); drawArena(); setTimeout(()=>{if(R.on)startEnc()},300/R.speed); return;
   }
   const E=R.run.encs[R.encI], f=R.foe, rw=E.rew||{}, m=R.mode, st=R.tier, last=R.encI>=R.run.encs.length-1;
-  Object.assign(H,rw.snap||{}); if(rw.ups){fxAt(HE,'Level up!','heal')}
+  Object.assign(H,rw.snap||{}); if(rw.ups){fxAt(HE,'Level up!','heal');vo('lvl')}
   (rw.kept||[]).forEach(id=>R.recent.unshift(id)); R.recent=R.recent.slice(0,6);
   if(rw.gems&&rw.gems.length)sfx('gem',.8);
   const best=rw.best; if(best&&best.r>=3)beam(best);
   const loot=[best?`Dropped: ${best.name}${best.n>1?` and ${best.n-1} more`:''}`:'',rw.gems&&rw.gems.length?`Crystals: ${rw.gems.join(', ')}`:'',rw.key?'+1 key':''].filter(Boolean).join('. ');
   say(`${f.n} defeated. +${rw.gold} gold, +${rw.xp} XP${loot?'. '+loot:''}${rw.auto?`. Auto-scrapped ${rw.auto} weaker item${rw.auto>1?'s':''} (+${rw.sv} scrap)`:''}${rw.ups?`. Level ${H.lvl}! Spend your points.`:''}.`);
   if(last){
-    vo(!R.stageDmg?'flawless_victory':'you_win');
+    vo(!R.stageDmg?'flawless_victory':'you_win');musCalm();
     R.enc=0; R.hp=null; R.und=false; R.foe=null; R.on=false;
     const mode=R.replay&&m==='main'?'replay':m;
     endRun(); drawAll();
@@ -1483,8 +1563,8 @@ function win(){
 }
 function lose(){
   if(R.mode==='arena')return arenaDone(false);
-  if(R.mode==='endless'){vo('game_over');R.on=false;R.hp=null;R.foe=null;return endRiftRun()}
-  vo(R.mode==='boss'?'game_over':'you_lose');
+  if(R.mode==='endless'){vo('game_over');musCalm();R.on=false;R.hp=null;R.foe=null;return endRiftRun()}
+  vo(R.mode==='boss'?'game_over':'you_lose');musCalm();
   R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; endRun();
   say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
 }
@@ -1527,7 +1607,9 @@ document.addEventListener('click',e=>{
   if(a==='tipoff')return tipDone(true);
   if(tipNow&&b.classList.contains('coach'))tipDone(false);
   if(a==='news'){$('setM').classList.remove('on');return newsView()}
-  if(a==='settings'){if(window.NET&&NET.render)NET.render();$('setM').classList.add('on');$('setX').focus();return}
+  if(a==='mus'){PREF.music=!musOn();savePref();sndInit();musApply();audLbl();return}
+  if(a==='snd'){PREF.sound=!soundOn();savePref();drawArena();audLbl();if(soundOn()){sndInit();sfx('hit',.6)}return}
+  if(a==='settings'){audLbl();if(window.NET&&NET.render)NET.render();$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combineAll'){b.disabled=true;api('combineAll').then(r=>{const m=Object.entries(r.made).map(([k,n])=>`${n} ${gemName(k)}`).join(', ');say(`Combined for ${r.gold} gold: ${m}.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
   if(a==='shatter'){b.disabled=true;api('shatter',{g:b.dataset.g,n:+b.dataset.n}).then(r=>{say(`Shattered ${r.n} for ${r.scrap} scrap.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
@@ -1569,13 +1651,16 @@ $('fightBtn').addEventListener('click',()=>{
   if(R.mode==='arena')return arenaView();
   enter(R.replay&&R.mode==='main'?'replay':R.mode);
 });
-function retreat(msg){if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
+function musCalm(){setTimeout(()=>{if(!R.on)musSet('camp')},2600)}
+function retreat(msg){musCalm();if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
 $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
 $('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value});
 $('setX').addEventListener('click',()=>$('setM').classList.remove('on'));
 $('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.remove('on')});
 $('infoM').addEventListener('click',e=>{if(e.target.id==='infoM')$('infoM').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('setM').classList.remove('on');$('infoM').classList.remove('on')}});
+function audLbl(){const m=$('musBtn'),d=$('sndBtn2'),v=$('musVol');if(m){m.textContent=`Music: ${musOn()?'on':'off'}`;m.setAttribute('aria-pressed',musOn())}if(d){d.textContent=`Sound: ${soundOn()?'on':'off'}`;d.setAttribute('aria-pressed',soundOn())}if(v)v.value=Math.round(musVol()*100)}
+$('musVol').addEventListener('input',e=>{PREF.musVol=+e.target.value/100;if(PREF.musVol>0&&PREF.music===false)PREF.music=true;savePref();sndInit();musApply();audLbl()});
 $('soundBtn').addEventListener('click',()=>{PREF.sound=!soundOn();savePref();drawArena();if(soundOn()){sndInit();sfx('hit',.6)}});
 $('bloodBtn').addEventListener('click',()=>{PREF.blood=!bloodOn();if(!PREF.blood)clearGore();savePref();drawArena()});
 $('autoBtn').addEventListener('click',()=>{if(R.mode==='endless')return say('Auto-farm is off in the Endless Rift.');R.auto=!R.auto;drawArena()});
