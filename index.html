@@ -450,7 +450,7 @@ const ptReapply=()=>{for(const k in ptQ){H.attr[k]+=ptQ[k];H.pts-=ptQ[k]}};
 async function ptFlush(){
   if(ptBusy){clearTimeout(ptT);ptT=setTimeout(ptFlush,300);return}
   const q=ptQ; if(!q.str&&!q.dex&&!q.vit)return; ptQ={str:0,dex:0,vit:0}; ptBusy=true;
-  try{const r=await NET.call('points',q);H=r.state;norm();ptReapply();save();if(window.G3&&G3.ok)G3.refresh()}
+  try{const r=await NET.call('points',q);if(!stale(r)){if(r.ver!=null)lastVer=r.ver;H=r.state;norm();ptReapply();save();if(window.G3&&G3.ok)G3.refresh()}}
   catch(e){say(e.message||'Could not save your points. Try again.');try{const r=await NET.call('state',{});H=r.state;norm();ptQ={str:0,dex:0,vit:0};save()}catch(_){}}
   finally{ptBusy=false;drawSheet();if(!$('homeView').hidden)drawHome()}
 }
@@ -462,10 +462,19 @@ async function api(action,body={},keep=false){
   catch(e){say(e.message||'Something went wrong. Try again.');throw e}
   finally{if(!--busy)document.body.classList.remove('busy')}
 }
-function setState(r){
+// every server reply carries a save number; a reply older than one already shown is ignored,
+// so a slow reply can't bring back an item that was already salvaged
+let lastVer=0; const salvPending=new Set();
+const stale=r=>r&&r.ver!=null&&r.ver<lastVer;
+function setState(r,fresh){
   if(!r||!r.state)return;
+  if(fresh)lastVer=0;
+  if(stale(r))return; if(r.ver!=null)lastVer=r.ver;
   if(R.on&&R.run){R.finalH=r.state;if(r.state.keys!=null)H.keys=r.state.keys;return}
-  H=r.state;norm();save();if(window.G3&&G3.ok)G3.refresh();
+  H=r.state;norm();
+  // items salvaged but not yet confirmed by the server stay hidden
+  if(salvPending.size)H.items=H.items.filter(i=>!salvPending.has(i.id));
+  save();if(window.G3&&G3.ok)G3.refresh();
 }
 const capN=()=>CAP+(H.stashBonus||0);
 const item=id=>H.items.find(i=>i.id===id);
@@ -1479,7 +1488,16 @@ document.addEventListener('click',e=>{
   if(a==='sock')return call('socket',{j:+b.dataset.j,g:b.dataset.g},()=>`Socketed a ${gemName(b.dataset.g)}.`);
   if(a==='unsock')return call('unsocket',{j:+b.dataset.j});
   if(a==='addsock')return call('addSocket',{},()=>`The blacksmith added a socket to ${it.name}.`);
-  if(a==='salv'){R.recent=R.recent.filter(r=>r!==id);return call('salvage',{},r=>`Salvaged ${it.name} for ${r.scrap} scrap.`)}
+  if(a==='salv'){
+    // gone from the screen at once; the server confirms in the background (and the screen is put right if it refuses)
+    if(isOn(id))return say('Unequip it first.');
+    R.recent=R.recent.filter(r=>r!==id); const nm=it.name, est=salv(it);
+    (it.sock||[]).forEach(g=>{if(g)H.gems[g]=(H.gems[g]||0)+1}); H.items=H.items.filter(i=>i.id!==id); H.scrap+=est;
+    closeM(); say(`Salvaged ${nm} for ${est} scrap.`); sfx('bell',.35);
+    salvPending.add(id);
+    api('salvage',{id}).then(()=>{salvPending.delete(id);drawAll()}).catch(()=>{salvPending.delete(id);NET.call('state').then(r=>{setState(r);drawAll()}).catch(()=>{})});
+    return;
+  }
 });
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&H.made)closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('on')&&H.made)closeM()});
@@ -1510,7 +1528,7 @@ load();
 window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){return R},get HE(){return HE},get FO(){return FO},
   goldPack:()=>250*Math.max(1,H.stage),
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
-  setState(r,first){setState(r);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
+  setState(r,first){setState(r,first);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   hallGo(k){hallGo(k)},
   campGo(k){if(k==='hero')return showView('hero');if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
