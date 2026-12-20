@@ -296,7 +296,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 .coach{position:relative;z-index:6;animation:coach 1.3s ease-in-out infinite!important;box-shadow:0 0 0 3px #ffd27a,0 0 18px 6px #ffb84a!important;border-radius:12px}
 @keyframes coach{50%{box-shadow:0 0 0 5px #ffd27a,0 0 28px 10px #ffb84a}}
 @media (prefers-reduced-motion:reduce){.coach,#tipBox{animation:none!important}}
-.news{list-style:none;padding:0;margin:10px 0;display:grid;gap:9px}.news li{display:grid;gap:2px;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news b{color:#ffd27a}.news span{font-size:14px;color:#e8d6bd}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
+.news{list-style:none;padding:0;margin:10px 0;display:grid;gap:9px}.news li{display:grid;gap:2px;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news b{color:#ffd27a}.news span{font-size:14px;color:#e8d6bd}.qtabs{display:flex;gap:6px;margin:6px 0 2px}.qn2{font-style:normal;background:#2fa84f;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
 .cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
@@ -769,15 +769,35 @@ const QUESTS=[{k:'main',n:'Clear 3 Main Path stages',need:3,r:()=>`${40*Math.max
   {k:'boss',n:'Fight in the Boss Lair',need:1,r:()=>'A crystal'},{k:'arena',n:'Fight 5 Arena duels',need:5,r:()=>'30 Valor'},
   {k:'gem',n:'Clear a Crystal Mine tier',need:1,r:()=>'A high-tier crystal'},{k:'sock',n:'Socket a crystal',need:1,r:()=>`${40*Math.max(1,H.best)} gold`}];
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
-function questReady(){const D=questDay();let n=QUESTS.filter(q=>(D.p[q.k]||0)>=q.need&&!D.got[q.k]).length;if(!D.got.all&&QUESTS.every(q=>D.got[q.k]))n++;return n}
+const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
+const ACH=[
+  ...[[10,10],[25,15],[50,25],[75,40],[100,60]].map(([n,g])=>({k:'st'+n,n:`Reach stage ${n}`,cur:()=>H.best,need:n,r:`${g} gems`+(n===100?' + title "Mountain Breaker"':'')})),
+  ...[[25,50],[50,100],[100,250]].map(([n,v])=>({k:'lv'+n,n:`Reach level ${n}`,cur:()=>H.lvl,need:n,r:`${v} Valor`+(n===100?' + title "Ageless"':'')})),
+  {k:'rf25',n:'Clear wave 25 of the Endless Rift',cur:()=>(H.endless||{}).best||0,need:25,r:'50 Valor'},{k:'rf50',n:'Clear wave 50 of the Endless Rift',cur:()=>(H.endless||{}).best||0,need:50,r:'100 Valor'},
+  {k:'rf100',n:'Clear wave 100 of the Endless Rift',cur:()=>(H.endless||{}).best||0,need:100,r:'50 gems + title "Riftwalker"'},
+  ...[[1,'50 Valor'],[2,'100 Valor'],[3,'30 gems'],[4,'60 gems']].map(([n,r])=>({k:'ar'+n,n:`Reach ${ARK[n]} in the Arena`,cur:()=>(H.arena||{}).top||0,need:n,r,rank:1})),
+  {k:'lg1',n:'Find a Legendary item',cur:()=>nLooks(3),need:1,r:'100 × your best stage in gold'},{k:'my1',n:'Find a Mythic item',cur:()=>nLooks(4),need:1,r:'20 gems + title "Mythbearer"'},
+  {k:'my5',n:'Find 5 different Mythic items',cur:()=>nLooks(4),need:5,r:'40 gems'}];
+const achReady=()=>ACH.filter(a=>!(H.ach||{})[a.k]&&a.cur()>=a.need).length;
+function questReady(){const D=questDay();let n=QUESTS.filter(q=>(D.p[q.k]||0)>=q.need&&!D.got[q.k]).length;if(!D.got.all&&QUESTS.every(q=>D.got[q.k]))n++;return n+achReady()}
 // the badge counts quests still to claim today (6, 5, 4 ... 1), then shows ! for the finish-all bonus, then goes away
-function questBadge(){const D=questDay(),left=QUESTS.filter(q=>!D.got[q.k]).length;return left?String(left):D.got.all?'':'!'}
+function questBadge(){const D=questDay(),left=QUESTS.filter(q=>!D.got[q.k]).length;return left?String(left):!D.got.all?'!':achReady()?String(achReady()):''}
+let qtab='daily';
+function achView(){
+  const got=H.ach||{}, list=[...ACH].sort((a,b)=>(!!got[a.k])-(!!got[b.k])||(b.cur()>=b.need)-(a.cur()>=a.need));
+  const row=a=>{const c=Math.min(a.need,a.cur()),ok=c>=a.need,done=got[a.k],show=a.rank?`${ARK[c]} / ${ARK[a.need]}`:`${c} / ${a.need}`;
+    return `<li class="${done?'done':''}"><span class="qn">${a.n}</span><span class="qbar"><i style="width:${100*c/a.need}%"></i></span><span class="qr">${show} · Reward: ${a.r}</span>
+      ${done?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${ok?' go':''}" data-act="aclaim" data-k="${a.k}"${ok?'':' disabled'}>Claim</button>`}</li>`};
+  return `<p class="sub">Lifetime goals. Each pays out once.</p><ul class="qlist">${list.map(row).join('')}</ul>`;
+}
 function questView(){
+  const tabs=`<div class="qtabs"><button class="btn sm" data-act="qtab" data-t="daily" aria-pressed="${qtab==='daily'}">Daily</button><button class="btn sm" data-act="qtab" data-t="ach" aria-pressed="${qtab==='ach'}">Achievements${achReady()?` <i class="qn2">${achReady()}</i>`:''}</button></div>`;
+  if(qtab==='ach')return openM(`<div class="cust"><h3>Quests</h3>${tabs}${achView()}<div class="acts"><button class="btn" data-act="close">Close</button></div></div>`);
   const D=questDay(), all=QUESTS.every(q=>D.got[q.k]);
   const row=q=>{const p=Math.min(q.need,D.p[q.k]||0),got=D.got[q.k],ok=p>=q.need;
     return `<li class="${got?'done':''}"><button class="qn qgo" data-act="qgo" data-k="${q.k}" aria-label="Go: ${q.n}">${q.n} <span aria-hidden="true">›</span></button><span class="qbar"><i style="width:${100*p/q.need}%"></i></span><span class="qr">${p} / ${q.need} · Reward: ${q.r()}</span>
       ${got?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${ok?' go':''}" data-act="qclaim" data-k="${q.k}"${ok?'':' disabled'}>Claim</button>`}</li>`};
-  openM(`<div class="cust"><h3>Daily Quests</h3><p class="sub">New quests every day at midnight (Chicago time).</p>
+  openM(`<div class="cust"><h3>Quests</h3>${tabs}<p class="sub">New quests every day at midnight (Chicago time).</p>
     <ul class="qlist">${QUESTS.map(row).join('')}
       <li class="bonus${D.got.all?' done':''}"><span class="qn">Finish all six</span><span class="qr">Bonus: 1 boss key and 50 Valor</span>
       ${D.got.all?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${all?' go':''}" data-act="qclaim" data-k="all"${all?'':' disabled'}>Claim</button>`}</li></ul>
@@ -877,7 +897,11 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
-const NEWS=[{id:1,date:'Dec 20',items:[
+const NEWS=[{id:2,date:'Dec 20 (evening)',items:[
+  ['Achievements','Lifetime goals for stages, levels, the Endless Rift, Arena ranks and Mythic finds, paying gems, Valor and new titles. Find them in the Quests window (scroll button), Achievements tab.'],
+  ['Tips for new heroes','Short tips on the camp screen show new players what to do next. Tap Skip tips to turn them off.'],
+  ['Instant salvage','Salvaged items vanish the moment you tap, and no longer come back.']]},
+ {id:1,date:'Dec 20',items:[
   ['Daily Quests','Six goals a day with rewards, plus a bonus for finishing all six. Tap the scroll button at the top right; tap a quest to go straight there.'],
   ['Guide rewards','Read each section of the Guide and claim 5 gems at the bottom: 30 gems in all.'],
   ['Arena','Duel other players\' heroes (or CPU heroes built like you) to climb from Bronze to Valhalla\'s Gate.'],
@@ -1490,6 +1514,8 @@ document.addEventListener('click',e=>{
   if(a==='info')return infoView();
   if(a==='quests')return questView();
   if(a==='qgo')return questGo(b.dataset.k);
+  if(a==='qtab'){qtab=b.dataset.t;return questView()}
+  if(a==='aclaim'){b.disabled=true;api('ach',{k:b.dataset.k}).then(r=>{say(`Achievement reward: ${r.reward}!`);sfx('bell',.8);questView();if(!$('homeView').hidden)drawHome()}).catch(()=>questView());return}
   if(a==='gclaim'){b.disabled=true;api('guide',{k:b.dataset.k}).then(r=>{say(r.reward?`Guide reward: ${r.reward}! You have ${NET.gems} gems.`:'Already claimed for this section.');if(r.reward)sfx('bell',.7);infoView();if(!$('homeView').hidden)drawHome()}).catch(()=>infoView());return}
   if(a==='qclaim'){b.disabled=true;api('quest',{k:b.dataset.k}).then(r=>{say(`Quest reward: ${r.reward}.`);sfx('bell',.7);questView();if(!$('homeView').hidden)drawHome()}).catch(()=>questView());return}
   if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}

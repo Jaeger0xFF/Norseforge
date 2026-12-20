@@ -304,6 +304,34 @@ function qClaim(H: G.State, k: string) {
   }
 }
 
+/* ---------- achievements: lifetime goals, each paid once; gem rewards are recorded in ach_claims so they can't repeat ---------- */
+const nLooks = (H: G.State, r: number) => Object.keys(H.ward || {}).filter((k) => k.endsWith('|' + r)).length
+const ACH: { k: string, ok: (H: G.State) => boolean, gems?: number, valor?: number, gold?: number, title?: string }[] = [
+  { k: 'st10', ok: (H) => H.best >= 10, gems: 10 }, { k: 'st25', ok: (H) => H.best >= 25, gems: 15 }, { k: 'st50', ok: (H) => H.best >= 50, gems: 25 },
+  { k: 'st75', ok: (H) => H.best >= 75, gems: 40 }, { k: 'st100', ok: (H) => H.best >= 100, gems: 60, title: 'Mountain Breaker' },
+  { k: 'lv25', ok: (H) => H.lvl >= 25, valor: 50 }, { k: 'lv50', ok: (H) => H.lvl >= 50, valor: 100 }, { k: 'lv100', ok: (H) => H.lvl >= 100, valor: 250, title: 'Ageless' },
+  { k: 'rf25', ok: (H) => H.endless.best >= 25, valor: 50 }, { k: 'rf50', ok: (H) => H.endless.best >= 50, valor: 100 },
+  { k: 'rf100', ok: (H) => H.endless.best >= 100, gems: 50, title: 'Riftwalker' },
+  { k: 'ar1', ok: (H) => (H.arena.top || 0) >= 1, valor: 50 }, { k: 'ar2', ok: (H) => (H.arena.top || 0) >= 2, valor: 100 },
+  { k: 'ar3', ok: (H) => (H.arena.top || 0) >= 3, gems: 30 }, { k: 'ar4', ok: (H) => (H.arena.top || 0) >= 4, gems: 60 },
+  { k: 'lg1', ok: (H) => nLooks(H, 3) >= 1, gold: 100 }, { k: 'my1', ok: (H) => nLooks(H, 4) >= 1, gems: 20, title: 'Mythbearer' },
+  { k: 'my5', ok: (H) => nLooks(H, 4) >= 5, gems: 40 }]
+async function achClaim(uid: string, H: G.State, k: string, cache: any) {
+  const A = ACH.find((x) => x.k === k); if (!A) no('Unknown achievement.')
+  H.ach = H.ach || {}; if (H.ach[k]) no('Already claimed.'); if (!A!.ok(H)) no('Not reached yet.')
+  const got: string[] = []
+  if (A!.gems) {
+    // the database step runs once even if the save has to be retried
+    if (cache.paid === undefined) { const { data, error } = await admin.rpc('claim_ach_for', { p_user: uid, p_ach: k, p_gems: A!.gems }); if (error) throw error; cache.paid = data !== null }
+    if (cache.paid) got.push(`${A!.gems} gems`)
+  }
+  if (A!.valor) { H.valor += A!.valor; got.push(`${A!.valor} Valor`) }
+  if (A!.gold) { const g = A!.gold * Math.max(1, H.best); H.gold += g; got.push(`${g} gold`) }
+  if (A!.title) { H.titles['ach_' + k] = A!.title; got.push(`the title "${A!.title}"`) }
+  H.ach[k] = true
+  return { reward: got.join(' and ') || 'nothing new (already given)' }
+}
+
 /* ---------- actions ---------- */
 function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G.need(H.lvl)) { H.xp -= G.need(H.lvl); H.lvl++; H.pts += 5; up++ } return up }
 
@@ -430,7 +458,7 @@ function act(H: G.State, a: string, b: any): any {
     }
     case 'prefs': { if (b.autoScrap != null) H.autoScrap = !!b.autoScrap; if (b.lairT != null) H.lairT = int(b.lairT, 1, Math.max(1, H.stage - 1)); return {} }
     case 'reset': {
-      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title, guide: H.guide }
+      const keep = { stashBonus: H.stashBonus, bonus: H.bonus, keys: Math.max(1, H.keys), titles: H.titles, title: H.title, guide: H.guide, ach: H.ach }
       const F = G.fresh(); Object.keys(H).forEach((k) => delete (H as any)[k]); Object.assign(H, F, keep); G.starter(H); return {}
     }
     default: no('Unknown action.')
@@ -473,6 +501,7 @@ Deno.serve(async (req) => {
     }
     mark('before')
     // the gem wallet is read alongside the hero rather than after the save
+    const achCache: any = {}
     const walletQ = Promise.resolve(admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle())
     for (let tries = 0; tries < 4; tries++) {
       const { H, v } = await loadState(uid)
@@ -481,6 +510,7 @@ Deno.serve(async (req) => {
       if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
       else if (a === 'guide') { H.guide = H.guide || {}; H.guide[extra.guide] = true; out.reward = extra.paid ? '5 gems' : '' }
+      else if (a === 'ach') out = await achClaim(uid, H, String(body.k || ''), achCache)
       else if (a === 'arena') out = await arenaOpen(uid, H)
       else if (a === 'fight' && body.mode === 'arena') out = await arenaFight(uid, H, body)
       else if (a === 'fight') out = runFight(H, body)
@@ -495,7 +525,7 @@ Deno.serve(async (req) => {
         a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade' ? board(uid, H) : null]).catch((e) => console.error('boards', e))
       const ER = (globalThis as any).EdgeRuntime
       if (ER && ER.waitUntil) ER.waitUntil(boards); else await boards
-      const { data: w } = a === 'shop' || a === 'guide' ? await admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle() : await walletQ
+      const { data: w } = a === 'shop' || a === 'guide' || a === 'ach' ? await admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle() : await walletQ
       mark('after')
       // ver: the save number, so the game can ignore a reply older than one it has already shown
       const resp = json({ ok: true, ver: changed ? v + 1 : v, state: H, ...extra, ...out, wallet: w ? w.gems : 0, guest: !!user.is_anonymous, email: user.email ?? null })
