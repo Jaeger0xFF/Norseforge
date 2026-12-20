@@ -30,6 +30,8 @@ async function whoIs(req: Request, sbFallback: () => Promise<any>) {
     const u = await sbFallback(); return u ? { id: u.id, is_anonymous: !!u.is_anonymous, email: u.email ?? null } : null
   }
 }
+// timing: each request logs how long its steps took (auth, before, load, work, save, after), so slow steps can be found
+let WARM = false
 class Nope extends Error {}
 const no = (m: string) => { throw new Nope(m) }
 const int = (v: unknown, lo: number, hi: number) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo }
@@ -437,13 +439,18 @@ function act(H: G.State, a: string, b: any): any {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  const T0 = performance.now(), tm: Record<string, number> = {}, cold = !WARM; WARM = true
+  let last = T0; const mark = (k: string) => { const n = performance.now(); tm[k] = Math.round(n - last); last = n }
+  let act_ = ''
   try {
     const user = await whoIs(req, async () => {
       const sb = createClient(URL_, envKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } })
       const { data } = await sb.auth.getUser(); return data.user
     })
+    mark('auth')
     if (!user) return json({ error: 'Please sign in first.' }, 401)
     const uid = user.id, body = await req.json().catch(() => ({})), a = String(body.action || 'state')
+    act_ = a + (body.mode ? ':' + body.mode : '')
     const extra: any = {}
     if (a === 'state') {
       // daily key and the one-time sign-up bonus are claimed here, by the server clock
@@ -464,8 +471,10 @@ Deno.serve(async (req) => {
       if (error) throw error
       extra.guide = sec; extra.paid = left !== null
     }
+    mark('before')
     for (let tries = 0; tries < 4; tries++) {
       const { H, v } = await loadState(uid)
+      mark('load')
       let out: any = {}, titleCheck: string | null = null
       if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
@@ -474,14 +483,20 @@ Deno.serve(async (req) => {
       else if (a === 'fight' && body.mode === 'arena') out = await arenaFight(uid, H, body)
       else if (a === 'fight') out = runFight(H, body)
       else out = act(H, a, body)
+      mark('work')
       const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null
       if (changed && !(await saveState(uid, H, v))) continue
+      mark('save')
       // leaderboards and the gem wallet at the same time rather than one after another
       const [, , { data: w }] = await Promise.all([
         a === 'fight' && out.endless ? endlessBoard(uid, H, out.endless.week, out.endless.reached) : null,
         a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade' ? board(uid, H) : null,
         admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle()])
-      return json({ ok: true, state: H, ...extra, ...out, wallet: w ? w.gems : 0, guest: !!user.is_anonymous, email: user.email ?? null })
+      mark('after')
+      const resp = json({ ok: true, state: H, ...extra, ...out, wallet: w ? w.gems : 0, guest: !!user.is_anonymous, email: user.email ?? null })
+      tm.json = Math.round(performance.now() - last)
+      console.log('timing ' + JSON.stringify({ a: act_, cold, total: Math.round(performance.now() - T0), ...tm }))
+      return resp
     }
     return json({ error: 'Busy, please try again.' }, 409)
   } catch (e) {

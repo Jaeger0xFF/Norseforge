@@ -290,7 +290,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 @keyframes hlspin{to{transform:rotate(360deg)}}@keyframes hlbar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){.hl-ring,.hl-bar i{animation:none}}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.ctop .gbtn{position:relative}.gtab{position:relative}.gdot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0303a;box-shadow:0 0 0 2px #1a0d08}.gclaim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:18px 0 6px;padding:12px;border:1px solid #c9a24a;border-radius:10px;background:#24180c}.gclaim span{font-size:13px;color:#cfb08a}.gclaim.done{border-color:#3e6b3e;background:#142014;color:#9fe0a0;font-size:14px}.qbadge.ready{background:#2fa84f;animation:qpulse 1.2s ease-in-out infinite}@keyframes qpulse{50%{transform:scale(1.18)}}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.ctop .gbtn{position:relative}.gtab{position:relative}.gdot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0303a;box-shadow:0 0 0 2px #1a0d08}.gclaim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:18px 0 6px;padding:12px;border:1px solid #c9a24a;border-radius:10px;background:#24180c}.gclaim span{font-size:13px;color:#cfb08a}.gclaim.done{border-color:#3e6b3e;background:#142014;color:#9fe0a0;font-size:14px}.qbadge.ready{background:#2fa84f;animation:qpulse 1.2s ease-in-out infinite}@keyframes qpulse{50%{transform:scale(1.18)}}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news{list-style:none;padding:0;margin:10px 0;display:grid;gap:9px}.news li{display:grid;gap:2px;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news b{color:#ffd27a}.news span{font-size:14px;color:#e8d6bd}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
 .cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
@@ -379,7 +379,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
 <div class="over" id="infoM" role="dialog" aria-modal="true" aria-label="Guide"><div class="box guide"><div class="shead"><h2>Guide</h2><button class="btn sm" data-act="infoX">Close</button></div><div class="filters" id="infoTabs"></div><div id="infoBody"></div></div></div>
-<div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div>
+<div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div><p><button class="btn sm" data-act="news">What's new</button></p>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
   <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
 </div></div>
@@ -861,7 +861,23 @@ function arenaBG(m){
     <rect width="400" height="260" fill="url(#vig)"/><defs><radialGradient id="vig" cx=".5" cy=".55" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs></svg>`;
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
+/* What's new: shown once per update on the camp screen; the newest entry goes first */
+const NEWS=[{id:1,date:'Dec 20',items:[
+  ['Daily Quests','Six goals a day with rewards, plus a bonus for finishing all six. Tap the scroll button at the top right; tap a quest to go straight there.'],
+  ['Guide rewards','Read each section of the Guide and claim 5 gems at the bottom: 30 gems in all.'],
+  ['Arena','Duel other players\' heroes (or CPU heroes built like you) to climb from Bronze to Valhalla\'s Gate.'],
+  ['Crystal Golem','Now fights with a crystal staff and raises it to call up crystal spikes.'],
+  ['Faster','Fights and menus load quicker, and stat points count the moment you tap.'],
+  ['Fixes','Weapons and shields face the right way, the Great Helm shows, hair stays under helmets, and long fights no longer push your hero off screen.']]}];
+const newsSeen=()=>{try{return +localStorage.getItem('nf_news')||0}catch(e){return 0}};
+function newsView(){
+  const n=NEWS[0]; try{localStorage.setItem('nf_news',n.id)}catch(e){}
+  openM(`<div class="cust"><h3>What's new</h3><p class="sub">Update · ${n.date}</p><ul class="news">${n.items.map(([t,d])=>`<li><b>${t}</b><span>${d}</span></li>`).join('')}</ul><div class="acts"><button class="btn go" data-act="close">Let's go</button></div></div>`);
+}
+let newsTried=false;
+function maybeNews(){ if(newsTried||!H.made||$('modal').classList.contains('on'))return; newsTried=true; if(newsSeen()<NEWS[0].id)setTimeout(()=>{if(!$('modal').classList.contains('on')&&!$('homeView').hidden)newsView()},600) }
 function drawHome(){
+  maybeNews();
   $('scene').innerHTML=sceneSVG();
   $('homeView').classList.toggle('c3',!!$('scene3'));
   const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;drawHome()});
@@ -1438,6 +1454,7 @@ document.addEventListener('click',e=>{
   if(a==='qclaim'){b.disabled=true;api('quest',{k:b.dataset.k}).then(r=>{say(`Quest reward: ${r.reward}.`);sfx('bell',.7);questView();if(!$('homeView').hidden)drawHome()}).catch(()=>questView());return}
   if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}
   if(a==='infoX')return $('infoM').classList.remove('on');
+  if(a==='news'){$('setM').classList.remove('on');return newsView()}
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combineAll'){b.disabled=true;api('combineAll').then(r=>{const m=Object.entries(r.made).map(([k,n])=>`${n} ${gemName(k)}`).join(', ');say(`Combined for ${r.gold} gold: ${m}.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
