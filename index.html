@@ -290,7 +290,13 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 @keyframes hlspin{to{transform:rotate(360deg)}}@keyframes hlbar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){.hl-ring,.hl-bar i{animation:none}}
 #homeView.c3 .portals{display:none}#homeView.c3 .scene{height:clamp(420px,74vh,660px)}
-.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.ctop .gbtn{position:relative}.gtab{position:relative}.gdot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0303a;box-shadow:0 0 0 2px #1a0d08}.gclaim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:18px 0 6px;padding:12px;border:1px solid #c9a24a;border-radius:10px;background:#24180c}.gclaim span{font-size:13px;color:#cfb08a}.gclaim.done{border-color:#3e6b3e;background:#142014;color:#9fe0a0;font-size:14px}.qbadge.ready{background:#2fa84f;animation:qpulse 1.2s ease-in-out infinite}@keyframes qpulse{50%{transform:scale(1.18)}}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news{list-style:none;padding:0;margin:10px 0;display:grid;gap:9px}.news li{display:grid;gap:2px;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news b{color:#ffd27a}.news span{font-size:14px;color:#e8d6bd}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
+.ctop{position:absolute;top:10px;right:10px;z-index:3;display:grid;grid-template-columns:38px 38px;gap:6px}.ctop .qbtn{grid-area:2/1;position:relative}.ctop .gbtn{position:relative}.gtab{position:relative}.gdot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e0303a;box-shadow:0 0 0 2px #1a0d08}.gclaim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:18px 0 6px;padding:12px;border:1px solid #c9a24a;border-radius:10px;background:#24180c}.gclaim span{font-size:13px;color:#cfb08a}.gclaim.done{border-color:#3e6b3e;background:#142014;color:#9fe0a0;font-size:14px}.qbadge.ready{background:#2fa84f;animation:qpulse 1.2s ease-in-out infinite}@keyframes qpulse{50%{transform:scale(1.18)}}.qbadge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#e0303a;color:#fff;font:700 11px/17px system-ui;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #1a0d08}.qlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}.qlist li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}#tipBox{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(380px,calc(100% - 24px));z-index:55;background:#1f140d;border:2px solid #e8b04a;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px #000a;animation:tipin .3s ease-out}
+#tipBox .tt{color:#ffd27a;font-size:16px}#tipBox p{margin:6px 0 10px;font-size:14px;line-height:1.4;color:#f0e2cc}#tipBox .ta{display:flex;align-items:center;gap:8px}#tipBox .ta span{flex:1;text-align:center;font-size:12px;color:#b8996f}
+@keyframes tipin{from{opacity:0;transform:translate(-50%,12px)}}
+.coach{position:relative;z-index:6;animation:coach 1.3s ease-in-out infinite!important;box-shadow:0 0 0 3px #ffd27a,0 0 18px 6px #ffb84a!important;border-radius:12px}
+@keyframes coach{50%{box-shadow:0 0 0 5px #ffd27a,0 0 28px 10px #ffb84a}}
+@media (prefers-reduced-motion:reduce){.coach,#tipBox{animation:none!important}}
+.news{list-style:none;padding:0;margin:10px 0;display:grid;gap:9px}.news li{display:grid;gap:2px;background:#1c120c;border:1px solid #4a3020;border-radius:10px;padding:9px 11px}.news b{color:#ffd27a}.news span{font-size:14px;color:#e8d6bd}.qlist .qn{font-weight:700}.qlist .qgo{all:unset;cursor:pointer;font-weight:700;color:#ffe0a8;text-align:left}.qlist .qgo:hover,.qlist .qgo:focus-visible{text-decoration:underline;outline:none}.qlist .qgo span{color:#c9892a}.qlist .qr{grid-column:1;font-size:13px;color:#cfb08a}.qlist .qbar{grid-column:1;height:6px;border-radius:3px;background:#3a2618;overflow:hidden}.qlist .qbar i{display:block;height:100%;background:linear-gradient(90deg,#c9892a,#ffd27a)}.qlist button{grid-column:2;grid-row:1/4}.qlist li.done{opacity:.6}.qlist li.bonus{border-color:#c9a24a;background:#24180c}.ctop .rot{grid-area:1/1}.ctop [data-act=settings]{grid-area:1/2}.ctop [data-act=info]{grid-area:2/2}
 .cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
@@ -885,8 +891,33 @@ function newsView(){
 }
 let newsTried=false;
 function maybeNews(){ if(newsTried||!H.made||$('modal').classList.contains('on'))return; newsTried=true; if(newsSeen()<NEWS[0].id)setTimeout(()=>{if(!$('modal').classList.contains('on')&&!$('homeView').hidden)newsView()},600) }
+/* New-player tips: one at a time, on the camp screen, when each becomes useful. Seen tips are remembered on this device. */
+const TIPS=[
+  {k:'start',sel:'[data-act=mode][data-m=main]',when:()=>H.best<=1,t:'Welcome, warrior!',d:'Tap <b>Main Path</b> to start your first fight. Your hero fights on their own: just watch and collect the loot.'},
+  {k:'gear',sel:'[data-act=hero]',when:()=>H.items.length>1,t:'You found gear!',d:'Tap your <b>hero</b> to open your gear, then tap an item to see it and equip it. The colour shows its rarity.'},
+  {k:'stats',sel:'[data-act=hero]',when:()=>H.pts>0,t:'Stat points to spend',d:'Open your <b>hero</b> and spend them: <b>Strength</b> for damage, <b>Dexterity</b> for critical hits, <b>Vitality</b> for life.'},
+  {k:'boss',sel:'[data-act=mode][data-m=boss]',when:()=>H.keys>0&&H.stage>=2,t:'You have a boss key',d:'The <b>Boss Lair</b> is one tough fight with much better loot. Each try uses a key.'},
+  {k:'quests',sel:'[data-act=quests]',when:()=>H.best>=3,t:'Daily Quests',d:'Six goals a day, each with a reward. Tap a quest to go straight there.'},
+  {k:'mine',sel:'[data-act=mode][data-m=gem]',when:()=>H.best>=4,t:'The Crystal Mine',d:'Golems here drop <b>crystals</b>. Put them into the sockets on your gear for extra stats.'},
+  {k:'guide',sel:'[data-act=info]',when:()=>H.best>=5,t:'The Guide',d:'Explains drop odds, powers and crystals, and every section pays <b>5 gems</b> for reading it.'},
+  {k:'hall',sel:'[data-act=hall]',when:()=>H.best>=6,t:'The Mead Hall',d:'Home of the <b>Arena</b>: duel other players\' heroes and climb to Valhalla\'s Gate.'}];
+const tipsSeen=()=>{try{return JSON.parse(localStorage.getItem('nf_tips')||'{}')}catch(e){return {}}};
+const tipsSave=o=>{try{localStorage.setItem('nf_tips',JSON.stringify(o))}catch(e){}};
+let tipNow=null;
+function tipClear(){document.querySelectorAll('.coach').forEach(e=>e.classList.remove('coach'));const b=$('tipBox');if(b)b.remove();tipNow=null}
+function tipCheck(){
+  const S=tipsSeen(); if(S.off||!H.made||R.on||$('homeView').hidden||$('modal').classList.contains('on')||document.querySelector('.over.on'))return tipClear();
+  const T=TIPS.find(x=>!S[x.k]&&x.when()); if(!T)return tipClear();
+  const el=document.querySelector(T.sel); if(!el)return;
+  if(tipNow!==T.k){tipClear();tipNow=T.k;
+    const n=TIPS.filter(x=>!S[x.k]).length, box=document.createElement('div'); box.id='tipBox'; box.setAttribute('role','status');
+    box.innerHTML=`<b class="tt">${T.t}</b><p>${T.d}</p><div class="ta"><button class="btn sm" data-act="tipoff">Skip tips</button><span>${TIPS.length-n+1} of ${TIPS.length}</span><button class="btn sm go" data-act="tipok">Got it</button></div>`;
+    document.body.appendChild(box);}
+  el.classList.add('coach');
+}
+function tipDone(all){const S=tipsSeen();if(all)S.off=1;else if(tipNow)S[tipNow]=1;tipsSave(S);tipClear();if(!all)setTimeout(tipCheck,400)}
 function drawHome(){
-  maybeNews();
+  maybeNews(); setTimeout(tipCheck,700);
   $('scene').innerHTML=sceneSVG();
   $('homeView').classList.toggle('c3',!!$('scene3'));
   const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;drawHome()});
@@ -1463,6 +1494,9 @@ document.addEventListener('click',e=>{
   if(a==='qclaim'){b.disabled=true;api('quest',{k:b.dataset.k}).then(r=>{say(`Quest reward: ${r.reward}.`);sfx('bell',.7);questView();if(!$('homeView').hidden)drawHome()}).catch(()=>questView());return}
   if(a==='itab'){itab=b.dataset.t;$('infoBody').scrollTop=0;return infoView()}
   if(a==='infoX')return $('infoM').classList.remove('on');
+  if(a==='tipok')return tipDone(false);
+  if(a==='tipoff')return tipDone(true);
+  if(tipNow&&b.classList.contains('coach'))tipDone(false);
   if(a==='news'){$('setM').classList.remove('on');return newsView()}
   if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
