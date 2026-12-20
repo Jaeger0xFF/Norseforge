@@ -18,6 +18,8 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 // instead of asking the auth server on every request: that extra trip was a big part of the wait.
 const PUB_URL = URL_.startsWith('https://') ? URL_ : 'https://alolmscwphqmrodbzvkc.supabase.co'
 const JWKS = createRemoteJWKSet(new URL(PUB_URL + '/auth/v1/.well-known/jwks.json'))
+// fetch the keys while the server starts, rather than when the first request is already waiting
+try { (JWKS as any).reload?.().catch?.(() => {}) } catch (_e) { /* fetched on first use instead */ }
 async function whoIs(req: Request, sbFallback: () => Promise<any>) {
   const tok = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   if (!tok) return null
@@ -85,8 +87,8 @@ function importOld(old: any): G.State | null {
   return H
 }
 
-async function loadState(uid: string) {
-  const { data, error } = await admin.from('game_state').select('state,version').eq('user_id', uid).maybeSingle()
+async function loadState(uid: string, pre?: Promise<any> | null) {
+  const { data, error } = await (pre ?? admin.from('game_state').select('state,version').eq('user_id', uid).maybeSingle())
   if (error) throw error
   if (data) return { H: norm(data.state), v: data.version as number }
   let H: G.State | null = null
@@ -471,6 +473,11 @@ Deno.serve(async (req) => {
   let last = T0; const mark = (k: string) => { const n = performance.now(); tm[k] = Math.round(n - last); last = n }
   let act_ = ''
   try {
+    // who the token claims to be, read without checking yet: only used to start reading that hero early
+    let claimed = ''
+    try { const t = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').split('.')[1]; claimed = JSON.parse(atob(t.replace(/-/g, '+').replace(/_/g, '/'))).sub || '' } catch (_e) { /* no early read */ }
+    const early = /^[0-9a-f-]{36}$/.test(claimed) ? Promise.resolve(admin.from('game_state').select('state,version').eq('user_id', claimed).maybeSingle()) : null
+    early?.catch(() => {})
     const user = await whoIs(req, async () => {
       const sb = createClient(URL_, envKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } })
       const { data } = await sb.auth.getUser(); return data.user
@@ -480,11 +487,6 @@ Deno.serve(async (req) => {
     const uid = user.id, body = await req.json().catch(() => ({})), a = String(body.action || 'state')
     act_ = a + (body.mode ? ':' + body.mode : '')
     const extra: any = {}
-    if (a === 'state') {
-      // daily key and the one-time sign-up bonus are claimed here, by the server clock
-      const [{ data: daily }, { data: bonus }] = await Promise.all([admin.rpc('claim_daily_for', { p_user: uid }), admin.rpc('claim_signup_bonus_for', { p_user: uid })])
-      if (daily) extra.daily = true; if (bonus) extra.bonus = true
-    }
     if (a === 'shop') {
       const item = String(body.item); if (user.is_anonymous) return json({ error: 'Add your email to use the store.' }, 400)
       const { data: left, error } = await admin.rpc('spend_gems_for', { p_user: uid, p_item: item })
@@ -503,11 +505,25 @@ Deno.serve(async (req) => {
     // the gem wallet is read alongside the hero rather than after the save
     const achCache: any = {}
     const walletQ = Promise.resolve(admin.from('wallets').select('gems').eq('user_id', uid).maybeSingle())
+    let login: any = null
     for (let tries = 0; tries < 4; tries++) {
-      const { H, v } = await loadState(uid)
+      const { H, v } = await loadState(uid, tries === 0 && user.id === claimed ? early : null)
       mark('load')
-      let out: any = {}, titleCheck: string | null = null
-      if (a === 'state') { if (extra.daily) H.keys++; if (extra.bonus) H.keys++; titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck }
+      let out: any = {}, titleCheck: string | null = null, marked = false
+      if (a === 'state') {
+        // the daily key and the one-time sign-up bonus are claimed by the server clock, but only asked for when
+        // the save says they may be due: most launches skip both database calls
+        if (!login) {
+          const today = chiDay(), H0: any = H, needDaily = H0.loginDay !== today, needBonus = !user.is_anonymous && !(H.bonus as any).signup
+          const [d, b] = await Promise.all([needDaily ? admin.rpc('claim_daily_for', { p_user: uid }) : null, needBonus ? admin.rpc('claim_signup_bonus_for', { p_user: uid }) : null])
+          login = { today, needDaily, needBonus, daily: !!d?.data, bonus: !!b?.data }
+          if (login.daily) extra.daily = true; if (login.bonus) extra.bonus = true
+        }
+        if (login.daily) H.keys++; if (login.bonus) H.keys++
+        if (login.needDaily) { (H as any).loginDay = login.today; marked = true }
+        if (login.needBonus && (login.bonus || user.email)) { (H.bonus as any).signup = true; marked = true }
+        titleCheck = await weeklyTitles(uid, H); if (titleCheck) extra.title = titleCheck
+      }
       else if (a === 'shop') { if (extra.item === 'key') H.keys++; if (extra.item === 'stash') H.stashBonus = (H.stashBonus || 0) + 10; if (extra.item === 'gold') { out.gold = 250 * Math.max(1, H.stage); H.gold += out.gold } }
       else if (a === 'guide') { H.guide = H.guide || {}; H.guide[extra.guide] = true; out.reward = extra.paid ? '5 gems' : '' }
       else if (a === 'ach') out = await achClaim(uid, H, String(body.k || ''), achCache)
@@ -516,7 +532,7 @@ Deno.serve(async (req) => {
       else if (a === 'fight') out = runFight(H, body)
       else out = act(H, a, body)
       mark('work')
-      const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null
+      const changed = a !== 'state' || extra.daily || extra.bonus || titleCheck !== null || marked
       if (changed && !(await saveState(uid, H, v))) continue
       mark('save')
       // leaderboards are updated after the reply goes out, so the player does not wait for them
