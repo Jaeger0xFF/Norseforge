@@ -100,6 +100,7 @@ h1{font-size:30px;line-height:1.05;flex:1 1 200px;color:var(--gold)}
     <span class="chip" style="color:#b9a6ff">Scrap<b id="cScrap">0</b></span>
     <span class="chip" style="color:#ff8f6b">Keys<b id="cKeys">1</b></span>
     <span class="chip" style="color:#c49bff">Valor<b id="cValor">0</b></span>
+    <span class="chip" style="color:#7fe0ff" id="cGemsChip" hidden>Gems<b id="cGems">0</b></span>
   </div>
   <div class="xp" title="Experience"><i id="xpBar"></i></div>
 </header>
@@ -464,7 +465,7 @@ addEventListener('pagehide',()=>{if(ptQ.str||ptQ.dex||ptQ.vit){clearTimeout(ptT)
 async function api(action,body={},keep=false){
   if(!window.NET||!NET.ready){say('Still connecting to the server…');throw new Error('offline')}
   busy++;document.body.classList.add('busy');
-  try{const r=await NET.call(action,body);if(!keep)setState(r);else if(window.NET)NET.gems=r.wallet;return r}
+  try{const r=await NET.call(action,body);if(!keep)setState(r);else if(window.NET)NET.gems=r.wallet;drawHeader();return r}
   catch(e){say(e.message||'Something went wrong. Try again.');throw e}
   finally{if(!--busy)document.body.classList.remove('busy')}
 }
@@ -623,6 +624,8 @@ function slotBtn(sl){
 }
 function drawHeader(){
   $('cLvl').textContent=H.lvl; $('cStage').textContent=H.stage; $('cGold').textContent=H.gold; $('cScrap').textContent=H.scrap; $('cKeys').textContent=H.keys; $('cValor').textContent=H.valor||0;
+  // gems live in the account wallet, not the hero: shown once the server has sent the count
+  if(window.NET&&NET.gems!=null){$('cGems').textContent=NET.gems;$('cGemsChip').hidden=false}
   $('xpBar').style.width=Math.min(100,100*H.xp/need(H.lvl))+'%';
 }
 function drawSheet(){
@@ -1524,7 +1527,7 @@ document.addEventListener('click',e=>{
   if(a==='tipoff')return tipDone(true);
   if(tipNow&&b.classList.contains('coach'))tipDone(false);
   if(a==='news'){$('setM').classList.remove('on');return newsView()}
-  if(a==='settings'){$('setM').classList.add('on');$('setX').focus();return}
+  if(a==='settings'){if(window.NET&&NET.render)NET.render();$('setM').classList.add('on');$('setX').focus();return}
   if(a==='tab'){tab=b.dataset.t;return drawStash()}
   if(a==='combineAll'){b.disabled=true;api('combineAll').then(r=>{const m=Object.entries(r.made).map(([k,n])=>`${n} ${gemName(k)}`).join(', ');say(`Combined for ${r.gold} gold: ${m}.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
   if(a==='shatter'){b.disabled=true;api('shatter',{g:b.dataset.g,n:+b.dataset.n}).then(r=>{say(`Shattered ${r.n} for ${r.scrap} scrap.`);drawHeader();drawStash()}).catch(()=>{b.disabled=false});return}
@@ -2697,6 +2700,7 @@ async function start(){
     if(a==='spend'){b.disabled=true;const it=b.dataset.i;try{const r=await N.call('shop',{item:it});AS.setState(r);note('Bought! '+({key:'+1 boss key',stash:'+10 stash slots',gold:'+'+r.gold+' gold'})[it])}catch(err){note(err.message)}b.disabled=false}
   });
 }
+N.render=()=>render();
 function render(){
   if(N.state!=='on')return;
   const msg=N.note?`<p class="netmsg" role="status">${esc(N.note)}</p>`:'';
