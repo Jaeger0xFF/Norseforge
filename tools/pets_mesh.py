@@ -77,29 +77,3 @@ def draw(ax,T,title,yaw=.5,pitch=.15,lim=(-1.6,1.6,-.1,3.0)):
     sh=.42+.58*max(0,(n/nn)@np.array([.3,.6,.75]));P.append(q[:,:2]);Cs.append(np.clip(col*sh,0,1));Z.append(q[:,2].mean())
   o=np.argsort(Z);ax.add_collection(PolyCollection([P[i] for i in o],facecolors=[Cs[i] for i in o],edgecolors='none'))
   ax.set_xlim(lim[0],lim[1]);ax.set_ylim(lim[2],lim[3]);ax.set_aspect('equal');ax.axis('off');ax.set_title(title,fontsize=9)
-def ico(r,det):
-  t=(1+5**.5)/2;V=[np.array(v,float) for v in[(-1,t,0),(1,t,0),(-1,-t,0),(1,-t,0),(0,-1,t),(0,1,t),(0,-1,-t),(0,1,-t),(t,0,-1),(t,0,1),(-t,0,-1),(-t,0,1)]]
-  F=[(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)]
-  T=[tuple(V[i] for i in f) for f in F]
-  for _ in range(det):
-    N=[]
-    for a,b,c in T:
-      ab,bc,ca=(a+b)/2,(b+c)/2,(c+a)/2;N+=[(a,ab,ca),(b,bc,ab),(c,ca,bc),(ab,bc,ca)]
-    T=N
-  return [tuple(v/np.linalg.norm(v)*r for v in t) for t in T]
-EYE={'eye','ir','w'}
-SH.update({'s':lambda a,c='a':sphere(a[0],14,10) if c in EYE else ico(a[0],1 if a[0]>.15 else 0),'c':lambda a,c='a':capsule(a[0],a[1],6),'k':lambda a,c='a':cyl(0.0001,a[0],a[1],int(a[2]) if len(a)>2 else 5),'y':lambda a,c='a':cyl(a[0],a[1],a[2],6),'t':lambda a,c='a':torus(a[0],a[1],10,4)})
-for kk in('b','p'):
-  f=SH[kk];SH[kk]=(lambda f:lambda a,c='a':f(a))(f)
-_build=build
-def build(spec,pose=None):
-  W={'root':np.eye(4)};out=[];C=spec['col']
-  for row in spec['parts']:
-    nm,par,sh,args,p,r,s,col=row
-    if pose and nm in pose: r=[r[i]+pose[nm][i] for i in range(3)]
-    m=W[par]@M4(p,r,s); W[nm]=m
-    if sh=='g': continue
-    c=np.array([int(C[col][i:i+2],16)/255 for i in(1,3,5)])
-    for t in SH[sh](args,col):
-      q=np.array([(m@np.r_[v,1])[:3] for v in t]);out.append((q,c))
-  return out
