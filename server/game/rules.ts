@@ -8,9 +8,12 @@ export const RAR = [
   { n: 'Mythic', a: 4, p: 2, x: 40 }]
 export const SLOTS = ['helmet', 'chest', 'gloves', 'pants', 'boots', 'weapon', 'shield', 'wings']
 const BN: Record<string, string[]> = {
-  helmet: ['Helm', 'Greathelm', 'Coif', 'Hood'], chest: ['Cuirass', 'Hauberk', 'Breastplate', 'Tunic'], gloves: ['Gauntlets', 'Gloves', 'Grips', 'Bracers'],
-  pants: ['Legguards', 'Greaves', 'Trousers', 'Chausses'], boots: ['Boots', 'Sabatons', 'Treads', 'Striders'], weapon: ['Longsword', 'War Axe', 'Mace', 'Seax', 'Bearded Axe'],
+  helmet: ['Helm', 'Greathelm', 'Coif', 'Hood', 'Seeress Hat'], chest: ['Cuirass', 'Hauberk', 'Breastplate', 'Tunic', 'Berserker Pelt', 'Jarl Coat'], gloves: ['Gauntlets', 'Gloves', 'Grips', 'Bracers', 'Jarl Cuffs'],
+  pants: ['Legguards', 'Greaves', 'Trousers', 'Chausses'], boots: ['Boots', 'Sabatons', 'Treads', 'Striders'], weapon: ['Longsword', 'War Axe', 'Mace', 'Seax', 'Bearded Axe', 'Stone Club', 'Jarl Sabre'],
   shield: ['Round Shield', 'Kite Shield', 'Buckler', 'Tower Shield'], wings: ['Feathered Wings', 'Bone Wings', 'Ember Wings', 'Void Wings', 'Crystal Wings'] }
+// Legendary and Mythic gear can also come from the Dread (black knight) or Rime (frost) sets
+const BN3: Record<string, string[]> = { helmet: ['Dread Helm'], chest: ['Dread Plate', 'Rime Plate'], gloves: ['Dread Gauntlets', 'Rime Fists'], pants: ['Dread Legplates', 'Rime Legguards'],
+  boots: ['Dread Sabatons', 'Rime Stompers'], weapon: ['Dread Blade', 'Dread Greatsword', 'Rime Axe', 'Rime Greataxe'], shield: ['Dread Shield'] }
 export const AF: Record<string, { a: number, b: number, p: number }> = {
   str: { a: 3, b: 8, p: .8 }, dex: { a: 3, b: 8, p: .8 }, vit: { a: 3, b: 8, p: .8 }, life: { a: 10, b: 25, p: 4 },
   dmg: { a: 1, b: 3, p: .6 }, arm: { a: 3, b: 8, p: 1.5 }, spd: { a: 3, b: 8, p: 0 }, crit: { a: 1.5, b: 5, p: 0 },
@@ -103,7 +106,7 @@ function rollR(boss: boolean, lair: boolean, st: number) {
 export function rollAff(it: any, s: string) { const a = AF[s], g = it.r === 4 || (it.r >= 2 && Math.random() < .08); return { s, v: (rand(a.a, a.b) + a.p * it.st) * (g ? 1.5 : 1) * (scaled(s) ? gearScale(it.st) : 1), g } }
 export function gen(H: State, st: number, boss: boolean, force?: { r: number, slot: string } | null, lair = false) {
   const r = force ? force.r : rollR(boss, lair, st), slot = force ? force.slot : pick(SLOTS), R0 = RAR[r]
-  const it: any = { id: H.next++, slot, r, st, upg: 0, rr: 0, base: BASE[slot].map(([s, v, p]) => ({ s, v: (v + p * st) * (flat(s) ? 1 : gearScale(st)) })), aff: [], pow: [], nm: pick(BN[slot]), new: true }
+  const it: any = { id: H.next++, slot, r, st, upg: 0, rr: 0, base: BASE[slot].map(([s, v, p]) => ({ s, v: (v + p * st) * (flat(s) ? 1 : gearScale(st)) })), aff: [], pow: [], nm: r >= 3 && BN3[slot] && Math.random() < .5 ? pick(BN3[slot]) : pick(BN[slot]), new: true }
   const pool = [...POOL[slot]]
   for (let i = 0; i < R0.a && pool.length; i++) it.aff.push(rollAff(it, pool.splice(Math.floor(Math.random() * pool.length), 1)[0]))
   it.sock = Array(r === 4 ? 2 : r === 3 ? (Math.random() < .5 ? 2 : 1) : r === 2 ? (Math.random() < .3 ? 1 : 0) : r === 1 ? (Math.random() < .1 ? 1 : 0) : 0).fill(null)
