@@ -283,14 +283,15 @@ async function arenaFight(uid: string, H: G.State, body: any) {
 /* ---------- daily quests: six goals that reset at midnight (Chicago); each pays out, and finishing all six pays a bonus ---------- */
 const QUESTS = [
   { k: 'main', need: 3 }, { k: 'rift', need: 1 }, { k: 'boss', need: 1 },
-  { k: 'arena', need: 5 }, { k: 'gem', need: 1 }, { k: 'sock', need: 1 }]
+  { k: 'arena', need: 5 }, { k: 'gem', need: 1 }, { k: 'sock', need: 1 }, { k: 'fjord', need: 2 }]
+const activeQ = (H: G.State) => QUESTS.filter((q) => q.k !== 'fjord' || H.best >= G.FJ_UNLOCK)
 function dq(H: G.State) { const d = chiDay(); if (!H.daily || H.daily.day !== d) H.daily = { day: d, p: {}, got: {} }; return H.daily }
 function qAdd(H: G.State, k: string, n = 1) { const D = dq(H), Q = QUESTS.find((q) => q.k === k)!; D.p[k] = Math.min(Q.need, (D.p[k] || 0) + n) }
 function qClaim(H: G.State, k: string) {
   const D = dq(H), best = Math.max(1, H.best), gem = (t: number) => { const g = G.rollGem(t); H.gems[g] = (H.gems[g] || 0) + 1; return G.gemName(g) }
   if (k === 'all') {
     if (D.got.all) no('Bonus already claimed today.')
-    if (!QUESTS.every((q) => D.got[q.k])) no('Claim all six quests first.')
+    if (!activeQ(H).every((q) => D.got[q.k])) no('Claim all your quests first.')
     D.got.all = true; H.keys++; H.valor += 50; return { reward: '1 boss key and 50 Valor' }
   }
   const Q = QUESTS.find((q) => q.k === k); if (!Q) no('Unknown quest.')
@@ -302,6 +303,7 @@ function qClaim(H: G.State, k: string) {
     case 'boss': return { reward: gem(best) }
     case 'arena': H.valor += 30; return { reward: '30 Valor' }
     case 'gem': return { reward: gem(best + 4) }
+    case 'fjord': H.valor += 30; return { reward: '30 Valor' }
     default: { const g = 40 * best; H.gold += g; return { reward: `${g} gold` } }
   }
 }
@@ -317,7 +319,10 @@ const ACH: { k: string, ok: (H: G.State) => boolean, gems?: number, valor?: numb
   { k: 'ar1', ok: (H) => (H.arena.top || 0) >= 1, valor: 50 }, { k: 'ar2', ok: (H) => (H.arena.top || 0) >= 2, valor: 100 },
   { k: 'ar3', ok: (H) => (H.arena.top || 0) >= 3, gems: 30 }, { k: 'ar4', ok: (H) => (H.arena.top || 0) >= 4, gems: 60 },
   { k: 'lg1', ok: (H) => nLooks(H, 3) >= 1, gold: 100 }, { k: 'my1', ok: (H) => nLooks(H, 4) >= 1, gems: 20, title: 'Mythbearer' },
-  { k: 'my5', ok: (H) => nLooks(H, 4) >= 5, gems: 40 }]
+  { k: 'my5', ok: (H) => nLooks(H, 4) >= 5, gems: 40 },
+  { k: 'fj5', ok: (H) => ((H as any).fjord?.best || 1) > 5, gems: 25, title: 'Knightsbane' }, { k: 'fj25', ok: (H) => ((H as any).fjord?.best || 1) > 25, valor: 150 },
+  { k: 'fj50', ok: (H) => ((H as any).fjord?.best || 1) > 50, gems: 50, title: 'Rimewalker' },
+  { k: 'set6', ok: (H) => Object.values(G.setCount(G.worn(H))).some((n) => n >= 6), gems: 40, title: 'Fully Forged' }]
 async function achClaim(uid: string, H: G.State, k: string, cache: any) {
   const A = ACH.find((x) => x.k === k); if (!A) no('Unknown achievement.')
   H.ach = H.ach || {}; if (H.ach[k]) no('Already claimed.'); if (!A!.ok(H)) no('Not reached yet.')
@@ -337,9 +342,45 @@ async function achClaim(uid: string, H: G.State, k: string, cache: any) {
 /* ---------- actions ---------- */
 function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G.need(H.lvl)) { H.xp -= G.need(H.lvl); H.lvl++; H.pts += 5; up++ } return up }
 
+function runFjord(H: G.State) {
+  if (H.best < G.FJ_UNLOCK) no(`Reach Main Path stage ${G.FJ_UNLOCK} to sail to the Frozen Fjord.`)
+  const F: any = H.fjord = H.fjord || { stage: 1, best: 1 }, stage = F.stage, tier = G.fjTier(stage)
+  const d = G.calc(H, G.worn(H), tier), hasSh = !!G.worn(H).shield, N = 4, encs: any[] = []
+  let hp = d.maxLife, und = false, won = true
+  for (let e = 0; e < N; e++) {
+    const last = e === N - 1, f = G.spawnFjord(tier, stage, last), knight = f.k === 'bknight'
+    const sim = G.fight(d, f, hp, und, hasSh); und = sim.und
+    const enc: any = { foe: { k: f.k, n: f.n, boss: f.boss, max: f.max }, hp0: Math.round(hp * 100) / 100, sh0: sim.sh0, ev: sim.ev, end: sim.end }
+    encs.push(enc)
+    if (!sim.end.win) { won = false; break }
+    const xp = Math.round(14 * tier * (last ? 5 : 1) * (knight ? 1.5 : 1)), gold = Math.round(G.rand(5, 9) * tier * (last ? 6 : 1) * (knight ? 1.5 : 1))
+    H.gold += gold; const ups = gainXP(H, xp)
+    // the Black Knight favours Dread pieces, everything else in the fjord favours Rime
+    const n = knight ? 3 : last ? 2 : (Math.random() < .45 ? 1 : 0), drops: any[] = []
+    for (let i = 0; i < n; i++) drops.push(G.gen(H, tier, last, null, knight, knight ? 'Dread' : 'Rime'))
+    const gems: string[] = []; if (Math.random() < (last ? 1 : .25)) gems.push(G.rollGem(tier))
+    gems.forEach((k) => H.gems[k] = (H.gems[k] || 0) + 1)
+    const key = knight; if (key) H.keys++
+    let auto = 0, sv = 0; const kept: number[] = []
+    drops.forEach((it) => {
+      G.unlock(H, it)
+      if ((H.autoScrap !== false && !G.better(H, it, tier)) || H.items.length >= G.capN(H)) { sv += G.salv(it); auto++ }
+      else { H.items.push(it); kept.push(it.id) }
+    })
+    H.scrap += sv
+    const best = [...drops].sort((a, b) => b.r - a.r)[0]
+    enc.rew = { gold, xp, ups, key, auto, sv, gems: gems.map(G.gemName), kept, best: best ? { name: best.name, r: best.r, n: drops.length } : null,
+      snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap } }
+    if (!last) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .25)
+  }
+  if (won) { F.stage++; F.best = Math.max(F.best, F.stage); qAdd(H, 'fjord') }
+  return { mode: 'fjord', tier, stage, won, encs, maxLife: d.maxLife }
+}
+
 function runFight(H: G.State, body: any): any {
   let m = String(body.mode || 'main'), replay = false, tier: number
   if (m === 'endless') return runEndless(H)
+  if (m === 'fjord') return runFjord(H)
   if (m === 'replay') { if (H.stage < 2) no('Clear stage 1 first.'); m = 'main'; replay = true }
   if (!['main', 'boss', 'gem'].includes(m)) no('Unknown mode.')
   if (m === 'main') tier = replay ? H.stage - 1 : H.stage

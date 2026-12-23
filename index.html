@@ -352,6 +352,13 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 .socks{background:#15120f;border-radius:10px;padding:8px 10px;margin:8px 0}
 .sockrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;font-weight:700}
 .gpick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.setb{margin:8px 0;padding:6px 8px;border-left:3px solid var(--sc);background:#ffffff08;border-radius:6px;font-size:13px;color:var(--mute)}.setb b{color:var(--sc)}.setb .on{color:var(--ink)}.setb .on::before{content:'✓ ';color:var(--sc)}
+#sailOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 60%,#2a4a66,#06101a 70%)}
+#sailOv.on{opacity:1}#sailOv div{text-align:center;font-family:Cinzel,serif;color:#d8f0ff;text-shadow:0 2px 12px #000}#sailOv b{display:block;font-size:28px;letter-spacing:.05em}#sailOv span{font-size:15px;color:#9fc8e8}
+#sailOv::before{content:'';position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff8,transparent),radial-gradient(2px 2px at 70% 20%,#fff8,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#fff6,transparent),radial-gradient(2px 2px at 85% 60%,#fff7,transparent),radial-gradient(1.5px 1.5px at 10% 80%,#fff6,transparent);background-size:220px 220px;animation:snowf 3s linear infinite}
+@keyframes snowf{to{background-position:30px 220px}}
+.snow{animation:snow var(--d) linear infinite;animation-delay:var(--dl);opacity:.85}
+@keyframes snow{0%{transform:translate(0,-40px)}100%{transform:translate(var(--dx),260px)}}
 .odds{font-size:13px;color:var(--mute);margin:10px 0 0}
 </style>
 <section class="chest" aria-label="Stash">
@@ -386,6 +393,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 </style>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
 <div class="over" id="infoM" role="dialog" aria-modal="true" aria-label="Guide"><div class="box guide"><div class="shead"><h2>Guide</h2><button class="btn sm" data-act="infoX">Close</button></div><div class="filters" id="infoTabs"></div><div id="infoBody"></div></div></div>
+<div id="sailOv" aria-hidden="true"><div><b>Setting sail…</b><span>The longship crosses the lava to the Frozen Fjord</span></div></div>
 <div class="over" id="setM" role="dialog" aria-modal="true" aria-label="Settings"><div class="box"><div class="shead"><h2>Settings</h2><button class="btn sm" id="setX">Close</button></div><p><button class="btn sm" data-act="news">What's new</button></p><p class="prow" style="align-items:center;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="mus" id="musBtn">Music: on</button><button class="btn sm" data-act="snd" id="sndBtn2">Sound: on</button><label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)">Music volume <input type="range" id="musVol" min="0" max="100" style="width:120px"></label></p>
   <section class="netp" aria-label="Account and store"><h3>Account &amp; Store</h3><div id="netBody"><p class="sub">Loading…</p></div></section>
   <section class="netp" aria-label="Leaderboard"><h3>Leaderboard</h3><div id="boardBody"><p class="sub">Loading…</p></div></section>
@@ -403,8 +411,15 @@ const BN={helmet:['Helm','Greathelm','Coif','Hood','Seeress Hat'],chest:['Cuiras
   pants:['Legguards','Greaves','Trousers','Chausses'],boots:['Boots','Sabatons','Treads','Striders'],weapon:['Longsword','War Axe','Mace','Seax','Bearded Axe','Stone Club','Jarl Sabre'],
   shield:['Round Shield','Kite Shield','Buckler','Tower Shield'],wings:['Feathered Wings','Bone Wings','Ember Wings','Void Wings','Crystal Wings']};
 // Legendary and Mythic gear can also be part of the Dread (black knight) or Rime (frost) sets
-const BN3={helmet:['Dread Helm'],chest:['Dread Plate','Rime Plate'],gloves:['Dread Gauntlets','Rime Fists'],pants:['Dread Legplates','Rime Legguards'],boots:['Dread Sabatons','Rime Stompers'],
-  weapon:['Dread Blade','Dread Greatsword','Rime Axe','Rime Greataxe'],shield:['Dread Shield']};
+const BN3={helmet:['Dread Helm','Rime Helm'],chest:['Dread Plate','Rime Plate'],gloves:['Dread Gauntlets','Rime Fists'],pants:['Dread Legplates','Rime Legguards'],boots:['Dread Sabatons','Rime Stompers'],
+  weapon:['Dread Blade','Dread Greatsword','Rime Axe','Rime Greataxe'],shield:['Dread Shield','Rime Shield']};
+// set bonuses for pieces of one set worn together (the server applies them in fights)
+const SETB={Dread:{c:'#c0485a',b:[[2,'+10% life steal'],[4,'Your hits may frighten the foe, freezing it in place for a moment'],[6,'+40% damage while below half life']]},
+  Rime:{c:'#7fc8ff',b:[[2,'+15% armor'],[4,'Your hits may freeze the foe, slowing its attacks by 40% for 3 s'],[6,'+50% crit damage against frozen foes']]}};
+const setOf=it=>it&&it.r>=3&&typeof it.nm==='string'?Object.keys(SETB).find(k=>it.nm.startsWith(k+' '))||null:null;
+const setCount=g=>{const n={Dread:0,Rime:0};for(const sl of SLOTS){const k=setOf(g[sl]);if(k)n[k]++}return n};
+const setLines=(k,n)=>`<div class="setb" style="--sc:${SETB[k].c}"><b>${k} set (${n} worn)</b>${SETB[k].b.map(([need,t])=>`<div class="${n>=need?'on':''}">${need} pieces: ${t}</div>`).join('')}</div>`;
+const pickName=(slot,r)=>r>=3&&BN3[slot]&&Math.random()<.5?pick(BN3[slot]):pick(BN[slot]);
 const AF={str:{l:'Strength',a:3,b:8,p:.8},dex:{l:'Dexterity',a:3,b:8,p:.8},vit:{l:'Vitality',a:3,b:8,p:.8},life:{l:'Max Life',a:10,b:25,p:4},
   dmg:{l:'Damage',a:1,b:3,p:.6},arm:{l:'Armor',a:3,b:8,p:1.5},spd:{l:'Attack Speed',a:3,b:8,p:0,pct:1},crit:{l:'Crit Chance',a:1.5,b:5,p:0,pct:1},
   cdmg:{l:'Crit Damage',a:8,b:25,p:0,pct:1},leech:{l:'Life Steal',a:1,b:3,p:0,pct:1},block:{l:'Block Chance',a:3,b:8,p:0,pct:1},dodge:{l:'Dodge Chance',a:2,b:5,p:0,pct:1}};
@@ -423,7 +438,7 @@ const POW={
   crush:{n:'Crushing Blows',d:'Critical hits deal an extra 60% damage.'}};
 const GEM={ruby:{n:'Ruby',c:'#e0303a',s:'life',v:10},sapphire:{n:'Sapphire',c:'#4a78ff',s:'cdmg',v:4},emerald:{n:'Emerald',c:'#2fbf6a',s:'crit',v:1},
   topaz:{n:'Topaz',c:'#f0b030',s:'dmg',v:1},amethyst:{n:'Amethyst',c:'#a259e8',s:'arm',v:4},diamond:{n:'Diamond',c:'#dff4ff',s:'spd',v:1.5}};
-const GT=['Chipped','Flawed','Regular','Flawless','Royal'], GM=[1,2,3.5,5.5,8], ENCS={main:4,boss:1,gem:5};
+const GT=['Chipped','Flawed','Regular','Flawless','Royal'], GM=[1,2,3.5,5.5,8], ENCS={main:4,boss:1,gem:5,fjord:4};
 const gemName=k=>{const [t,i]=k.split(':');return (+i===2?'':GT[i]+' ')+GEM[t].n};
 const gemVal=k=>{const [t,i]=k.split(':');return GEM[t].v*GM[+i]};
 const gemStat=k=>GEM[k.split(':')[0]].s;
@@ -503,7 +518,7 @@ function rollR(boss,lair){
 function rollAff(it,s){const a=AF[s],g=it.r===4||(it.r>=2&&Math.random()<.08);return {s,v:(rand(a.a,a.b)+a.p*it.st)*(g?1.5:1),g}}
 function gen(boss,force,lair){
   const r=force?force.r:rollR(boss,lair), slot=force?force.slot:pick(SLOTS), st=T(), R0=RAR[r];
-  const it={id:H.next++,slot,r,st,upg:0,rr:0,base:BASE[slot].map(([s,v,p])=>({s,v:v+p*st})),aff:[],pow:[],nm:r>=3&&BN3[slot]&&Math.random()<.5?pick(BN3[slot]):pick(BN[slot]),new:true};
+  const it={id:H.next++,slot,r,st,upg:0,rr:0,base:BASE[slot].map(([s,v,p])=>({s,v:v+p*st})),aff:[],pow:[],nm:pickName(slot,r),new:true};
   const pool=[...POOL[slot]];
   for(let i=0;i<R0.a&&pool.length;i++)it.aff.push(rollAff(it,pool.splice(Math.floor(Math.random()*pool.length),1)[0]));
   it.sock=Array(r===4?2:r===3?(Math.random()<.5?2:1):r===2?(Math.random()<.3?1:0):r===1?(Math.random()<.1?1:0):0).fill(null);
@@ -534,6 +549,7 @@ function calc(g){
   for(const sl of SLOTS){const it=g[sl];if(!it)continue;const k=1+.08*it.upg;
     it.base.forEach(b=>s[b.s]+=b.v*(flat(b.s)?1:k));it.aff.forEach(a=>s[a.s]+=a.v*k);s.pow.push(...it.pow);
     (it.sock||[]).forEach(g=>{if(g)s[gemStat(g)]+=gemVal(g)})}
+  s.set=setCount(g); if(s.set.Dread>=2)s.leech+=10; if(s.set.Rime>=2)s.arm*=1.15;
   s.maxLife=Math.round(60+s.vit*8+s.life+H.lvl*12);
   s.hit=(3+s.dmg)*(1+s.str/100);
   s.aps=1+s.spd/100;
@@ -645,7 +661,7 @@ function drawSheet(){
   $('stats').innerHTML=`<div class="st" style="grid-column:1/-1;flex-direction:column;align-items:flex-start;gap:2px"><dt>Combat rating</dt><dd style="font-size:26px;color:${rcol(cr,nm)}">${cr.toLocaleString()}</dd><span class="sub" style="margin:0;font-size:13px">Stage ${H.stage} needs about ${nm.toLocaleString()}. ${cr>=nm?'You are ready.':cr>=nm-100?'Close: a lucky run can win.':'Upgrade gear, socket crystals or spend points first.'} Endless Rift: about wave ${reachWave()}.</span></div>`+row('Max life',s.maxLife)+row('Damage per hit',s.hit.toFixed(1))+row('Attacks/sec',s.aps.toFixed(2))+row('DPS',s.dps.toFixed(1))+
     row('Crit chance',s.critC.toFixed(1)+'%')+row('Crit damage','+'+Math.round(s.critD)+'%')+row('Armor',Math.round(s.arm))+row('Damage reduction',Math.round(s.dr*100)+'%')+
     row('Block chance',s.blk.toFixed(1)+'%')+row('Life steal',s.leech.toFixed(1)+'%')+row('Dodge chance',s.dodge.toFixed(1)+'%');
-  $('pws').innerHTML=s.pow.length?'Powers: '+s.pow.map(p=>`<b>${POW[p].n}</b>`).join(' · '):'';
+  $('pws').innerHTML=(s.pow.length?'Powers: '+s.pow.map(p=>`<b>${POW[p].n}</b>`).join(' · '):'')+Object.entries(s.set||{}).filter(([,n])=>n>=2).map(([k,n])=>setLines(k,n)).join('');
 }
 let tab='gear';
 const gemKeys=()=>Object.keys(H.gems).filter(k=>H.gems[k]>0).sort((a,b)=>b.split(':')[1]-a.split(':')[1]||a.localeCompare(b));
@@ -694,6 +710,7 @@ function guideHTML(){
     <p>★ Greater stats roll 50% higher. Every Mythic stat is a greater stat; Rare and Legendary stats have an 8% chance.</p>
     ${SLOTS.map(sl=>`<h4>${SN[sl]}</h4><div class="chips">${BN[sl].map(n=>`<span>${n}</span>`).join('')}${(BN3[sl]||[]).map(n=>`<span class="r3" title="Legendary and Mythic only">${n}</span>`).join('')}</div>
       <p>Always has: ${BASE[sl].map(([k,v,pp])=>fmt(k,(v+pp*st)*(k==='block'||k==='dodge'?1:gearScale(st)))).join(', ')}<br>Can roll: ${POOL[sl].map(k=>{const a=AF[k],gk=AF[k].pct?1:gearScale(st);return `${a.l} ${fmtR(k,(a.a+a.p*st)*gk,(a.b+a.p*st)*gk)}`}).join(' · ')}</p>`).join('')}
+    <h3>Armor sets</h3><p>Legendary and Mythic gear can come from the Dread or Rime set. Wear pieces of one set together for bonuses:</p>${Object.keys(SETB).map(k=>setLines(k,0)).join('')}
     <h3>Improving gear</h3><ul><li><b>Upgrade</b> up to +5: each level adds 8% to the item's stats. Costs gold and scrap.</li><li><b>Enchant</b> ↻ rerolls one bonus stat for scrap. The price rises each time.</li><li><b>Salvage</b> turns gear into scrap. Crystals in it come back to you.</li></ul>`;
   if(itab==='powers')return `<p>${RCL(3)} gear has 1 power and ${RCL(4)} gear has 2. Powers from all your worn gear add up.</p>
     <table><tbody>${Object.values(POW).map(p=>`<tr><td><b>${p.n}</b></td><td>${p.d}</td></tr>`).join('')}</tbody></table>`;
@@ -701,7 +718,7 @@ function guideHTML(){
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
-  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p>
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
@@ -750,8 +767,8 @@ function drawArena(){
   $('foeNm').textContent=f?f.n:'Waiting…';
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
   if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
-  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem');
-  $('encLbl').textContent=m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord');
+  $('encLbl').textContent=m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:m==='fjord'?`Frozen Fjord · Stage ${R.fjStage||fjStage()} · ${R.enc===N-1?((R.fjStage||fjStage())%5===0?'The Black Knight':'Rime Colossus'):'Fight '+(R.enc+1)+' of '+N}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
   $('skipBtn').hidden=!(R.on&&EL);
@@ -773,7 +790,10 @@ const dailyTag=()=>!window.NET||!NET.ready?'Connecting to the server…':window.
 /* daily quests: the server counts progress and pays rewards; this only shows them */
 const QUESTS=[{k:'main',n:'Clear 3 Main Path stages',need:3,r:()=>`${40*Math.max(1,H.best)} gold`},{k:'rift',n:'Finish an Endless Rift run',need:1,r:()=>'25 Valor'},
   {k:'boss',n:'Fight in the Boss Lair',need:1,r:()=>'A crystal'},{k:'arena',n:'Fight 5 Arena duels',need:5,r:()=>'30 Valor'},
-  {k:'gem',n:'Clear a Crystal Mine tier',need:1,r:()=>'A high-tier crystal'},{k:'sock',n:'Socket a crystal',need:1,r:()=>`${40*Math.max(1,H.best)} gold`}];
+  {k:'gem',n:'Clear a Crystal Mine tier',need:1,r:()=>'A high-tier crystal'},{k:'sock',n:'Socket a crystal',need:1,r:()=>`${40*Math.max(1,H.best)} gold`},
+  {k:'fjord',n:'Clear 2 Frozen Fjord stages',need:2,r:()=>'30 Valor'}];
+const FJ_UNLOCK=25, fjTier=st=>st+24, fjOpen=()=>H.best>=FJ_UNLOCK, fjStage=()=>(H.fjord&&H.fjord.stage)||1;
+const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
 const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
 const ACH=[
@@ -783,11 +803,15 @@ const ACH=[
   {k:'rf100',n:'Clear wave 100 of the Endless Rift',cur:()=>(H.endless||{}).best||0,need:100,r:'50 gems + title "Riftwalker"'},
   ...[[1,'50 Valor'],[2,'100 Valor'],[3,'30 gems'],[4,'60 gems']].map(([n,r])=>({k:'ar'+n,n:`Reach ${ARK[n]} in the Arena`,cur:()=>(H.arena||{}).top||0,need:n,r,rank:1})),
   {k:'lg1',n:'Find a Legendary item',cur:()=>nLooks(3),need:1,r:'100 × your best stage in gold'},{k:'my1',n:'Find a Mythic item',cur:()=>nLooks(4),need:1,r:'20 gems + title "Mythbearer"'},
-  {k:'my5',n:'Find 5 different Mythic items',cur:()=>nLooks(4),need:5,r:'40 gems'}];
+  {k:'my5',n:'Find 5 different Mythic items',cur:()=>nLooks(4),need:5,r:'40 gems'},
+  {k:'fj5',n:'Slay the Black Knight (Frozen Fjord stage 5)',cur:()=>fjBest()-1,need:5,r:'25 gems + title "Knightsbane"'},{k:'fj25',n:'Clear Frozen Fjord stage 25',cur:()=>fjBest()-1,need:25,r:'150 Valor'},
+  {k:'fj50',n:'Clear Frozen Fjord stage 50',cur:()=>fjBest()-1,need:50,r:'50 gems + title "Rimewalker"'},
+  {k:'set6',n:'Wear 6 pieces of one set',cur:()=>Math.max(...Object.values(setCount(worn()))),need:6,r:'40 gems + title "Fully Forged"'}];
+function fjBest(){return (H.fjord&&H.fjord.best)||1}
 const achReady=()=>ACH.filter(a=>!(H.ach||{})[a.k]&&a.cur()>=a.need).length;
-function questReady(){const D=questDay();let n=QUESTS.filter(q=>(D.p[q.k]||0)>=q.need&&!D.got[q.k]).length;if(!D.got.all&&QUESTS.every(q=>D.got[q.k]))n++;return n+achReady()}
+function questReady(){const D=questDay(),Q=activeQ();let n=Q.filter(q=>(D.p[q.k]||0)>=q.need&&!D.got[q.k]).length;if(!D.got.all&&Q.every(q=>D.got[q.k]))n++;return n+achReady()}
 // the badge counts quests still to claim today (6, 5, 4 ... 1), then shows ! for the finish-all bonus, then goes away
-function questBadge(){const D=questDay(),left=QUESTS.filter(q=>!D.got[q.k]).length;return left?String(left):!D.got.all?'!':achReady()?String(achReady()):''}
+function questBadge(){const D=questDay(),left=activeQ().filter(q=>!D.got[q.k]).length;return left?String(left):!D.got.all?'!':achReady()?String(achReady()):''}
 let qtab='daily';
 function achView(){
   const got=H.ach||{}, list=[...ACH].sort((a,b)=>(!!got[a.k])-(!!got[b.k])||(b.cur()>=b.need)-(a.cur()>=a.need));
@@ -799,13 +823,13 @@ function achView(){
 function questView(){
   const tabs=`<div class="qtabs"><button class="btn sm" data-act="qtab" data-t="daily" aria-pressed="${qtab==='daily'}">Daily</button><button class="btn sm" data-act="qtab" data-t="ach" aria-pressed="${qtab==='ach'}">Achievements${achReady()?` <i class="qn2">${achReady()}</i>`:''}</button></div>`;
   if(qtab==='ach')return openM(`<div class="cust"><h3>Quests</h3>${tabs}${achView()}<div class="acts"><button class="btn" data-act="close">Close</button></div></div>`);
-  const D=questDay(), all=QUESTS.every(q=>D.got[q.k]);
+  const D=questDay(), all=activeQ().every(q=>D.got[q.k]);
   const row=q=>{const p=Math.min(q.need,D.p[q.k]||0),got=D.got[q.k],ok=p>=q.need;
     return `<li class="${got?'done':''}"><button class="qn qgo" data-act="qgo" data-k="${q.k}" aria-label="Go: ${q.n}">${q.n} <span aria-hidden="true">›</span></button><span class="qbar"><i style="width:${100*p/q.need}%"></i></span><span class="qr">${p} / ${q.need} · Reward: ${q.r()}</span>
       ${got?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${ok?' go':''}" data-act="qclaim" data-k="${q.k}"${ok?'':' disabled'}>Claim</button>`}</li>`};
   openM(`<div class="cust"><h3>Quests</h3>${tabs}<p class="sub">New quests every day at midnight (Chicago time).</p>
-    <ul class="qlist">${QUESTS.map(row).join('')}
-      <li class="bonus${D.got.all?' done':''}"><span class="qn">Finish all six</span><span class="qr">Bonus: 1 boss key and 50 Valor</span>
+    <ul class="qlist">${activeQ().map(row).join('')}
+      <li class="bonus${D.got.all?' done':''}"><span class="qn">Finish them all</span><span class="qr">Bonus: 1 boss key and 50 Valor</span>
       ${D.got.all?'<button class="btn sm" disabled>Claimed</button>':`<button class="btn sm${all?' go':''}" data-act="qclaim" data-k="all"${all?'':' disabled'}>Claim</button>`}</li></ul>
     <p class="sub">Tap a quest to go straight there.</p><div class="acts"><button class="btn" data-act="close">Close</button></div></div>`);
 }
@@ -817,6 +841,7 @@ function questGo(k){
   if(k==='boss')return enter('boss');
   if(k==='gem')return enter('gem');
   if(k==='arena')return arenaView();
+  if(k==='fjord')return sail();
   if(k==='sock'){
     // open the first piece of worn gear with an empty socket and a crystal to put in it; otherwise the gear screen
     const W=worn(), have=Object.values(H.gems||{}).some(c=>c>0), it=SLOTS.map(sl=>W[sl]).find(x=>x&&(x.sock||[]).some(g=>!g));
@@ -841,7 +866,7 @@ function campHot(three){
      (cleared<1?'Clear Stage 1':`<label>Tier <select id="lairTier3" aria-label="Boss Lair tier">${opts}</select></label> · 🗝 ${H.keys}<br>${rline(rating(t),needLair(t))}`)+`</div>`+
    `<button class="hot" id="hot-mine" data-act="mode" data-m="gem" style="--hc:#3ec9e6;--hc2:#9ff3ff;--hg:rgba(80,220,255,.35)"><b>Crystal Mine</b>Tier ${gt} · ${rline(rating(gt),needMain(gt))}</button>`+
    `<button class="hot" id="hot-hall" data-act="hall" style="--hc:#d9a441;--hc2:#ffd27a;--hg:rgba(255,190,80,.35)"><b>Mead Hall</b>Arena · Clans · Online</button>`+
-   `<button class="hot" id="hot-fjord" data-act="fjord" style="--hc:#7fc8ff;--hc2:#d8f0ff;--hg:rgba(120,200,255,.35)"><b>Frozen Fjord</b>Longship · Coming soon</button>`+
+   `<button class="hot" id="hot-fjord" data-act="fjord" style="--hc:#7fc8ff;--hc2:#d8f0ff;--hg:rgba(120,200,255,.35)"><b>Frozen Fjord</b>${fjOpen()?`Stage ${fjStage()} · ${rline(rating(fjTier(fjStage())),needMain(fjTier(fjStage())))}`:`Sail at stage ${FJ_UNLOCK}`}</button>`+
    `<div class="hot" id="hot-rift" style="--hc:#a060ff;--hc2:#d8b8ff;--hg:rgba(160,90,255,.4)"><button class="hotb" data-act="mode" data-m="endless"${!riftFree()&&H.keys<1?' disabled':''}><b>Endless Rift</b>${riftFree()?'Free run':'1 key'} · Best ${(H.endless&&H.endless.best)||0} · ~W${reachWave()}</button><button class="hotr" data-act="vshop">Valor · ${H.valor||0}</button></div>`;
 }
 function sceneSVG(){
@@ -873,7 +898,17 @@ function arenaBG(m){
   const em=(n,cols,x0,x1,y)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="ember" cx="${rand(x0,x1).toFixed(0)}" cy="${y}" r="${rand(.8,2.2).toFixed(1)}" fill="${pick(cols)}" style="--d:${rand(3,6).toFixed(1)}s;--dl:-${rand(0,6).toFixed(1)}s;--dx:${rand(-40,40).toFixed(0)}px"/>`;return o};
   const cr=(x,y,h,c)=>`<path d="M${x} ${y}l${-h*.2} ${-h*.7}l${h*.2} ${-h*.3}l${h*.2} ${h*.3}z" fill="${c}" opacity=".85"/><path d="M${x} ${y}l0 ${-h}" stroke="#fff" stroke-opacity=".5"/>`;
   let back='',floor='#1b120d',fl2='#2a1c14';
-  if(m==='gem'){
+  if(m==='fjord'){
+    floor='#cfe4f0';fl2='#9fc0d8';
+    const sn=n=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="snow" cx="${rand(0,400).toFixed(0)}" cy="0" r="${rand(.8,2.2).toFixed(1)}" fill="#fff" style="--d:${rand(5,10).toFixed(1)}s;--dl:-${rand(0,10).toFixed(1)}s;--dx:${rand(-40,30).toFixed(0)}px"/>`;return o};
+    back=`<defs><linearGradient id="fjsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071426"/><stop offset=".7" stop-color="#1d4060"/><stop offset="1" stop-color="#5d8fb0"/></linearGradient>
+      <linearGradient id="fjaur" x1="0" x2="1"><stop offset="0" stop-color="#3fffb0" stop-opacity="0"/><stop offset=".4" stop-color="#3fffb0" stop-opacity=".35"/><stop offset=".7" stop-color="#7fb8ff" stop-opacity=".3"/><stop offset="1" stop-color="#7fb8ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="400" height="260" fill="url(#fjsky)"/><path d="M-20 60Q80 20 160 56T340 40T430 70V96Q340 70 260 92T100 80T-20 100z" fill="url(#fjaur)" class="glowc"/>
+      <path d="M0 190L0 96 30 70 58 104 90 60 130 120 150 190zM400 190V90L370 64 340 100 300 56 262 118 250 190z" fill="#22405a"/>
+      <path d="M30 70l10 14-9 -3-7 6zM90 60l14 22-12-5-10 8zM300 56l14 20-12-4-10 7zM370 64l12 16-10-3-8 6z" fill="#e8f4ff"/>
+      <path d="M0 150Q100 140 200 150T400 148V190H0z" fill="#355a78"/><path d="M60 170h70M240 166h90M150 180h60" stroke="#bfe0f8" stroke-opacity=".5" stroke-width="2"/>
+      ${sn(40)}`;
+  } else if(m==='gem'){
     floor='#0b1c20';fl2='#123038';
     back=`<rect width="400" height="260" fill="#071418"/><ellipse cx="200" cy="120" rx="220" ry="110" fill="#0f3a44" opacity=".6"/>
       <path d="M0 0h400v40Q330 20 280 50 220 10 160 44 90 14 0 50z" fill="#041014"/>
@@ -904,7 +939,11 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
-const NEWS=[{id:3,date:'Dec 23',items:[
+const NEWS=[{id:4,date:'Dec 23 (later)',items:[
+  ['The Frozen Fjord','Tap the longship in camp (from Main Path stage 25) to sail to a new zone with its own stages: Frost Skeletons, Frost Golems that freeze you, and the Black Knight every 5th stage.'],
+  ['Set bonuses','Wear 2, 4 or 6 pieces of the Dread or Rime set for extra power: life steal, fear and low-life fury for Dread; armor, freezing hits and frozen-foe crits for Rime. Rime Helm and Rime Shield join the set.'],
+  ['More goals','A Frozen Fjord daily quest and four new achievements, including the "Knightsbane" and "Fully Forged" titles.']]},
+ {id:3,date:'Dec 23',items:[
   ['Dread and Rime armor','Two new armor sets that only come on Legendary and Mythic gear: the black Dread set (plumed helm, cape, sword and shield) and the icy Rime set (frost armor and ice axes).'],
   ['New gear looks','Seeress Hat, Berserker Pelt, Jarl Coat and Cuffs, Stone Club and Jarl Sabre now drop at every rarity.'],
   ['Music','Norse music for camp, fights and bosses, plus war-horn and lyre sound cues. Turn music on or off and set its volume in Settings.']]},
@@ -913,7 +952,7 @@ const NEWS=[{id:3,date:'Dec 23',items:[
   ['Tips for new heroes','Short tips on the camp screen show new players what to do next. Tap Skip tips to turn them off.'],
   ['Instant salvage','Salvaged items vanish the moment you tap, and no longer come back.']]},
  {id:1,date:'Dec 20',items:[
-  ['Daily Quests','Six goals a day with rewards, plus a bonus for finishing all six. Tap the scroll button at the top right; tap a quest to go straight there.'],
+  ['Daily Quests','A handful of goals a day with rewards, plus a bonus for finishing them all. Tap the scroll button at the top right; tap a quest to go straight there.'],
   ['Guide rewards','Read each section of the Guide and claim 5 gems at the bottom: 30 gems in all.'],
   ['Arena','Duel other players\' heroes (or CPU heroes built like you) to climb from Bronze to Valhalla\'s Gate.'],
   ['Crystal Golem','Now fights with a crystal staff and raises it to call up crystal spikes.'],
@@ -932,7 +971,7 @@ const TIPS=[
   {k:'gear',sel:'[data-act=hero]',when:()=>H.items.length>1,t:'You found gear!',d:'Tap your <b>hero</b> to open your gear, then tap an item to see it and equip it. The colour shows its rarity.'},
   {k:'stats',sel:'[data-act=hero]',when:()=>H.pts>0,t:'Stat points to spend',d:'Open your <b>hero</b> and spend them: <b>Strength</b> for damage, <b>Dexterity</b> for critical hits, <b>Vitality</b> for life.'},
   {k:'boss',sel:'[data-act=mode][data-m=boss]',when:()=>H.keys>0&&H.stage>=2,t:'You have a boss key',d:'The <b>Boss Lair</b> is one tough fight with much better loot. Each try uses a key.'},
-  {k:'quests',sel:'[data-act=quests]',when:()=>H.best>=3,t:'Daily Quests',d:'Six goals a day, each with a reward. Tap a quest to go straight there.'},
+  {k:'quests',sel:'[data-act=quests]',when:()=>H.best>=3,t:'Daily Quests',d:'Daily goals, each with a reward. Tap a quest to go straight there.'},
   {k:'mine',sel:'[data-act=mode][data-m=gem]',when:()=>H.best>=4,t:'The Crystal Mine',d:'Golems here drop <b>crystals</b>. Put them into the sockets on your gear for extra stats.'},
   {k:'guide',sel:'[data-act=info]',when:()=>H.best>=5,t:'The Guide',d:'Explains drop odds, powers and crystals, and every section pays <b>5 gems</b> for reading it.'},
   {k:'hall',sel:'[data-act=hall]',when:()=>H.best>=6,t:'The Mead Hall',d:'Home of the <b>Arena</b>: duel other players\' heroes and climb to Valhalla\'s Gate.'}];
@@ -1056,7 +1095,7 @@ function itemView(id){
   }
   openM(`<div class="iv" style="--rc:${R0.c}"><h3>${esc(it.name)}${it.upg?' +'+it.upg:''}</h3>
     <p class="sub">${R0.n} ${SN[it.slot]} · Item power ${ip(it)}${it.aff.some(a=>a.g)?' · ★ greater stat (+50%)':''}</p>
-    <ul>${lines.join('')}</ul>${sk}${cmp}
+    <ul>${lines.join('')}</ul>${setOf(it)?setLines(setOf(it),setCount({...worn(),[it.slot]:it})[setOf(it)]):''}${sk}${cmp}
     <p class="sub">↻ rerolls one stat for ${ec} scrap.</p>
     <div class="acts">${on?`<button class="btn sm" data-act="unequip" data-id="${id}">Unequip</button>`:`<button class="btn sm go" data-act="equip" data-id="${id}">Equip</button>`}
       <button class="btn sm" data-act="upg" data-id="${id}"${it.upg>=5||H.gold<upGold(it)||H.scrap<upScrap(it)?' disabled':''}>${it.upg>=5?'Fully upgraded':`Upgrade to +${it.upg+1}: ${upGold(it)} gold, ${upScrap(it)} scrap`}</button>
@@ -1096,20 +1135,29 @@ function spawn(){
   return {k:f.k,n:b&&m!=='gem'?pick(BOSSES):f.n,boss:b,hp:life,max:life,dmg:3.5*1.17**(st-1)*(b?1.6:1)*(lair?1.25:1)*(f.k==='cult'?1.2:f.k==='golem'?.9:1),aps:f.k==='cult'?1:.8,t:1.1,sp:b?5:0,pend:0};
 }
 function rollGem(){const gt=R.tier,b=Math.min(4,Math.floor((gt-1)/4)+(Math.random()<.15?1:0));return `${pick(Object.keys(GEM))}:${b}`}
+// sail the longship to the Frozen Fjord: a short crossing, then the first fight
+function sail(){
+  if(R.on||R.asking)return;
+  if(!fjOpen())return say(`The longship waits. Reach Main Path stage ${FJ_UNLOCK} to sail to the Frozen Fjord.`);
+  const o=$('sailOv'); if(!o||!$('battleView').hidden)return enter('fjord');
+  o.classList.add('on'); vo('fight');
+  setTimeout(()=>{enter('fjord');setTimeout(()=>o.classList.remove('on'),700)},1300);
+}
 function enter(m,extra){
   if(R.on||R.asking) return;
   const rp=m==='replay';
   if(m==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair.');
   if(rp&&H.stage<2)return;
   if(m==='endless'&&!riftFree()&&H.keys<1)return say('Your free Endless run today is used. Extra runs cost 1 key.');
+  if(m==='fjord'&&!fjOpen())return say(`Reach Main Path stage ${FJ_UNLOCK} to sail to the Frozen Fjord.`);
   R.asking=true; say('Heading out…');
   if(m==='arena')R.auto=false;
   api('fight',{mode:m,tier:H.lairT,...(extra||{})},true).then(r=>{
     R.asking=false;
     const mm=r.mode, tier=r.tier;
     if(mm==='boss'||mm==='endless'&&r.endless.paid)H.keys=Math.max(0,H.keys-1); if(mm==='endless'){H.endless=H.endless||{};H.endless.day=chiDay();R.auto=false}
-    Object.assign(R,{mode:mm,tier,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-    showView('battle'); say(mm==='arena'?`Arena: ${r.encs[0].foe.n} steps into the ring.`:mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
+    Object.assign(R,{mode:mm,tier,fjStage:r.stage,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
+    showView('battle'); say(mm==='arena'?`Arena: ${r.encs[0].foe.n} steps into the ring.`:mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:mm==='fjord'?`Frozen Fjord, stage ${r.stage}. Frost gathers on your blade…`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
     drawAll(); startEnc();
   }).catch(()=>{R.asking=false;R.auto=false;drawArena()});
 }
@@ -1228,7 +1276,7 @@ function buildRig(F){
   F.j={}; host.querySelectorAll('[data-j]').forEach(e=>F.j[e.dataset.j]=e);
 }
 function fighter(side,f){
-  const kind=side==='hero'?'hero':f.k, sc=side==='hero'?1:(kind==='ogre'?1.32:kind==='golem'?1.26:1)*(f.boss?1.15:1);
+  const kind=side==='hero'?'hero':f.k, fk=side==='hero'?null:f.fk, sc=side==='hero'?1:fk?(fk==='bknight'?1.3:fk==='fgolem'?(f.boss?1.45:1.2):1.05):(kind==='ogre'?1.32:kind==='golem'?1.26:1)*(f.boss?1.15:1);
   return {side,f,kind,sc,face:side==='hero'?1:-1,x:side==='hero'?-40:450,ex:0,base:{...STANCE,...(KSTANCE[kind]||{})},act:null,ph:0,kv:0,fl:0,stun:0,dead:false,last:null};
 }
 function engage(){const dist=62*(HE.sc+FO.sc)/2+4;HE.ex=200-dist/2;FO.ex=200+dist/2}
@@ -1397,7 +1445,8 @@ const musOn=()=>PREF.music!==false, musVol=()=>PREF.musVol==null?.55:PREF.musVol
 const mtof=m=>440*2**((m-69)/12);
 // D minor (Aeolian): chords for each bar, as notes (60 = middle C)
 const CH={Dm:[50,57,62,65],C:[48,55,60,64],Bb:[46,53,58,62],Am:[45,52,57,60],F:[41,53,57,60]};
-const MOOD={camp:{bpm:62,drone:.1,wind:.04,prog:['Dm','Dm','Bb','C','Dm','Dm','F','C']},
+const MOOD={fjord:{bpm:84,drone:.1,wind:.07,prog:['Dm','Am','Bb','C'],kick:[1,0,0,0,1,0,1,0]},
+  camp:{bpm:62,drone:.1,wind:.04,prog:['Dm','Dm','Bb','C','Dm','Dm','F','C']},
   battle:{bpm:96,drone:.09,wind:0,prog:['Dm','Dm','C','Bb'],kick:[1,0,0,1,0,0,1,0]},
   boss:{bpm:104,drone:.12,wind:.02,prog:['Dm','Bb','C','Am'],kick:[1,0,1,1,0,0,1,1],horn:1}};
 const MEL=[50,53,55,57,60,62,65,67,69,72];
@@ -1480,6 +1529,7 @@ function heroStrike(mult,o={}){
   fxAt(FO,c?x+'!':String(x),c?'crit':'dmg'); slash(c); bleed('foe',x,c,f.k); if(c||o.k>=2)shake(); hitSound(f.k,c);
   if(o.tag==='Finisher'&&Math.random()<.25)vo('combo',.7);
   react(FO,(o.k||1)*(c?1.3:1));
+  if(out.frz&&f.hp>0){fxAt(FO,'Frozen','blk');sfx('gem',.6)} if(out.fear&&f.hp>0){fxAt(FO,'Fear!','blk');doAct(FO,'stagger')}
   if(f.hp<=0) kill(FO);
   else if(out.tw) later(.12,()=>heroStrike(mult*.8,{out:out.tw}));
   return true;
@@ -1493,7 +1543,7 @@ function foeStrike(mult,o={}){
   if(o.fire)fireBurst(anchor('hero').x,anchor('hero').y,anchor('hero').g);
   react(HE,o.k||1);
   if(out.th){f.hp=out.fh;fxAt(FO,String(out.th),'thorn');if(f.hp<=0)return kill(FO)}
-  if(out.u)fxAt(HE,'Undying!','heal');
+  if(out.u)fxAt(HE,'Undying!','heal'); if(out.fz&&R.hp>0){fxAt(HE,'Frozen','blk');sfx('gem',.6)} if(out.fear&&R.hp>0)fxAt(HE,'Fear!','blk');
   if(R.hp<=0) kill(HE);
 }
 function react(F,k){
@@ -1525,17 +1575,19 @@ function loop(now){
   R.raf=$('battleView').hidden?0:requestAnimationFrame(loop);
 }
 function ensureLoop(){if(!R.raf){R.last=0;R.raf=requestAnimationFrame(loop)}}
+// Frozen Fjord foes fight like these Main Path kinds; only their models differ
+const FJK={fskel:'skel',fgolem:'golem',bknight:'ogre'};
 function startEnc(){
   const E=R.run.encs[R.encI]; R.enc=R.encI;
   R.d=calc(worn()); R.d.maxLife=E.maxLife||R.run.maxLife||R.d.maxLife; R.hp=E.hp0;
   clearGore(); R.timers=[]; R.endT=0; R.cur=undefined;
-  R.foe={...E.foe,hp:E.foe.max}; const f=R.foe; if(f.k==='duel'&&!(window.G3&&G3.ok))f.k='skel';
+  R.foe={...E.foe,hp:E.foe.max}; const f=R.foe; if(FJK[f.k]){f.fk=f.k;f.k=FJK[f.k]} if(f.k==='duel'&&!(window.G3&&G3.ok))f.k='skel';
   R.sh=E.sh0||0; R.script={ev:E.ev,i:0,end:E.end}; R.st=0; R.clockOn=false;
   if(!HE||R.enc===0||HE.dead) HE=fighter('hero',null); else {HE.act=null;HE.kv=0;HE.stun=0}
   if(window.G3&&G3.ok)G3.clear('foe');
   FO=fighter('foe',f); engage(); buildRig(HE); buildRig(FO); drawArena();
   if(R.enc===0){R.stageDmg=0;vo(R.mode==='boss'?'prepare_yourself':'fight')}else if(f.boss)vo('final_round');
-  musSet(f.boss||R.mode==='boss'?'boss':'battle');
+  musSet(f.boss||R.mode==='boss'?'boss':R.mode==='fjord'?'fjord':'battle');
   if(window.G3&&G3.ok&&FO.kind!=='ogre'){FO.x=FO.ex;doAct(FO,'spawn')}
   ensureLoop();
 }
@@ -1563,7 +1615,7 @@ function win(){
     R.enc=0; R.hp=null; R.und=false; R.foe=null; R.on=false;
     const mode=R.replay&&m==='main'?'replay':m;
     endRun(); drawAll();
-    if(!R.run)say(m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`);
+    if(!R.run)say(m==='fjord'?`Fjord stage ${R.fjStage} cleared! Stage ${fjStage()} is next.${loot?' '+loot+'.':''}`:m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`);
     if(R.auto&&(m!=='boss'||H.keys>0))setTimeout(()=>{if(!R.on&&R.auto&&!$('battleView').hidden)enter(mode)},900);
   } else {
     R.encI++; drawAll(); setTimeout(()=>{if(R.on)startEnc()},400/R.speed);
@@ -1585,7 +1637,7 @@ document.addEventListener('click',e=>{
   if(a==='mode') return enter(b.dataset.m);
   if(a==='hero') return showView('hero');
   if(a==='hall') return showView('hall');
-  if(a==='fjord') return say('The longship is being readied for the Frozen Fjord. Coming soon!');
+  if(a==='fjord') return sail();
   if(a==='camp') return showView('home');
   if(a==='hallgo') return hallGo(b.dataset.k);
   if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
@@ -1687,7 +1739,7 @@ window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){ret
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   setState(r,first){setState(r,first);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   hallGo(k){hallGo(k)},
-  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return say('The longship is being readied for the Frozen Fjord. Coming soon!');if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 }
@@ -1703,9 +1755,18 @@ const U=.021, SX=1.6, GY=AS.GY, BASE='assets/', BIG=1.12, TALL=1.1;
 const MODELS=AS.MODELS3;
 const FOEFILE={skel:'Skeleton_Warrior',cult:'Skeleton_Mage',ogre:'Barbarian',golem:'Skeleton_Minion'};
 const FOEGEAR={skel:['Skeleton_Blade','Skeleton_Shield_Small_A'],cult:['Skeleton_Staff',null],ogre:['axe_2handed',null],golem:['kk_crystalstaff',null]};
+// Frozen Fjord foes (KayKit Mystery Series 5, CC0): the golem and knight are built on the large skeleton
+const FJFILE={fskel:'Skeleton_Warrior',fgolem:'FrostGolem',bknight:'BlackKnight'}, FJGEAR={fskel:['Skeleton_Blade','Skeleton_Shield_Small_A'],fgolem:[null,null],bknight:['BlackKnight_Sword_Large','BlackKnight_Shield_Large']};
+const BIGF={FrostGolem:2.564,BlackKnight:2.564};
+// the animations are made for the medium skeleton: on a large one, keep its own bone lengths and scale the hip movement
+const bigClips={};
+function bigClip(name,k){const key=name+'|'+k;if(bigClips[key])return bigClips[key];const c=clips[name];if(!c)return null;
+  const tr=[];for(const t of c.tracks){const dot=t.name.lastIndexOf('.'),node=t.name.slice(0,dot),prop=t.name.slice(dot+1);
+    if(prop==='scale')continue;if(prop==='position'){if(!/hips/i.test(node))continue;const t2=t.clone();for(let i=0;i<t2.values.length;i++)t2.values[i]*=k;tr.push(t2);continue}tr.push(t)}
+  return bigClips[key]=new THREE.AnimationClip(c.name,c.duration,tr)}
 // hero weapons and shields from KayKit Fantasy Weapons Bits (CC0, Kay Lousberg); Legendary and Mythic swords become a greatsword
 const WPN=(n,r)=>({'Dread Blade':'BlackKnight_Sword','Dread Greatsword':'BlackKnight_Sword_Large','Rime Axe':'FrostGolem_Axe','Rime Greataxe':'FrostGolem_Axe_Large','Stone Club':'Caveman_Club','Jarl Sabre':'Vampire_Sword'})[n]||(n==='Bearded Axe'?'kk_beardaxe':n.includes('Axe')?'kk_waraxe':n==='Mace'?'kk_mace':n==='Seax'?'kk_seax':r>=3?'kk_greatsword':'kk_longsword');
-const SHD=n=>n==='Dread Shield'?'BlackKnight_Shield':n==='Kite Shield'?'kk_kite':n==='Tower Shield'?'kk_tower':n==='Buckler'?'shield_round_barbarian':'shield_round';
+const SHD=n=>n==='Dread Shield'?'BlackKnight_Shield':n==='Rime Shield'?'kk_tower':n==='Kite Shield'?'kk_kite':n==='Tower Shield'?'kk_tower':n==='Buckler'?'shield_round_barbarian':'shield_round';
 const host=document.getElementById('arena');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(2,devicePixelRatio||1)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -1846,26 +1907,26 @@ function wingTick(w,t,dt,fast){
   }
 }
 function tint(mat,col,k,glow){if(mat.color){mat.color.setRGB(1,1,1);if(col&&k)mat.color.lerp(col,k)}mat.userData.e0=glow?glow.clone():C(0);if(mat.emissive)mat.emissive.copy(mat.userData.e0)}
-async function attach(g,bone,file,rar,side){
-  const old=g.att[side]; if(old&&old.file===file&&old.rar===rar)return; if(old){old.obj.parent&&old.obj.parent.remove(old.obj);g.mats=g.mats.filter(m=>!old.mats.includes(m))}
+async function attach(g,bone,file,rar,side,ice=false){
+  const old=g.att[side]; if(old&&old.file===file&&old.rar===rar&&old.ice===ice)return; if(old){old.obj.parent&&old.obj.parent.remove(old.obj);g.mats=g.mats.filter(m=>!old.mats.includes(m))}
   g.att[side]=null; if(!file||!bone)return;
   const gl=await load('items/'+file), obj=gl.scene.clone(true), mats=[];
   obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=o.material.clone();mats.push(o.material);
-    const R=rar!=null?AS.RAR[rar]:null; tint(o.material,R&&rar>0?C(R.c):null,R?.35:0,R&&rar>=3?C(R.c).multiplyScalar(.45):null)}});
+    const R=rar!=null?AS.RAR[rar]:null; tint(o.material,ice?C(0x9fdcff):R&&rar>0?C(R.c):null,ice?.5:R?.35:0,R&&rar>=3?C(ice?0x3fa8ff:R.c).multiplyScalar(.45):null)}});
   // one-sided weapons (axe blade, staff skull) are modelled facing back from the hand: turn them so the front leads
   if(/^(kk_beardaxe|Skeleton_Staff|axe_1handed|FrostGolem_Axe(_Large)?)$/.test(file))obj.rotation.y=Math.PI;
   // the big versions are made for the large knight and golem: shrink them to a two-hander's size
-  if(/_Large$/.test(file))obj.scale.setScalar(.62);
+  if(/_Large$/.test(file)&&!g.big)obj.scale.setScalar(.62);
   // shields sit out in front of the hand so the fist doesn't poke through; kite and tower shields stand point-down
   if(side==='l'&&/shield|kk_kite|kk_tower/i.test(file)){obj.position.z=/Skeleton/.test(file)?.1:.15;if(/kk_kite|kk_tower/.test(file))obj.rotation.z=-Math.PI/2}
-  bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats};
+  bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats,ice};
 }
 /* modular outfits: every KayKit hero shares one skeleton, so each gear slot borrows that body part from another hero */
 // legs are split at the shin: pants give the upper leg, boots the lower leg and feet, so both show at once
 const PARTS={helmet:/Helmet|Visor|_Hat|BearHat|_Mask|BlackKnight_Head/i,body:/_Body|_Shoulder(Left|Right)/i,arms:/_Arm(Left|Right)/i,legs:/_Leg(Left|Right)/i,boots:/_Leg(Left|Right)/i,cape:/_Cape|_Cloak/i};
 const SHIN=.2;
 // every item type has its own look; skeleton pieces add a war helm, bone armor and a ragged cloak
-const LOOK={helmet:{Helm:'Knight',Greathelm:'Skeleton_Warrior',Coif:'Barbarian',Hood:'Mage','Seeress Hat':'Witch','Dread Helm':'BlackKnight'},
+const LOOK={helmet:{Helm:'Knight',Greathelm:'Skeleton_Warrior',Coif:'Barbarian',Hood:'Mage','Seeress Hat':'Witch','Dread Helm':'BlackKnight','Rime Helm':'Knight'},
   chest:{Cuirass:'Knight',Breastplate:'Skeleton_Warrior',Hauberk:'Barbarian',Tunic:'Ranger','Berserker Pelt':'Caveman','Jarl Coat':'Vampire','Dread Plate':'BlackKnight','Rime Plate':'FrostGolem'},
   gloves:{Gauntlets:'Knight',Bracers:'Barbarian',Gloves:'Ranger',Grips:'Rogue','Jarl Cuffs':'Vampire','Dread Gauntlets':'BlackKnight','Rime Fists':'FrostGolem'},
   pants:{Legguards:'Knight',Greaves:'Ranger',Trousers:'Rogue',Chausses:'Barbarian','Dread Legplates':'BlackKnight','Rime Legguards':'FrostGolem'},
@@ -1920,7 +1981,7 @@ function tintAll(g,W,H){
   g.m.traverse(o=>{if(!o.isMesh||!o.material)return;const n=partName(o);let it;
     if(PARTS.cape.test(n)){tint(o.material,C(AS.CAPE[H.cape]),.6,null);return}
     if(PARTS.helmet.test(n))it=W.helmet; else if(PARTS.body.test(n))it=W.chest; else if(PARTS.arms.test(n))it=W.gloves; else if(/_Boot$/.test(o.name))it=W.boots||W.pants; else if(PARTS.legs.test(n))it=W.pants||W.boots; else return;
-    const R=it?AS.RAR[it.r]:null; tint(o.material,R&&it.r>0?C(R.c):null,R?.3:0,R&&it.r>=3?C(R.c).multiplyScalar(.3):null)});
+    const R=it?AS.RAR[it.r]:null, ice=it&&/^Rime /.test(it.nm); tint(o.material,ice?C(0x9fdcff):R&&it.r>0?C(R.c):null,ice?.5:R?.3:0,R&&it.r>=3?C(ice?0x3fa8ff:R.c).multiplyScalar(.3):null)});
 }
 let wdWait=false;
 /* Endless Rift looks: a glowing aura at the feet and a light trail behind the weapon */
@@ -1993,13 +2054,13 @@ function heroLook(F){
   const P0=outfit(W,base); dress(g,P0).then(()=>{tintAll(g,W,H);try{hairFit(g,P0.helmet||null)}catch(e){console.warn('hair',e)}}).catch(e=>console.warn('outfit',e));
   tintAll(g,W,H);
   attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm,W.weapon.r):null,W.weapon?W.weapon.r:null,'r');
-  attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l');
+  attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l',!!(W.shield&&/^Rime /.test(W.shield.nm)));
   if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);const wm=g.wing.userData.mats;g.mats=g.mats.filter(m=>!wm.includes(m));g.wing=null}
   fxLook(g,H);
   if(W.wings){g.wing=wingMesh(W.wings);g.m.add(g.wing);g.mats.push(...g.wing.userData.mats);const ch=g.bones.chest||g.bones.spine;if(ch){const ry=g.grp.rotation.y,sc=g.grp.scale.clone();g.grp.rotation.y=0;g.grp.scale.setScalar(1);g.grp.updateMatrixWorld(true);const cp=g.m.worldToLocal(ch.getWorldPosition(new THREE.Vector3()));g.wing.position.set(0,cp.y+.12,cp.z-.34);g.wing.updateMatrixWorld(true);ch.attach(g.wing);g.grp.rotation.y=ry;g.grp.scale.copy(sc)}}
 }
 async function build(F){
-  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:F.kind==='duel'?(F.f.m||MODELS[F.f.model3||0]||'Knight'):FOEFILE[F.kind];
+  const side=F.side, file=side==='hero'?MODELS[AS.H.model3||0]:F.kind==='duel'?(F.f.m||MODELS[F.f.model3||0]||'Knight'):FJFILE[F.f.fk]||FOEFILE[F.kind];
   // the hero's figure is kept between fights and reused, instead of being copied and dressed again every time
   if(side==='hero'&&heroKeep&&heroKeep.file===file){
     const g=heroKeep; heroKeep=null; if(AS.HE!==F)return; clearSide('hero');
@@ -2012,27 +2073,29 @@ async function build(F){
   const grp=new THREE.Group(), pivot=new THREE.Group(), m=SkeletonUtils.clone(gl.scene); pivot.add(m); grp.add(pivot);
   const mats=[], bones={};
   m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.castShadow=true;o.frustumCulled=false;o.material=o.material.clone();mats.push(o.material);o.material.userData.e0=C(0)}if(o.name&&(o.isBone||!bones[sane(o.name)]))bones[sane(o.name)]=o});
-  const g={F,grp,pivot,m,mats,bones,mixer:new THREE.AnimationMixer(m),acts:{},cur:null,att:{},actRef:null,file};
+  const g={F,grp,pivot,m,mats,bones,mixer:new THREE.AnimationMixer(m),acts:{},cur:null,att:{},actRef:null,file,big:BIGF[file]||0};
+  if(g.big)m.scale.setScalar(1/g.big);
   m.traverse(o=>{if(!g.skinParent&&o.isSkinnedMesh)g.skinParent=o.parent});
   F.g3=g; figs[side]=g; scene.add(grp);
   if(side==='foe'){
-    const f=F.f, k=F.kind;
+    const f=F.f, k=F.kind, fk=f.fk;
     for(const mt of mats){
       if(!mt.emissive||!mt.color)continue;
+      if(fk){if(fk==='fskel'){mt.color.setRGB(.72,.95,1.25);mt.userData.e0=C(0x0a2a3a)}if(f.boss&&fk!=='bknight')mt.userData.e0=C(0x0a2440);mt.emissive.copy(mt.userData.e0);continue}
       if(k==='ogre')mt.color.setRGB(.62,.95,.5); if(k==='golem'){mt.color.setRGB(.6,1,1.15);mt.userData.e0=C(0x0a3a48)}
       if(f.boss)mt.userData.e0=mt.userData.e0.clone().add(C(0x3a0804)); mt.emissive.copy(mt.userData.e0);
     }
     m.traverse(o=>{if(o.isMesh&&o.material.emissive&&/Eyes/i.test(o.name)){o.material.userData.e0=C(f.boss?0xff2a1a:k==='golem'?0x7fe7ff:0x6fd8ff);o.material.emissive.copy(o.material.userData.e0)}});
     if(k==='ogre')m.traverse(o=>{if(o.isMesh&&/BearHat/i.test(o.name))o.visible=false});
     const gf=(x,fn,d)=>!x?d:typeof x==='string'?x:fn(x.nm,x.r);
-    const [wr,wl]=k==='duel'?[gf(f.wp,WPN,'kk_longsword'),gf(f.sh,SHD,null)]:FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
+    const [wr,wl]=k==='duel'?[gf(f.wp,WPN,'kk_longsword'),gf(f.sh,SHD,null)]:fk?FJGEAR[fk]:FOEGEAR[k]; attach(g,bones.handslotr,wr,null,'r'); attach(g,bones.handslotl,wl,null,'l');
   } else heroLook(F);
   play(g,'Idle_A',{});
 }
 let heroKeep=null;
 function clearSide(side){const g=figs[side];if(g){scene.remove(g.grp);g.mixer.stopAllAction();if(g.F)g.F.g3=null;if(side==='hero')heroKeep=g}figs[side]=null}
 function play(g,name,{once=false,ts=1,restart=false}){
-  const c=clips[name]; if(!c)return false;
+  const c=g.big?bigClip(name,g.big):clips[name]; if(!c)return false;
   const ac=g.acts[name]||(g.acts[name]=g.mixer.clipAction(c)); ac.timeScale=ts;
   if(g.cur===name&&!restart)return true;
   const prev=g.cur&&g.acts[g.cur];
@@ -2101,7 +2164,7 @@ function proj(list){
 const V=new THREE.Vector3();
 function toPx(x,y){const r=host.getBoundingClientRect();V.set((x-200)*U*SX,(GY-y)*U*BIG*TALL,0).project(cam);const px=(V.x+1)/2*r.width,py=(1-V.y)/2*r.height;
   V.set((x-200)*U*SX+1,(GY-y)*U*BIG*TALL,0).project(cam);return {x:px,y:py,k:((V.x+1)/2*r.width-px)*U*SX}}
-const MOOD={endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
+const MOOD={fjord:[0xe8f6ff,0x7fc8ff,0x1a3044],endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
 function mode(m){const c=MOOD[m]||MOOD.main;sun.color.set(c[0]);rim.color.set(c[1]);hemi.groundColor.set(c[2])}
 function clear(side){clearSide(side)}
 function draw(){renderer.render(scene,cam)}
