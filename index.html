@@ -2259,14 +2259,18 @@ function petAnim(g,t,mode,ph){
   const a=mode==='Attack'?s(Math.min(1,Math.max(0,ph))*Math.PI):0;
   body.rotation.set(0,0,0);set('jaw');
   if(k==='raven'||k==='dragon'){
-    const fl=mode==='Attack'?(k==='raven'?26:9):mode==='Gallop'?(k==='raven'?18:9):(k==='raven'?(U.perch?2:11):5.5), amp=k==='raven'?(U.perch?.12:.75):.5, w=s(t*fl);
+    const fl=mode==='Hop'?(k==='raven'?24:12):mode==='Attack'?(k==='raven'?26:9):mode==='Gallop'?(k==='raven'?18:9):(k==='raven'?(U.perch?2:11):5.5), amp=k==='raven'?(U.perch?.12:.75):.5, w=s(t*fl);
     set('wingL',0,0,w*amp);set('wingR',0,0,-w*amp);
     body.position.y=U.bodyY+(U.perch?0:s(t*2.2)*.08-w*.05);
     set('tail',s(t*2.6)*.12,s(t*1.7)*.25,0);set('head',s(t*1.3)*.07,s(t*.6)*.12,0);
     if(mode==='Gallop')body.rotation.x=.22;
+    if(mode==='Hop'){const j=s(Math.min(1,ph)*Math.PI);body.rotation.x=-.35*j;body.position.y+=j*.25}  // back-pedals in the air
     if(k==='raven'&&a){body.position.y=U.bodyY-a*1.05;body.rotation.x=a*.75;set('head',-a*.3,0,0)}
     if(k==='dragon'&&a){body.rotation.x=-a*.18;set('head',-a*.3,0,0);set('jaw',a*.75,0,0)}
     return}
+  if(mode==='Hop'){const q=Math.min(1,Math.max(0,ph)),j=s(q*Math.PI),land=q>.8?s((q-.8)/.2*Math.PI):0;
+    body.position.y=U.bodyY+j*(k==='stag'?.6:.5)-land*.06;body.rotation.x=-j*.18;set('head',-j*.15,0,0);set('tail',j*.4,0,0);
+    set('leg0',-j*.75);set('leg1',-j*.75);set('leg2',j*.6);set('leg3',j*.6);return}
   const run=mode==='Gallop'?1:mode==='Walk'?.6:0, f=mode==='Gallop'?13:8.5, A=run*.7;
   for(let i=0;i<4;i++){const off=mode==='Gallop'?(i<2?0:2.4)+(i%2)*.35:(i===0||i===3?0:Math.PI);set('leg'+i,s(t*f+off)*A,0,0)}
   body.position.y=U.bodyY+(run?Math.abs(s(t*f))*.07*run:s(t*2)*.012);
@@ -2278,6 +2282,7 @@ function petAnim(g,t,mode,ph){
     else{body.position.y=U.bodyY+a*.38;body.rotation.x=-a*.32;set('head',a*.2,0,0);set('jaw',a*.65,0,0);  // the wolf pounces, jaws open
       set('leg0',-a*1.1);set('leg1',-a*1.1);set('leg2',a*.6);set('leg3',a*.6)}}
 }
+// Hop: the leap back after a strike (ph 0..1)
 // the dragon's fire breath: glowing embers from its mouth toward the foe
 const PFIRE=[];
 function petFire(g,dt){
@@ -2299,14 +2304,14 @@ function petTick(){
   let x=base, clip=null, face=1;
   if(p>0&&p<.35){x=base+reach*ease(p/.35);clip='Gallop'}
   else if(p>=.35&&p<.6){x=base+reach;clip='Attack'}
-  else if(p>=.6){x=base+reach*(1-ease((p-.6)/.4));clip='Gallop';face=-1}
+  else if(p>=.6){x=base+reach*(1-ease((p-.6)/.4));clip='Hop'}  // springs (or flaps) backward, still facing the foe
   else{ // follow the hero: walk when it walks, stand when it stands
     const px=PETF.x==null?x:PETF.x, v=(x-px)/Math.max(dt,1e-3); x=px+(x-px)*Math.min(1,dt*8)
     if(Math.abs(v)>.25){clip=Math.abs(v)>3?'Gallop':'Walk';face=v<0?-1:1}
   }
   PETF.x=x; g.position.set(x,0,.75);
   const ry=face>0?Math.PI/2:-Math.PI/2; g.rotation.y+=(ry-g.rotation.y)*Math.min(1,dt*14);
-  petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:0);
+  petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:clip==='Hop'?(p-.6)/.4:0);
   petFire(k==='dragon'&&clip==='Attack'?g:null,dt*spd);
 }
 function petAttack(){PETF.lunge=1}
