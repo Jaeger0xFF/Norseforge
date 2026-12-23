@@ -1588,7 +1588,7 @@ function startEnc(){
   FO=fighter('foe',f); engage(); buildRig(HE); buildRig(FO); drawArena();
   if(R.enc===0){R.stageDmg=0;vo(R.mode==='boss'?'prepare_yourself':'fight')}else if(f.boss)vo('final_round');
   musSet(f.boss||R.mode==='boss'?'boss':R.mode==='fjord'?'fjord':'battle');
-  if(window.G3&&G3.ok&&FO.kind!=='ogre'){FO.x=FO.ex;doAct(FO,'spawn')}
+  if(window.G3&&G3.ok&&FO.kind!=='ogre'&&!f.fk){FO.x=FO.ex;doAct(FO,'spawn')}
   ensureLoop();
 }
 function gainXP(x){H.xp+=x;let up=0;while(H.xp>=need(H.lvl)){H.xp-=need(H.lvl);H.lvl++;H.pts+=5;up++}if(up){fxAt(HE,'Level up!','heal');say(`Level ${H.lvl}! Spend your attribute points below.`)}}
@@ -1923,6 +1923,7 @@ async function attach(g,bone,file,rar,side,ice=false){
   if(/^(kk_beardaxe|Skeleton_Staff|axe_1handed|FrostGolem_Axe(_Large)?)$/.test(file))obj.rotation.y=Math.PI;
   // the big versions are made for the large knight and golem: shrink them to a two-hander's size
   if(/_Large$/.test(file)&&!g.big)obj.scale.setScalar(.62);
+  if(/^FrostGolem_Axe/.test(file)&&!g.big)obj.scale.multiplyScalar(.75);
   // shields sit out in front of the hand so the fist doesn't poke through; kite and tower shields stand point-down
   if(side==='l'&&/shield|kk_kite|kk_tower/i.test(file)){obj.position.z=/Skeleton/.test(file)?.1:.15;if(/kk_kite|kk_tower/.test(file))obj.rotation.z=-Math.PI/2}
   bone.add(obj); g.mats.push(...mats); g.att[side]={file,rar,obj,mats,ice};
@@ -2061,7 +2062,7 @@ function heroLook(F){
   const key=JSON.stringify([H.fx,H.model3,H.cape,...AS.SLOTS.map(s=>W[s]?W[s].nm+W[s].r:'-')]); if(g.look===key)return; g.look=key;
   const P0=outfit(W,base); dress(g,P0).then(()=>{tintAll(g,W,H);try{hairFit(g,P0.helmet||null)}catch(e){console.warn('hair',e)}}).catch(e=>console.warn('outfit',e));
   tintAll(g,W,H);
-  attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm,W.weapon.r):null,W.weapon?W.weapon.r:null,'r');
+  attach(g,g.bones.handslotr,W.weapon?WPN(W.weapon.nm,W.weapon.r):null,W.weapon?W.weapon.r:null,'r',!!(W.weapon&&/^Rime /.test(W.weapon.nm)));
   attach(g,g.bones.handslotl,W.shield?SHD(W.shield.nm):null,W.shield?W.shield.r:null,'l',!!(W.shield&&/^Rime /.test(W.shield.nm)));
   if(g.wing){g.wing.parent&&g.wing.parent.remove(g.wing);const wm=g.wing.userData.mats;g.mats=g.mats.filter(m=>!wm.includes(m));g.wing=null}
   fxLook(g,H);
