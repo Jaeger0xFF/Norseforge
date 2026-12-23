@@ -2230,10 +2230,10 @@ function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
 /* ---------- companions: small low-poly animals built from simple shapes ---------- */
 // each faces +z; userData holds the parts the animation moves
 // real animated animals (Quaternius Ultimate Animated Animals, CC0) for the wolf and the arctic fox; the rest stay hand-built
-const REALPET={wolf:['pet_wolf',.34],lynx:['pet_fox',.3],husky:['pet_husky',.3],stag:['pet_stag',.27]}, realGL={};
+const REALPET={wolf:['pet_wolf',.46],lynx:['pet_fox',.42],husky:['pet_husky',.44],stag:['pet_stag',.44]}, realGL={};
 function realPet(k){const f=REALPET[k];if(!f)return null;if(realGL[k])return realGL[k];if(!realGL['_'+k]){realGL['_'+k]=1;load('items/'+f[0]).then(gl=>{realGL[k]=gl}).catch(e=>console.warn('pet model',e))}return null}
 function petPlay(g,name,once){const U=g.userData,c=U.clips[name];if(!c)return;const ac=U.acts[name]||(U.acts[name]=U.mixer.clipAction(c));const prev=U.cur&&U.acts[U.cur];
-  ac.reset();ac.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);ac.clampWhenFinished=true;ac.enabled=true;ac.setEffectiveWeight(1);ac.timeScale=name==='Attack'?1.6:1;ac.play();if(prev&&prev!==ac)ac.crossFadeFrom(prev,.18,false);U.cur=name}
+  ac.reset();ac.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);ac.clampWhenFinished=true;ac.enabled=true;ac.setEffectiveWeight(1);ac.timeScale=name==='Attack'?1.8:name==='Gallop'?1.5:name==='Walk'?1.3:1;ac.play();if(prev&&prev!==ac)ac.crossFadeFrom(prev,.18,false);U.cur=name}
 function petModel(k){
   const real=k.endsWith('0')?null:realPet(k);
   if(real){const g=new THREE.Group(),m=SkeletonUtils.clone(real.scene);m.scale.setScalar(REALPET[k][1]);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
@@ -2288,7 +2288,7 @@ function petModel(k){
 }
 function petAnim(g,t,mv,atk){
   const U=g.userData, s=Math.sin;
-  if(U.real){const dt=Math.max(0,Math.min(.1,t-(U.lt||t)));U.lt=t;const want=atk?'Attack':mv>.5?'Walk':(U.cur==='Idle_2_HeadLow'&&U.acts.Idle_2_HeadLow.isRunning()?'Idle_2_HeadLow':'Idle');
+  if(U.real){const dt=Math.max(0,Math.min(.1,t-(U.lt||t)));U.lt=t;const want=typeof mv==='string'&&mv!=='Idle'?mv:atk?'Attack':mv>.5?'Walk':(U.cur==='Idle_2_HeadLow'&&U.acts.Idle_2_HeadLow.isRunning()?'Idle_2_HeadLow':'Idle');
     if(want!==U.cur){petPlay(g,want,want==='Attack')}else if(want==='Idle'&&Math.random()<dt*.06&&U.clips.Idle_2_HeadLow)petPlay(g,'Idle_2_HeadLow',true);
     if(U.cur==='Idle_2_HeadLow'&&!U.acts.Idle_2_HeadLow.isRunning())petPlay(g,'Idle');U.mixer.update(dt);return}
   if(U.k==='raven'){const f=s(t*(atk?22:12));U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+.6*f));U.body.position.y=U.hover+s(t*2)*.08-(atk?s(atk*Math.PI)*1.4:0);U.body.rotation.x=atk?s(atk*Math.PI)*.7:0;if(U.head)U.head.rotation.y=s(t*.7)*.4;return}
@@ -2302,12 +2302,23 @@ const PETF={g:null,k:'',lunge:0,last:0};
 function petTick(){
   const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
   if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
-  if(PETF.k!==k||PETF.g&&!PETF.g.userData.real&&realGL[k]){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.15:1);scene.add(PETF.g)}
-  const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-.55, spd=AS.R.speed||1;
-  if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.6);
-  const a=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.1-base), out=a?Math.sin(a*Math.PI):0;
-  g.position.set(base+reach*out,0,1.05); g.rotation.y=Math.PI/2;
-  petAnim(g,now*spd,AS.R.on&&!a?.15:0,a);
+  if(PETF.k!==k||PETF.g&&!PETF.g.userData.real&&realGL[k]){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.5:k==='raven'?1.3:1.25);scene.add(PETF.g);PETF.x=null}
+  const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-1, spd=AS.R.speed||1;
+  // an attack takes .85 s: gallop to the foe (arriving as the hit lands, .3 s), strike, turn and gallop back
+  if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.85);
+  const p=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.5-base), ease=(x)=>x*x*(3-2*x);
+  let x=base, clip=null, face=1;
+  if(p>0&&p<.35){x=base+reach*ease(p/.35);clip='Gallop'}
+  else if(p>=.35&&p<.6){x=base+reach;clip='Attack'}
+  else if(p>=.6){x=base+reach*(1-ease((p-.6)/.4));clip='Gallop';face=-1}
+  else{ // follow the hero: walk when it walks, stand when it stands
+    const px=PETF.x==null?x:PETF.x, v=(x-px)/Math.max(dt,1e-3); x=px+(x-px)*Math.min(1,dt*8)
+    if(Math.abs(v)>.25){clip=Math.abs(v)>3?'Gallop':'Walk';face=v<0?-1:1}
+  }
+  PETF.x=x; g.position.set(x,0,.75);
+  const ry=face>0?Math.PI/2:-Math.PI/2; g.rotation.y+=(ry-g.rotation.y)*Math.min(1,dt*14);
+  if(g.userData.real)petAnim(g,now*spd,clip||'Idle',0);
+  else petAnim(g,now*spd,clip&&clip!=='Attack'?1:0,clip==='Attack'?(p-.35)/.25:0);
 }
 function petAttack(){PETF.lunge=1}
 let fjc=null;
