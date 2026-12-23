@@ -18,9 +18,10 @@ const BN3: Record<string, string[]> = { helmet: ['Dread Helm', 'Rime Helm'], che
 // Dread 2: +10% life steal · 4: hits may frighten the foe (it freezes in place 1 s) · 6: +40% damage while below half life
 // Rime 2: +15% armor · 4: hits may freeze the foe (its attacks slow by 40% for 3 s) · 6: +50% crit damage against frozen foes
 // Companions fight beside the hero: an attack every iv seconds for m x the hero's hit, plus a power
-// wolf: bites may bleed · raven: +6% crit chance · bear: takes 15% of the damage meant for you · lynx: pounces may freeze
-export const PETS: Record<string, { iv: number, m: number }> = { wolf: { iv: 1.1, m: .3 }, raven: { iv: 1.6, m: .45 }, bear: { iv: 2.2, m: .7 }, lynx: { iv: 1.4, m: .4 } }
-export const PET_AT = [10, 20, 30]
+// wolf: bites may bleed · raven: +6% crit chance · bear: takes 15% of the damage meant for you · lynx (arctic fox): pounces may freeze
+// husky: quick nips, +8% attack speed for you · stag: antler blows heal you 3% of your life
+export const PETS: Record<string, { iv: number, m: number }> = { wolf: { iv: 1.1, m: .3 }, raven: { iv: 1.6, m: .45 }, bear: { iv: 2.2, m: .7 }, lynx: { iv: 1.4, m: .4 }, husky: { iv: .9, m: .25 }, stag: { iv: 1.8, m: .55 } }
+export const PET_AT = [10, 20, 30, 40, 50]
 export const petSlots = (H: any) => { const cl = ((H.fjord && H.fjord.best) || 1) - 1; return 1 + PET_AT.filter((n) => cl >= n).length }
 export const SETS = ['Dread', 'Rime']
 export const setOf = (it: any) => it && it.r >= 3 && typeof it.nm === 'string' ? SETS.find((k) => it.nm.startsWith(k + ' ')) || null : null
@@ -147,7 +148,7 @@ export function calc(H: State, g: Record<string, any>, tier: number) {
     (it.sock || []).forEach((gm: string | null) => { if (gm) s[gemStat(gm)] += gemVal(gm) })
   }
   s.set = setCount(g); if (s.set.Dread >= 2) s.leech += 10; if (s.set.Rime >= 2) s.arm *= 1.15
-  s.pet = (H as any).pet && PETS[(H as any).pet.k] ? (H as any).pet.k : null; if (s.pet === 'raven') s.crit += 6
+  s.pet = (H as any).pet && PETS[(H as any).pet.k] ? (H as any).pet.k : null; if (s.pet === 'raven') s.crit += 6; if (s.pet === 'husky') s.spd += 8
   s.maxLife = Math.round(60 + s.vit * 8 + s.life + H.lvl * 12)
   s.hit = (3 + s.dmg) * (1 + s.str / 100)
   s.aps = 1 + s.spd / 100
@@ -276,6 +277,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
       } })
     }
     if (d.pet === 'lynx' && Math.random() < .12) { Fo.frz = Math.max(Fo.frz, 2); out.frz = 1 }
+    if (d.pet === 'stag') { const h = Math.round(d.maxLife * .03); hhp = Math.min(d.maxLife, hhp + h); out.heal = h; out.hh = r2(hhp) }
     return out
   }
   const foeHit = (mult: number, frost = false): any => {
