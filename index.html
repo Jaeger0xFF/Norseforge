@@ -1938,7 +1938,9 @@ const LOOK={helmet:{Helm:'Knight',Greathelm:'Skeleton_Warrior',Coif:'Barbarian',
   pants:{Legguards:'Knight',Greaves:'Ranger',Trousers:'Rogue',Chausses:'Barbarian','Dread Legplates':'BlackKnight','Rime Legguards':'FrostGolem'},
   boots:{Sabatons:'Knight',Boots:'Ranger',Treads:'Rogue_Hooded',Striders:'Barbarian','Dread Sabatons':'BlackKnight','Rime Stompers':'FrostGolem'}};
 // the black knight and frost golem are built on a skeleton about 2.4 times bigger: their pieces are shrunk to fit the hero
-const BIGRIG={BlackKnight:{helmet:.75,legs:.5,boots:.5,_:.45},FrostGolem:{legs:.5,boots:.5,_:.5}};
+const BIGRIG={BlackKnight:{helmet:.75,legs:.5,boots:.5,_:.45},FrostGolem:{legs:.5,boots:.5,body:.42,_:.48}};
+// the frost golem's hunched back and shoulder spikes rise above its head: trim the chest piece there so it doesn't swallow the hero's head
+const TOPCUT={FrostGolem:2.85};
 function outfit(W,base){
   const body=W.chest?(LOOK.chest[W.chest.nm]||base):base, legs=W.pants?(LOOK.pants[W.pants.nm]||base):base, boots=W.boots?(LOOK.boots[W.boots.nm]||legs):legs;
   // Legendary and Mythic helms close the visor; a Mythic hood is the bone mage's tall hat
@@ -1968,7 +1970,7 @@ async function dress(g,P){
     for(const sm of found){
       const bones=sm.skeleton.bones.map(b=>g.bones[sane(b.name)]); if(bones.some(b=>!b))continue;
       const big=BIGRIG[file], sc=big?(big[cat]||big._):1, shin=big?SHIN*2.4:SHIN;
-      const geo=cat==='legs'?cutLeg(sm.geometry,false,shin):cat==='boots'?cutLeg(sm.geometry,true,shin):sm.geometry;
+      const geo=cat==='legs'?cutLeg(sm.geometry,false,shin):cat==='boots'?cutLeg(sm.geometry,true,shin):cat==='body'&&TOPCUT[file]&&/_Body/.test(sm.name)?cutLeg(sm.geometry,true,TOPCUT[file]):sm.geometry;
       const mesh=new THREE.SkinnedMesh(geo,sm.material.clone()); mesh.name=cat==='boots'?sm.name+'_Boot':sm.name; mesh.userData.borrowed=1; mesh.castShadow=true; mesh.frustumCulled=false;
       (g.skinParent||g.m).add(mesh); const S=new THREE.Matrix4().makeScale(sc,sc,sc); mesh.bind(new THREE.Skeleton(bones,sm.skeleton.boneInverses.map(x=>S.clone().multiply(x))),sm.bindMatrix.clone());
       mesh.material.userData.e0=C(0); slot.meshes.push(mesh); slot.mats.push(mesh.material); g.mats.push(mesh.material);
