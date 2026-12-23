@@ -2307,11 +2307,12 @@ function petTick(){
   else if(p>=.6){x=base+reach*(1-ease((p-.6)/.4));clip='Hop'}  // springs (or flaps) backward, still facing the foe
   else{ // follow the hero: walk when it walks, stand when it stands
     const px=PETF.x==null?x:PETF.x, v=(x-px)/Math.max(dt,1e-3); x=px+(x-px)*Math.min(1,dt*8)
-    if(Math.abs(v)>.25){clip=Math.abs(v)>3?'Gallop':'Walk';face=v<0?-1:1}
+    if(Math.abs(v)>.25)clip=Math.abs(v)>3?(v<0?'Hop':'Gallop'):'Walk'  // the foe is always ahead: never turn away, back up or hop back instead
   }
   PETF.x=x; g.position.set(x,0,-.7);  // a step behind the hero, so it neither hides the hero nor leaves the screen
   const ry=face>0?Math.PI/2:-Math.PI/2; g.rotation.y+=(ry-g.rotation.y)*Math.min(1,dt*14);
-  petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:clip==='Hop'?(p-.6)/.4:0);
+  if(clip==='Hop'&&!p)PETF.hop=Math.min(1,(PETF.hop||0)+dt*spd*2.5);else if(!p)PETF.hop=0;
+  petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:clip==='Hop'?(p?(p-.6)/.4:PETF.hop):0);
   petFire(k==='dragon'&&clip==='Attack'?g:null,dt*spd);
 }
 function petAttack(){PETF.lunge=1}
