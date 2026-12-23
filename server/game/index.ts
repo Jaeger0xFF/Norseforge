@@ -474,6 +474,13 @@ function act(H: G.State, a: string, b: any): any {
       H.gold -= g; x.sock = [...(x.sock || []), null]; return { gold: g }
     }
     case 'quest': return qClaim(H, String(b.k || ''))
+    case 'pet': {
+      // adopt a companion (the first is free; more open at Frozen Fjord stages 10, 20 and 30) or call an adopted one
+      const k = String(b.k || ''); if (!G.PETS[k]) no('Unknown companion.'); if (H.best < G.FJ_UNLOCK) no('Companions live at the Frozen Fjord camp.')
+      const P: any = (H as any).pet = (H as any).pet || { k: '', own: [] }
+      if (!P.own.includes(k)) { if (P.own.length >= G.petSlots(H)) no(`Clear Frozen Fjord stage ${G.PET_AT[P.own.length - 1]} to adopt another companion.`); P.own.push(k) }
+      P.k = k; return { pet: k }
+    }
     case 'points': {
       // several attribute points at once (the game batches quick clicks)
       const add: Record<string, number> = {}; let n = 0

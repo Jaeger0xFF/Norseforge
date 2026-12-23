@@ -359,6 +359,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 @keyframes snowf{to{background-position:30px 220px}}
 .snow{animation:snow var(--d) linear infinite;animation-delay:var(--dl);opacity:.85}
 @keyframes snow{0%{transform:translate(0,-40px)}100%{transform:translate(var(--dx),260px)}}
+.petc{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#101a22;border:1px solid #2a4458;border-left:4px solid var(--pc);border-radius:12px;padding:10px 12px;margin:8px 0}.petc.on{background:#14283a}.petc small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .odds{font-size:13px;color:var(--mute);margin:10px 0 0}
 </style>
 <section class="chest" aria-label="Stash">
@@ -718,7 +719,7 @@ function guideHTML(){
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
-  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p>
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Bear (takes 15% of the damage meant for you) or Snow Lynx (pounces may freeze). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more, then call whichever you like.</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
@@ -792,7 +793,22 @@ const QUESTS=[{k:'main',n:'Clear 3 Main Path stages',need:3,r:()=>`${40*Math.max
   {k:'boss',n:'Fight in the Boss Lair',need:1,r:()=>'A crystal'},{k:'arena',n:'Fight 5 Arena duels',need:5,r:()=>'30 Valor'},
   {k:'gem',n:'Clear a Crystal Mine tier',need:1,r:()=>'A high-tier crystal'},{k:'sock',n:'Socket a crystal',need:1,r:()=>`${40*Math.max(1,H.best)} gold`},
   {k:'fjord',n:'Clear 2 Frozen Fjord stages',need:2,r:()=>'30 Valor'}];
+let CAMP_AT=(()=>{try{return localStorage.getItem('nf_camp')||'forge'}catch(e){return 'forge'}})();
+const setCamp=k=>{CAMP_AT=k;try{localStorage.setItem('nf_camp',k)}catch(e){}};
+const atFjord=()=>CAMP_AT==='fjord'&&fjOpen()&&!!(window.G3&&G3.ok&&!window.CAMP2D);
 const FJ_UNLOCK=25, fjTier=st=>st+24, fjOpen=()=>H.best>=FJ_UNLOCK, fjStage=()=>(H.fjord&&H.fjord.stage)||1;
+const PETS={wolf:{n:'Wolf',c:'#b8c0cc',d:'Quick bites; a bite may make the foe bleed.'},raven:{n:'Raven',c:'#9a9ab8',d:'Dives from above. +6% crit chance for you.'},
+  bear:{n:'Bear',c:'#c89060',d:'Slow, heavy swipes. Takes 15% of the damage meant for you.'},lynx:{n:'Snow Lynx',c:'#d8e8f0',d:'Pounces; a pounce may freeze the foe, slowing its attacks.'}};
+const PET_AT=[10,20,30], petSlots=()=>1+PET_AT.filter(n=>fjBest()-1>=n).length;
+function petView(){
+  const P=H.pet||{k:'',own:[]}, own=P.own||[], slots=petSlots(), free=own.length<slots, nextAt=PET_AT[own.length-1];
+  const card=k=>{const p=PETS[k],has=own.includes(k),on=P.k===k;
+    return `<div class="petc${on?' on':''}" style="--pc:${p.c}"><div><b>${p.n}</b>${on?' <span class="atag player">At your side</span>':''}<small>${p.d}</small></div>
+      ${on?'':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Fjord stage ${nextAt}</button>`}</div>`};
+  openM(`<div class="cust"><h3 style="color:#9fd8ff;font-size:24px">Companions</h3>
+    <p class="sub">A companion fights beside you in every fight: it attacks on its own and adds its power. Your first is free; clear Frozen Fjord stages ${PET_AT.join(', ')} to adopt more. ${own.length}/${slots} adopted.</p>
+    ${Object.keys(PETS).map(card).join('')}<div class="acts"><button class="btn go" data-act="close">Done</button></div></div>`);
+}
 const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
 const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
@@ -841,7 +857,7 @@ function questGo(k){
   if(k==='boss')return enter('boss');
   if(k==='gem')return enter('gem');
   if(k==='arena')return arenaView();
-  if(k==='fjord')return sail();
+  if(k==='fjord')return atFjord()?enter('fjord'):sail();
   if(k==='sock'){
     // open the first piece of worn gear with an empty socket and a crystal to put in it; otherwise the gear screen
     const W=worn(), have=Object.values(H.gems||{}).some(c=>c>0), it=SLOTS.map(sl=>W[sl]).find(x=>x&&(x.sock||[]).some(g=>!g));
@@ -849,6 +865,14 @@ function questGo(k){
     if(it&&have)return itemView(it.id);
     say(!have?'You need a crystal first: the Crystal Mine drops them.':'None of your worn gear has an empty socket. The blacksmith can add one to an item.');
   }
+}
+// the Frozen Fjord camp: its own Main Path, the companion den and the longship home
+function fjordHot(){
+  const st=fjStage(), t=fjTier(st), P=H.pet||{}, pi=PETS[P.k];
+  return `<button class="hot" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`+
+   `<div class="hot" id="hot-fmain" style="--hc:#ff9a4a;--hc2:#ffd27a"><button class="hotb" data-act="mode" data-m="fjord"><b>Main Path</b>Fjord stage ${st}${st%5===0?' · Black Knight':''} · ${rline(rating(t),needMain(t))}</button></div>`+
+   `<button class="hot" id="hot-pets" data-act="pets" style="--hc:#7fc8ff;--hc2:#d8f0ff;--hg:rgba(120,200,255,.35)"><b>Companions</b>${pi?`${pi.n} at your side`:'Choose your first, free'}</button>`+
+   `<button class="hot" id="hot-ship" data-act="sailback" style="--hc:#d9a441;--hc2:#ffd27a;--hg:rgba(255,190,80,.35)"><b>Longship</b>Sail home to Norseforge</button>`;
 }
 function campHot(three){
   const cog='<button class="cog" data-act="settings" aria-label="Settings: account, store and leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/></svg></button>';
@@ -871,6 +895,7 @@ function campHot(three){
 }
 function sceneSVG(){
   let em='';for(let i=0;i<28;i++)em+=`<circle class="ember" cx="${rand(370,430).toFixed(0)}" cy="${rand(100,125).toFixed(0)}" r="${rand(1.2,3).toFixed(1)}" fill="${pick(['#ffb347','#ff7a1c','#ffd36b'])}" style="--d:${rand(2.5,5).toFixed(1)}s;--dl:-${rand(0,5).toFixed(1)}s;--dx:${rand(-90,90).toFixed(0)}px"/>`;
+  if(atFjord())return `<div class="bg3" id="fjord3"></div><h2>Frozen Fjord Camp</h2><p class="tag">${dailyTag()||'Tap the fire to fight, the den for companions, the longship to sail home.'}</p>${fjordHot()}`;
   if(window.G3&&G3.ok&&!window.CAMP2D)return `<div class="bg3" id="scene3"></div><h2>Norseforge Camp</h2><p class="tag">${dailyTag()||'Tap the fire, the banner or the crystals.'}</p>${campHot(true)}`;
   const hero=heroSVG(H,worn()).replace('<svg viewBox','<svg x="210" y="196" width="104" height="143" viewBox');
   return `<svg class="bg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -939,7 +964,10 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
-const NEWS=[{id:4,date:'Dec 23 (later)',items:[
+const NEWS=[{id:5,date:'Dec 23 (evening)',items:[
+  ['Frozen Fjord camp','The longship now sails to a camp of its own: snowy tundra by a frozen fjord under the northern lights. Its campfire starts the fjord stages, and the longship takes you home.'],
+  ['Companions','Adopt a Wolf, Raven, Bear or Snow Lynx at the den in the fjord camp. It fights beside you in every fight with its own attack and power. The first is free; more open at fjord stages 10, 20 and 30.']]},
+ {id:4,date:'Dec 23 (later)',items:[
   ['The Frozen Fjord','Tap the longship in camp (from Main Path stage 25) to sail to a new zone with its own stages: Frost Skeletons, Frost Golems that freeze you, and the Black Knight every 5th stage.'],
   ['Set bonuses','Wear 2, 4 or 6 pieces of the Dread or Rime set for extra power: life steal, fear and low-life fury for Dread; armor, freezing hits and frozen-foe crits for Rime. Rime Helm and Rime Shield join the set.'],
   ['More goals','A Frozen Fjord daily quest and four new achievements, including the "Knightsbane" and "Fully Forged" titles.']]},
@@ -993,9 +1021,9 @@ function tipDone(all){const S=tipsSeen();if(all)S.off=1;else if(tipNow)S[tipNow]
 function drawHome(){
   maybeNews(); setTimeout(tipCheck,700);
   $('scene').innerHTML=sceneSVG();
-  $('homeView').classList.toggle('c3',!!$('scene3'));
+  const c3=$('scene3')||$('fjord3'); $('homeView').classList.toggle('c3',!!c3);
   const l3=$('lairTier3'); if(l3)l3.addEventListener('change',e=>{H.lairT=+e.target.value;drawHome()});
-  if($('scene3'))try{G3.preview('scene3')}catch(e){console.error('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
+  if(c3)try{G3.preview(c3.id)}catch(e){console.error('3D camp failed',e);window.CAMP2D=1;$('scene').innerHTML=sceneSVG();$('homeView').classList.remove('c3')}
   $('mainInfo').textContent=`Next: Stage ${H.stage} · rating ${kfmt(rating(H.stage))} / needs ${kfmt(needMain(H.stage))}`; $('replayBtn').hidden=H.stage<2; $('replayBtn').textContent=`Replay stage ${H.stage-1}`;
   const cleared=H.stage-1, sel=$('lairTier');
   H.lairT=Math.max(1,Math.min(H.lairT,cleared||1));
@@ -1007,7 +1035,7 @@ function drawHome(){
   $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet('camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
@@ -1136,12 +1164,13 @@ function spawn(){
 }
 function rollGem(){const gt=R.tier,b=Math.min(4,Math.floor((gt-1)/4)+(Math.random()<.15?1:0));return `${pick(Object.keys(GEM))}:${b}`}
 // sail the longship to the Frozen Fjord: a short crossing, then the first fight
-function sail(){
+function sail(home){
   if(R.on||R.asking)return;
-  if(!fjOpen())return say(`The longship waits. Reach Main Path stage ${FJ_UNLOCK} to sail to the Frozen Fjord.`);
-  const o=$('sailOv'); if(!o||!$('battleView').hidden)return enter('fjord');
+  if(!home&&!fjOpen())return say(`The longship waits. Reach Main Path stage ${FJ_UNLOCK} to sail to the Frozen Fjord.`);
+  if(!(window.G3&&G3.ok&&!window.CAMP2D))return home?null:enter('fjord');
+  const o=$('sailOv'); o.querySelector('b').textContent=home?'Sailing home…':'Setting sail…'; o.querySelector('span').textContent=home?'Back across the lava to Norseforge Camp':'The longship crosses the lava to the Frozen Fjord';
   o.classList.add('on'); vo('fight');
-  setTimeout(()=>{enter('fjord');setTimeout(()=>o.classList.remove('on'),700)},1300);
+  setTimeout(()=>{setCamp(home?'forge':'fjord');showView('home');setTimeout(()=>o.classList.remove('on'),700)},1300);
 }
 function enter(m,extra){
   if(R.on||R.asking) return;
@@ -1445,8 +1474,9 @@ const musOn=()=>PREF.music!==false, musVol=()=>PREF.musVol==null?.55:PREF.musVol
 const mtof=m=>440*2**((m-69)/12);
 // D minor (Aeolian): chords for each bar, as notes (60 = middle C)
 const CH={Dm:[50,57,62,65],C:[48,55,60,64],Bb:[46,53,58,62],Am:[45,52,57,60],F:[41,53,57,60]};
-const MOOD={fjord:{bpm:84,drone:.1,wind:.07,prog:['Dm','Am','Bb','C'],kick:[1,0,0,0,1,0,1,0]},
-  camp:{bpm:62,drone:.1,wind:.04,prog:['Dm','Dm','Bb','C','Dm','Dm','F','C']},
+const MOOD={fjcamp:{bpm:58,drone:.09,wind:.09,calm:1,prog:['Am','Dm','F','C','Am','Dm','Bb','C']},
+  fjord:{bpm:84,drone:.1,wind:.07,prog:['Dm','Am','Bb','C'],kick:[1,0,0,0,1,0,1,0]},
+  camp:{bpm:62,calm:1,drone:.1,wind:.04,prog:['Dm','Dm','Bb','C','Dm','Dm','F','C']},
   battle:{bpm:96,drone:.09,wind:0,prog:['Dm','Dm','C','Bb'],kick:[1,0,0,1,0,0,1,0]},
   boss:{bpm:104,drone:.12,wind:.02,prog:['Dm','Bb','C','Am'],kick:[1,0,1,1,0,0,1,1],horn:1}};
 const MEL=[50,53,55,57,60,62,65,67,69,72];
@@ -1482,7 +1512,7 @@ function horn(m,t,dur,vol,dest){const c=SND.ctx,g=c.createGain(),f=c.createBiqua
   [-6,6].forEach(dc=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(mtof(m-1),t);o.frequency.exponentialRampToValueAtTime(mtof(m),t+.16);o.detune.value=dc;o.connect(f);o.start(t);o.stop(t+dur+.5)})}
 function musStep(s,t,M){
   const L=MUS.L,beat=s%2===0,b8=s%8,bar=Math.floor(s/8),ch=CH[M.prog[bar%M.prog.length]];
-  if(MUS.cur==='camp'){
+  if(M.calm){
     if(b8===0&&bar%2===0)ch.forEach((m,i)=>pluck(m,t+i*.07,.26));
     if(beat&&b8!==0&&Math.random()<.5){MUS.mi=Math.max(3,Math.min(9,MUS.mi+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)]));pluck(MEL[MUS.mi],t,.3)}
     if(b8===0&&bar%4===0)musPlay(drumBuf(),t,.25,L.bus,.8);
@@ -1557,12 +1587,21 @@ function kill(F){
   const other=F===HE?FO:HE; if(other&&!other.dead)later(.6,()=>{if(!other.dead&&!other.act){other.act=null;doAct(other,'victory')}});
   R.endT=1.7; R.endWin=F===FO;
 }
+// the companion's attacks: it lunges, and its hit lands a moment later (as the server timed it); bleed ticks land at once
+function petEv(e){
+  const o=e.o&&e.o[0]; if(!o||!FO||FO.dead)return;
+  if(e.a==='bleed'){land(o,'Bleed');return}
+  if(window.G3&&G3.ok&&G3.petAttack)G3.petAttack();
+  later(.3,()=>land(o));
+  function land(o,tag){const f=R.foe;if(!f||!FO||FO.dead)return;if(o.d==null){fxAt(FO,'Miss','blk');return}
+    f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(f.hp<=0)kill(FO)}
+}
 function logic(dt){
   if(!HE||!FO||HE.dead||FO.dead||!R.script) return;
   if(FO.stun>0)FO.stun-=dt;
   if(!R.clockOn){if(inRange(HE)&&inRange(FO)&&!(FO.act&&FO.act.name==='spawn'))R.clockOn=true;else return}
   R.st+=dt; const S=R.script;
-  while(S.i<S.ev.length&&S.ev[S.i].t<=R.st){const e=S.ev[S.i++],F=e.w==='h'?HE:FO;if(F.dead)continue;doAct(F,e.a);if(F.act)F.act.out=e.o.slice()}
+  while(S.i<S.ev.length&&S.ev[S.i].t<=R.st){const e=S.ev[S.i++];if(e.w==='p'){petEv(e);continue}const F=e.w==='h'?HE:FO;if(F.dead)continue;doAct(F,e.a);if(F.act)F.act.out=e.o.slice()}
   if(R.st>S.end.t+2.5&&!R.endT){if(S.end.win){R.foe.hp=0;kill(FO)}else{R.hp=0;kill(HE)}}
 }
 function loop(now){
@@ -1638,6 +1677,9 @@ document.addEventListener('click',e=>{
   if(a==='hero') return showView('hero');
   if(a==='hall') return showView('hall');
   if(a==='fjord') return sail();
+  if(a==='sailback') return sail(true);
+  if(a==='pets') return petView();
+  if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);petView();if(!$('homeView').hidden)drawHome()}).catch(()=>petView());return}
   if(a==='camp') return showView('home');
   if(a==='hallgo') return hallGo(b.dataset.k);
   if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
@@ -1712,7 +1754,7 @@ $('fightBtn').addEventListener('click',()=>{
   if(R.mode==='arena')return arenaView();
   enter(R.replay&&R.mode==='main'?'replay':R.mode);
 });
-function musCalm(){setTimeout(()=>{if(!R.on)musSet('camp')},2600)}
+function musCalm(){setTimeout(()=>{if(!R.on)musSet(atFjord()?'fjcamp':'camp')},2600)}
 function retreat(msg){musCalm();if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
 $('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
 $('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value});
@@ -1739,7 +1781,7 @@ window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){ret
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   setState(r,first){setState(r,first);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   hallGo(k){hallGo(k)},
-  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='fmain')return enter('fjord');if(k==='pets')return petView();if(k==='ship')return sail(true);if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 }
@@ -2176,9 +2218,190 @@ function toPx(x,y){const r=host.getBoundingClientRect();V.set((x-200)*U*SX,(GY-y
 const MOOD={fjord:[0xe8f6ff,0x7fc8ff,0x1a3044],endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
 function mode(m){const c=MOOD[m]||MOOD.main;sun.color.set(c[0]);rim.color.set(c[1]);hemi.groundColor.set(c[2])}
 function clear(side){clearSide(side)}
-function draw(){renderer.render(scene,cam)}
+function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
 /* character screen: a second, small 3D view of the hero */
 /* 3D volcano camp: built once in code, shares the preview renderer and hero */
+/* ---------- companions: small low-poly animals built from simple shapes ---------- */
+// each faces +z; userData holds the parts the animation moves
+function petModel(k){
+  const g=new THREE.Group(), body=new THREE.Group(); g.add(body);
+  const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,flatShading:true,...o});
+  const ball=(r,sx,sy,sz,m)=>{const x=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);x.scale.set(sx,sy,sz);x.castShadow=true;return x};
+  const cone=(r,h,m,seg=6)=>{const x=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),m);x.castShadow=true;return x};
+  const eye=c=>new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.6}));
+  const legs=[], U={k,body,legs};
+  if(k==='raven'){
+    const m=M(0x15141c,{roughness:.4,metalness:.2});
+    body.add(ball(.22,1,.9,1.5,m)); const head=ball(.15,1,1,1.1,m); head.position.set(0,.14,.3); body.add(head);
+    const beak=cone(.05,.22,M(0x3a3a44)); beak.rotation.x=Math.PI/2; beak.position.set(0,.12,.46); body.add(beak);
+    for(const sd of[1,-1]){const e=eye(0xffb030);e.position.set(sd*.08,.19,.4);body.add(e)}
+    const tail=new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.32),m); tail.position.set(0,0,-.38); tail.rotation.x=-.25; body.add(tail);
+    U.wings=[1,-1].map(sd=>{const p=new THREE.Group();p.position.set(sd*.14,.06,0);const w=new THREE.Mesh(new THREE.BoxGeometry(.6,.03,.34),m);w.position.x=sd*.3;w.castShadow=true;p.add(w);body.add(p);return p});
+    U.hover=1.9;
+  } else {
+    const P=k==='bear'?{c:0x5a3c26,c2:0x7a5638,L:1.25,W:.62,H:.62,leg:.42,legr:.12,head:.3,snout:.16,tail:.1,ey:0x1a0a04,y:.62}
+      :k==='lynx'?{c:0xc9b08a,c2:0xeee0c8,L:.95,W:.36,H:.38,leg:.42,legr:.06,head:.22,snout:.08,tail:.12,ey:0x9fe0ff,y:.56}
+      :{c:0x8a8f98,c2:0xd8dce2,L:1.05,W:.36,H:.4,leg:.45,legr:.065,head:.22,snout:.2,tail:.42,ey:0xffd040,y:.6};
+    const m=M(P.c), m2=M(P.c2); body.position.y=P.y;
+    body.add(ball(.5,P.W/.5*.5,P.H/.5*.5,P.L/.5*.5,m));
+    const chest=ball(.3,P.W*1.1,P.H*1.1,P.H*1.1,m2); chest.position.set(0,-.05,P.L*.32); body.add(chest);
+    const head=new THREE.Group(); head.position.set(0,P.H*.45,P.L*.5); body.add(head); U.head=head;
+    head.add(ball(P.head,1,.95,1.05,m));
+    const sn=ball(P.snout*.9,.8,.7,1.5,m2); sn.position.set(0,-.05,P.head*.85); head.add(sn);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(.04,6,4),M(0x111111)); nose.position.set(0,-.02,P.head*.85+P.snout*1.2); head.add(nose);
+    for(const sd of[1,-1]){const e=eye(P.ey);e.position.set(sd*P.head*.45,P.head*.25,P.head*.75);head.add(e);
+      const ear=k==='bear'?ball(.08,1,1,.6,m):cone(k==='lynx'?.07:.08,k==='lynx'?.24:.2,m,4);ear.position.set(sd*P.head*.55,P.head*.85,-.02);if(k!=='bear')ear.rotation.z=-sd*.2;head.add(ear);
+      if(k==='lynx'){const tuft=cone(.02,.12,M(0x222222),4);tuft.position.set(sd*P.head*.6,P.head*1.15,-.02);head.add(tuft)}}
+    for(const [x,z] of [[1,1],[-1,1],[1,-1],[-1,-1]]){const pv=new THREE.Group();pv.position.set(x*P.W*.55,-P.H*.25,z*P.L*.32);body.add(pv);
+      const l=new THREE.Mesh(new THREE.CylinderGeometry(P.legr,P.legr*.85,P.leg,6),m);l.position.y=-P.leg/2;l.castShadow=true;pv.add(l);
+      const paw=ball(P.legr*1.2,1,.6,1.3,m2);paw.position.set(0,-P.leg,P.legr*.4);pv.add(paw);legs.push(pv)}
+    const tail=new THREE.Group(); tail.position.set(0,P.H*.2,-P.L*.48); body.add(tail); U.tail=tail;
+    const tm=k==='wolf'?ball(.12,1,1,P.tail/.12*.5,m):ball(.08,1,1,1.2,m); tm.position.z=-P.tail*.45; tail.add(tm); tail.rotation.x=k==='wolf'?.5:.2;
+    if(k==='wolf'){const tip=ball(.07,1,1,1.4,m2);tip.position.z=-P.tail*.9;tail.add(tip)}
+    U.hover=0;
+  }
+  g.userData=U; return g;
+}
+// one pose step: mv = walking amount 0..1, atk = attack progress 0..1 (0 when idle)
+function petAnim(g,t,mv,atk){
+  const U=g.userData, s=Math.sin;
+  if(U.k==='raven'){const f=s(t*(atk?22:12));U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+.6*f));U.body.position.y=U.hover+s(t*2)*.08-(atk?s(atk*Math.PI)*1.4:0);U.body.rotation.x=atk?s(atk*Math.PI)*.7:0;return}
+  const sw=s(t*10)*.6*mv; U.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*sw+(atk?-s(atk*Math.PI)*.5:0));
+  if(U.head)U.head.rotation.x=atk?-s(atk*Math.PI)*.5:s(t*1.5)*.05;
+  if(U.tail)U.tail.rotation.y=s(t*(mv?9:3))*.35;
+  U.body.rotation.x=atk?-s(atk*Math.PI)*.25:0; U.body.scale.y=1+s(t*2.2)*.02;
+}
+/* the companion in battle: it stands just in front of the hero and lunges at the foe when the server says it attacks */
+const PETF={g:null,k:'',lunge:0,last:0};
+function petTick(){
+  const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
+  if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
+  if(PETF.k!==k){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.15:1);scene.add(PETF.g)}
+  const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-.55, spd=AS.R.speed||1;
+  if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.6);
+  const a=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.1-base), out=a?Math.sin(a*Math.PI):0;
+  g.position.set(base+reach*out,0,1.05); g.rotation.y=Math.PI/2;
+  petAnim(g,now*spd,AS.R.on&&!a?.15:0,a);
+}
+function petAttack(){PETF.lunge=1}
+let fjc=null;
+/* ---------- the Frozen Fjord camp: snowy tundra by a frozen fjord, under the northern lights ---------- */
+function fjordCampBuild(){
+  const sc=new THREE.Scene(), T={value:0}, R=Math.random;
+  const hsh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+  const vn=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return (hsh(ix,iy)*(1-u)+hsh(ix+1,iy)*u)*(1-v)+(hsh(ix,iy+1)*(1-u)+hsh(ix+1,iy+1)*u)*v};
+  const fbm=(x,y)=>vn(x,y)*.6+vn(x*2.1,y*2.1)*.28+vn(x*4.3,y*4.3)*.12;
+  const shoreZ=x=>-8.2+Math.sin(x*.18)*1.2+Math.sin(x*.05)*1.6;
+  sc.fog=new THREE.Fog(0x8fa8c0,34,120);
+  // night sky with stars and moving aurora ribbons
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(150,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:T},
+    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform float t;varying vec3 d;float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main(){vec3 hz=vec3(.30,.42,.56),tp=vec3(.015,.03,.08);vec3 c=mix(hz,tp,smoothstep(-.02,.5,d.y));
+vec3 q=floor(d*180.);float st=step(.997,h(q))*smoothstep(.05,.3,d.y);c+=vec3(st);
+float y=d.y,a=atan(d.x,-d.z);for(int i=0;i<3;i++){float fi=float(i);float b=.22+fi*.08+.05*sin(a*3.+t*.25+fi*2.)+.03*sin(a*9.-t*.4);
+float band=exp(-pow((y-b)*28.,2.))*(.55+.45*sin(a*14.+t*.6+fi));c+=mix(vec3(.15,1.,.55),vec3(.45,.4,1.),fi*.5)*band*.55;}
+gl_FragColor=vec4(c,1.);}`})));
+  // snowy ground that dips into the fjord behind the camp
+  const gg=new THREE.PlaneGeometry(170,170,120,120); gg.rotateX(-Math.PI/2);
+  const gp=gg.attributes.position, gc=[], col=new THREE.Color();
+  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),dist=Math.hypot(x,z),dz=z-shoreZ(x);
+    let y=(fbm(x*.15,z*.15)-.5)*2.4*Math.min(1,Math.max(0,(dist-5)/10))+(fbm(x*.8,z*.8)-.5)*.2;
+    if(dz<0)y=Math.min(y,-.7+Math.max(-1.2,dz*.08)); else if(dz<1.5)y=Math.min(y,-.7+dz*.45); if(dist<4)y*=.3; if(z<-60)y+=(-60-z)*.15*fbm(x*.05,1);
+    gp.setY(i,y); col.setRGB(.86,.92,1).multiplyScalar(.82+fbm(x*.5+9,z*.5)*.25); if(y<-.3)col.lerp(C(0x4a6a86),.5); gc.push(col.r,col.g,col.b)}
+  gg.setAttribute('color',new THREE.Float32BufferAttribute(gc,3)); gg.computeVertexNormals();
+  const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true})); ground.receiveShadow=true; sc.add(ground);
+  // the frozen fjord: a glassy ice sheet with an open channel where the longship is moored
+  const ice=new THREE.Mesh(new THREE.PlaneGeometry(200,60),new THREE.MeshStandardMaterial({color:0xa8d0ea,roughness:.12,metalness:.15,transparent:true,opacity:.9}));
+  ice.rotation.x=-Math.PI/2; ice.position.set(0,-.5,-38); ice.receiveShadow=true; sc.add(ice);
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(9,40),new THREE.ShaderMaterial({uniforms:{t:T},transparent:true,
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform float t;varying vec2 vUv;void main(){float w=sin(vUv.y*60.-t*1.5+sin(vUv.x*20.)*2.)*.5+.5;vec3 c=mix(vec3(.03,.1,.16),vec3(.15,.32,.42),w*.35);float e=smoothstep(0.,.12,vUv.x)*smoothstep(1.,.88,vUv.x);gl_FragColor=vec4(c,e*.95);}'}));
+  water.rotation.x=-Math.PI/2; water.position.set(-5.5,-.48,-28); sc.add(water);
+  // ice floes
+  for(let i=0;i<14;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.6+R()*1.4,.7+R()*1.4,.18,6+Math.floor(R()*3)),new THREE.MeshStandardMaterial({color:0xe8f4ff,roughness:.4,flatShading:true}));
+    f.position.set(-30+R()*60,-.42,-14-R()*30); if(Math.abs(f.position.x+5.5)<5)f.position.x+=9; f.rotation.y=R()*6; sc.add(f)}
+  // mountains with snowy peaks around the fjord
+  const mtn=(x,z,r,h)=>{const g=new THREE.ConeGeometry(r,h,9,4),p=g.attributes.position,cc=[];for(let i=0;i<p.count;i++){const y=p.getY(i),k=1+(fbm(p.getX(i)*.3+x,p.getZ(i)*.3)-.5)*.5;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k);const top=(y+h/2)/h;const c=top>.55?C(0xf2f8ff):C(0x2c3e52).lerp(C(0x5a7088),top);cc.push(c.r,c.g,c.b)}
+    g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.9}));m.position.set(x,h/2-1,z);sc.add(m)};
+  [[-40,-70,22,30],[-12,-82,26,40],[18,-76,20,28],[45,-66,24,34],[-62,-40,18,24],[64,-38,18,22],[0,-100,40,52]].forEach(a=>mtn(...a));
+  // pine trees dusted with snow
+  const bark=new THREE.MeshStandardMaterial({color:0x3a2a1e,roughness:.9}), ndl=new THREE.MeshStandardMaterial({color:0x1f3a30,roughness:.9,flatShading:true}), snowM=new THREE.MeshStandardMaterial({color:0xf4faff,roughness:.8,flatShading:true});
+  const pine=(x,z,s)=>{const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(s);sc.add(t);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,1,6),bark);tr.position.y=.5;t.add(tr);
+    for(let i=0;i<3;i++){const r=1.1-i*.3,y=1+i*.75;const c=new THREE.Mesh(new THREE.ConeGeometry(r,1.2,7),ndl);c.position.y=y;c.castShadow=true;t.add(c);const sn=new THREE.Mesh(new THREE.ConeGeometry(r*.75,.5,7),snowM);sn.position.y=y+.38;t.add(sn)}return t};
+  for(let i=0;i<70;i++){const a=R()*Math.PI*2,d=9+R()*40,x=Math.cos(a)*d,z=Math.sin(a)*d*.8-6;if(z<shoreZ(x)+1.5||Math.abs(x)<7&&z>-6)continue;pine(x,z,.8+R()*1.2)}
+  for(const [x,z,s] of [[-7.5,-2,1.3],[8,-3.5,1.5],[-9.5,-5,1.1],[10.5,1,1.2],[6.2,-6.5,1]])pine(x,z,s);
+  // snow-capped rocks
+  const rockM=new THREE.MeshStandardMaterial({color:0x5a6470,roughness:.95,flatShading:true});
+  const rock=(x,z,r)=>{const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),rockM);m.position.set(x,r*.3,z);m.rotation.set(R(),R()*6,R());m.castShadow=true;sc.add(m);const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(r*.8,0),snowM);cap.scale.set(1,.35,1);cap.position.set(x,r*.75,z);sc.add(cap)};
+  for(let i=0;i<26;i++){const a=R()*Math.PI*2,d=5+R()*12,x=Math.cos(a)*d,z=Math.sin(a)*d-2;if(z<shoreZ(x)+1||Math.hypot(x,z)<3.5||z>1&&Math.abs(x)<5)continue;rock(x,z,.25+R()*.6)}
+  // campfire in the snow: the Main Path of the fjord
+  const FX=-2.4,FZ=3.1, fire=new THREE.Group(); fire.position.set(FX,0,FZ); fire.scale.setScalar(.8); sc.add(fire);
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=new THREE.Mesh(new THREE.DodecahedronGeometry(.16,0),rockM);m.position.set(Math.cos(a)*.55,.08,Math.sin(a)*.55);fire.add(m)}
+  const wood=new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.9,emissive:0x3a0c00,emissiveIntensity:.8});
+  for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.95,7),wood);l.rotation.z=Math.PI/2-.35;l.rotation.y=i*Math.PI/4;l.position.y=.18;fire.add(l)}
+  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const flameTex=tex(64,128,(x,w,h)=>{const g=x.createLinearGradient(0,h,0,0);g.addColorStop(0,'rgba(255,250,210,1)');g.addColorStop(.3,'rgba(255,190,70,.95)');g.addColorStop(.65,'rgba(255,90,20,.7)');g.addColorStop(1,'rgba(200,30,0,0)');x.fillStyle=g;x.beginPath();x.moveTo(32,2);x.bezierCurveTo(46,40,60,70,56,98);x.bezierCurveTo(52,120,12,120,8,98);x.bezierCurveTo(4,70,18,40,32,2);x.fill()});
+  const glowTex=tex(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,200,120,1)');g.addColorStop(.35,'rgba(255,120,40,.5)');g.addColorStop(1,'rgba(255,80,10,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+  const flames=[]; for(const [x,z,w,h,ph] of [[0,0,.75,1.25,0],[-.15,.05,.5,.85,1.3],[.16,-.04,.5,.95,2.1],[.05,.14,.35,.6,3.3]]){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));f.center.set(.5,.08);f.scale.set(w,h,1);f.position.set(x,.18,z);f.userData={b:[w,h],ph};fire.add(f);flames.push(f)}
+  const fg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.75,fog:false}));fg.scale.setScalar(2.6);fg.position.y=.6;fire.add(fg);
+  const fl=new THREE.PointLight(0xff8a3a,16,11,1.5); fl.position.set(FX,1,FZ); sc.add(fl);
+  // the companion den: standing stones around a fur rug, a carved wolf-head post with glowing runes
+  const PX=2.7,PZ=2.6, den=new THREE.Group(); den.position.set(PX,0,PZ); sc.add(den);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.3,s=new THREE.Mesh(new THREE.BoxGeometry(.32,.7+R()*.5,.22),rockM);s.position.set(Math.cos(a)*1.25,.35,Math.sin(a)*.95);s.rotation.y=-a;s.castShadow=true;den.add(s);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(.34,.08,.24),snowM);cap.position.set(s.position.x,s.geometry.parameters.height+.02,s.position.z);cap.rotation.y=-a;den.add(cap)}
+  const rug=new THREE.Mesh(new THREE.CircleGeometry(.95,10),new THREE.MeshStandardMaterial({color:0x8a7258,roughness:1,flatShading:true}));rug.rotation.x=-Math.PI/2;rug.scale.set(1,.75,1);rug.position.y=.03;rug.receiveShadow=true;den.add(rug);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,2,7),new THREE.MeshStandardMaterial({color:0x4a3020,roughness:.8,flatShading:true}));post.position.set(-.2,1,-.8);post.castShadow=true;den.add(post);
+  const ph=new THREE.Group();ph.position.set(-.2,2.05,-.8);den.add(ph);const pm=new THREE.MeshStandardMaterial({color:0x6a4424,roughness:.7,flatShading:true});
+  ph.add(new THREE.Mesh(new THREE.DodecahedronGeometry(.2,0),pm));const sn2=new THREE.Mesh(new THREE.ConeGeometry(.1,.32,5),pm);sn2.rotation.x=Math.PI/2;sn2.position.z=.24;ph.add(sn2);
+  for(const sd of[1,-1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.06,.2,4),pm);ear.position.set(sd*.1,.2,-.02);ph.add(ear);const ey=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),new THREE.MeshBasicMaterial({color:0x7fe0ff}));ey.position.set(sd*.08,.05,.16);ph.add(ey)}
+  const runeG=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x7fc8ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55,fog:false}));runeG.scale.setScalar(1.4);runeG.position.set(-.2,1.2,-.7);den.add(runeG);
+  const dl=new THREE.PointLight(0x7fc8ff,4,5,1.6);dl.position.set(PX-.2,1.4,PZ-.4);sc.add(dl);
+  let denPet=null,denK='';
+  const setPet=k=>{if(k===denK)return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){denPet.position.set(-.2,.25,-.8);denPet.userData.hover=1.95}else{denPet.position.set(.15,0,.15);denPet.rotation.y=-.5}denPet.scale.setScalar(k==='bear'?1.1:1);den.add(denPet)};
+  // a wooden dock and the longship moored in the open channel: the way home
+  const SHX=-5.5,SHZ=-11.5, plank=new THREE.MeshStandardMaterial({color:0x5a3e28,roughness:.9,flatShading:true});
+  for(let i=0;i<9;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.34),plank);p.position.set(-3.3,-.18,shoreZ(-3.3)+1.2-i*.4);p.rotation.y=(R()-.5)*.05;sc.add(p)}
+  for(const z of[0,-1.6,-3.2])for(const sd of[-.6,.6]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,1.4,6),plank);pl.position.set(-3.3+sd,-.4,shoreZ(-3.3)+1.2+z);sc.add(pl)}
+  const ship=new THREE.Group(); ship.position.set(SHX,-.5,SHZ); ship.rotation.y=.25; ship.scale.setScalar(.8); sc.add(ship);
+  {const L=6.4,BW=.85,N=24,K=10,P=[],I=[];
+   for(let i=0;i<=N;i++){const t=i/N*2-1,wd=BW*Math.sqrt(Math.max(0,1-t*t*t*t)),gun=.9+.7*Math.pow(Math.abs(t),5),dep=.75*(1-t*t*.5);
+     for(let k=0;k<=K;k++){const a=(k/K-.5)*Math.PI;P.push(Math.sin(a)*wd,gun-Math.cos(a)*dep*(wd/BW*.7+.3),t*L/2)}}
+   for(let i=0;i<N;i++)for(let k=0;k<K;k++){const a=i*(K+1)+k,b=a+K+1;I.push(a,b,a+1,b,b+1,a+1)}
+   const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));hg.setIndex(I);hg.computeVertexNormals();
+   const hull=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.85,side:THREE.DoubleSide,flatShading:true}));hull.castShadow=true;ship.add(hull);
+   const hd=new THREE.Mesh(new THREE.BoxGeometry(.2,.24,.44),pm);hd.position.set(0,2.05,L/2+.25);ship.add(hd);const jaw=new THREE.Mesh(new THREE.ConeGeometry(.11,.36,6),pm);jaw.rotation.x=Math.PI/2;jaw.position.set(0,2.05,L/2+.6);ship.add(jaw);
+   const neck=new THREE.Mesh(new THREE.TorusGeometry(.32,.07,6,12,Math.PI*1.2),pm);neck.position.set(0,1.75,L/2+.05);neck.rotation.y=Math.PI/2;neck.rotation.z=.3;ship.add(neck);
+   const cols=[0x8a1f14,0xc9a24a,0x1e3a6a,0xb8b0a0];for(const sd of[1,-1])for(let i=0;i<7;i++){const z=-2.2+i*.72,s=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.04,14),new THREE.MeshStandardMaterial({color:cols[(i+(sd>0?0:1))%4],roughness:.7}));s.rotation.z=Math.PI/2;s.position.set(sd*(BW*Math.sqrt(1-Math.pow(z/(L/2),4))+.02),1.0,z);ship.add(s)}
+   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,4.2,7),pm);mast.position.set(0,2.6,0);ship.add(mast);
+   const st=tex(128,128,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#e8dcc0':'#8a1f14';x.fillRect(i*16,0,16,h)}});
+   const sg=new THREE.PlaneGeometry(2.8,2.2,10,6),sp=sg.attributes.position;for(let i=0;i<sp.count;i++){const px=sp.getX(i),py=sp.getY(i);sp.setZ(i,.3*(1-(px/1.4)**2)*(1-((py-.2)/1.3)**2))}sg.computeVertexNormals();
+   const sail=new THREE.Mesh(sg,new THREE.MeshStandardMaterial({map:st,roughness:.9,side:THREE.DoubleSide}));sail.position.set(0,3.15,.08);ship.add(sail);
+   const snowSail=new THREE.Mesh(new THREE.BoxGeometry(3,.06,.12),snowM);snowSail.position.set(0,4.3,0);ship.add(snowSail)}
+  // falling snow
+  const SN=700, sp=new Float32Array(SN*3); for(let i=0;i<SN;i++){sp[i*3]=(R()-.5)*40;sp[i*3+1]=R()*14;sp[i*3+2]=(R()-.5)*30-4}
+  const sgeo=new THREE.BufferGeometry(); sgeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  sc.add(new THREE.Points(sgeo,new THREE.PointsMaterial({color:0xffffff,size:.07,transparent:true,opacity:.85,depthWrite:false})));
+  // light: cold moonlight, a blue sky fill and the warm fire
+  sc.add(new THREE.HemisphereLight(0xcfe4ff,0x2a3a4c,1.35));
+  const moon=new THREE.DirectionalLight(0xcfe0ff,1.7); moon.position.set(-6,12,6); moon.castShadow=true; moon.shadow.mapSize.set(1024,1024); Object.assign(moon.shadow.camera,{left:-12,right:12,top:12,bottom:-6,near:1,far:40}); sc.add(moon);
+  const aur=new THREE.DirectionalLight(0x5fffb0,.5); aur.position.set(2,6,-10); sc.add(aur);
+  const cam=new THREE.PerspectiveCamera(38,1.6,.1,300), aim={y:2.05};
+  const picks={fmain:fire,pets:den,ship}, anchors={fmain:new THREE.Vector3(FX,1.05,FZ),pets:new THREE.Vector3(PX,2.2,PZ),ship:new THREE.Vector3(SHX,3.9,SHZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
+    for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
+      if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
+      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
+  const fit=aspect=>{const tv=Math.max(Math.tan(21*Math.PI/180),.44/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;aim.y=2.05+(tv-.344)*2.4;cam.aspect=aspect;cam.updateProjectionMatrix();cam.position.set(.2,3,10);cam.lookAt(.1,aim.y,-2);cam.updateMatrixWorld()};
+  const tick=(t,dt,v)=>{T.value=t;
+    flames.forEach(f=>{const[w,h]=f.userData.b,p=f.userData.ph;f.scale.set(w*(1+.1*Math.sin(t*11+p)),h*(.85+.2*Math.sin(t*9.3+p*2)),1)}); fl.intensity=14*(.85+.15*Math.sin(t*13));
+    for(let i=0;i<SN;i++){sp[i*3+1]-=dt*(.6+(i%5)*.12);sp[i*3]+=Math.sin(t*.7+i)*dt*.2;if(sp[i*3+1]<0)sp[i*3+1]=14}sgeo.attributes.position.needsUpdate=true;
+    runeG.material.opacity=.45+.15*Math.sin(t*2); ship.rotation.z=Math.sin(t*.7)*.015;
+    setPet((AS.H.pet&&AS.H.pet.k)||''); if(denPet)petAnim(denPet,t,0,0);
+    cam.position.set(.2+Math.sin(t*.13)*.4,2.88+Math.sin(t*.21)*.12,10); cam.lookAt(.1,aim.y,-2); labels(v)};
+  tick(0,0); return {scene:sc,cam,tick,picks,fit};
+}
+
 let camp=null;
 function campBuild(){
   const sc=new THREE.Scene(), T={value:0}, ups=[];
@@ -2715,15 +2938,16 @@ function pvView(id){
   const v={id,vis:false,yaw:id==='bigFig'?.5:.3,drag:null,idle:0,host:null,frames:0};
   v.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); v.r.shadowMap.enabled=true; v.r.shadowMap.type=THREE.PCFSoftShadowMap; v.r.outputColorSpace=THREE.SRGBColorSpace;
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick; v.full=1; v.fit=camp.fit; v.picks=camp.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
+  else if(id==='fjord3'){if(!fjc)fjc=fjordCampBuild(); v.scene=fjc.scene; v.cam=fjc.cam; v.tick=fjc.tick; v.full=1; v.fit=fjc.fit; v.picks=fjc.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
   else if(id==='hall3'){if(!hall)hall=hallBuild(); v.scene=hall.scene; v.cam=hall.cam; v.tick=hall.tick; v.full=1; v.fit=hall.fit; v.picks=hall.picks; v.go=k=>AS.hallGo&&AS.hallGo(k); v.noHero=1}
   else{v.scene=pv.scene; v.cam=id==='bigFig'?pv.cam:pv.cam.clone()}
-  const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':id==='hall3'?'Your hero inside the Mead Hall. Drag to turn.':'Your hero in 3D. Drag to turn.');
+  const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':id==='fjord3'?'Your hero at the Frozen Fjord camp. Drag to turn.':id==='hall3'?'Your hero inside the Mead Hall. Drag to turn.':'Your hero in 3D. Drag to turn.');
   c.addEventListener('pointerdown',e=>{v.drag=e.clientX;v.down=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch(_){}});
   c.addEventListener('pointermove',e=>{if(v.drag==null)return;v.yaw+=(e.clientX-v.drag)*.012;v.drag=e.clientX});
   const up=()=>{v.drag=null;v.idle=performance.now()}; c.addEventListener('pointercancel',up);
   c.addEventListener('pointerup',e=>{up(); if(!v.picks||!v.down)return; const [x0,y0]=v.down; v.down=null; if(Math.hypot(e.clientX-x0,e.clientY-y0)>9)return;
     const r=c.getBoundingClientRect(), ray=new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),v.cam);
-    const cand={...v.picks}; if(pv.g&&id==='scene3')cand.hero=pv.g.grp; let best=null;
+    const cand={...v.picks}; if(pv.g&&(id==='scene3'||id==='fjord3'))cand.hero=pv.g.grp; let best=null;
     for(const k in cand){for(const o of [].concat(cand[k])){const hit=ray.intersectObject(o,true)[0];if(hit&&(!best||hit.distance<best.d))best={k,d:hit.distance}}}
     if(best)v.go(best.k)});
   v.io=new IntersectionObserver(es=>{v.vis=es[0].isIntersecting;if(v.vis)pvLoop()}); v.ro=new ResizeObserver(()=>pvSize(v));
@@ -2747,7 +2971,7 @@ function pvLoop(){
   if(pv.raf)return; let last=performance.now();
   const f=now=>{pv.raf=0; const views=Object.values(pv.V).filter(v=>v.vis&&v.host&&v.host.isConnected); if(!views.length||document.hidden)return;
     const dt=Math.min(.05,(now-last)/1000); last=now; const g=pv.g;
-    if(g){heroPose(g,views.some(v=>v.id==='scene3'),dt);g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
+    if(g){heroPose(g,views.some(v=>v.id==='scene3'||v.id==='fjord3'),dt);g.mixer.update(dt); const pl=.75+.25*Math.sin(now/250); for(const mt of g.mats){if(mt.emissive&&mt.userData.e0)mt.emissive.copy(mt.userData.e0).multiplyScalar(pl)} wingTick(g.wing,now/1000,dt,false);fxTick(g,dt,now/1000)}
     for(const v of views){
       if(v.drag==null&&now-v.idle>2500){if(v.full)v.yaw+=(.3-v.yaw)*Math.min(1,dt*2);else v.yaw+=dt*.5}
       if(g&&v.noHero){if(g.grp.parent===v.scene)v.scene.remove(g.grp)}
@@ -2776,7 +3000,7 @@ function pvShow(id){
   else heroLook(pv.F);
   pvLoop();
 }
-window.G3={ok:false,sync,proj,toPx,mode,clear,draw,preview:pvShow,whenShown(id,f){const v=pv.V[id];if(v){v.frames=0;v.onReady=f}},refresh(){if(AS.HE&&AS.HE.g3){const g=AS.HE.g3;if(g.file!==MODELS[AS.H.model3||0])clearSide('hero');else heroLook(AS.HE)}}};
+window.G3={ok:false,sync,proj,toPx,mode,clear,draw,petAttack,preview:pvShow,whenShown(id,f){const v=pv.V[id];if(v){v.frames=0;v.onReady=f}},refresh(){if(AS.HE&&AS.HE.g3){const g=AS.HE.g3;if(g.file!==MODELS[AS.H.model3||0])clearSide('hero');else heroLook(AS.HE)}}};
 Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBasic'),load('chars/'+MODELS[AS.H.model3||0])]).then(async([g,m])=>{
   for(const c of [...g.animations,...m.animations])clips[c.name]=c;
   try{const c=await load('anims/Rig_Medium_CombatMelee');for(const a of c.animations)clips[a.name]=a}catch(e){}
