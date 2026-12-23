@@ -2162,7 +2162,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   for(const [x,z,r,sx,sy,sz] of [[-11,-3,2.4,1.3,2.4,1.2],[-15,-10,3,1.4,3,1.3],[-7.5,-15,2,1,3.6,1],[11.5,-4,2.4,1.2,2.2,1.2],[16,-12,3.2,1.4,2.8,1.4],[-20,-24,4,1.6,2.4,1.4],[24,-26,4.5,1.6,2.2,1.5],[-3,-26,2,1.4,1.6,1.2]]){const m=rock(r,sx,sy,sz);m.position.set(x,r*sy*.45,z);m.rotation.y=Math.random()*6;sc.add(m)}
   for(let i=0;i<22;i++){const a=Math.random()*Math.PI*2,d=4.5+Math.random()*9,x=Math.cos(a)*d,z=Math.sin(a)*d-2;if(z>1&&Math.abs(x)<5.5)continue;if(Math.hypot(x,z)<3)continue;if(Math.abs(z-riverZ(x))<2)continue;const m=rock(.2+Math.random()*.45,1,.7+Math.random()*.6,1);m.position.set(x,.05,z);sc.add(m)}
   // campfire
-  const FX=-1.85,FZ=1.6, fire=new THREE.Group(); fire.position.set(FX,0,FZ); sc.add(fire);
+  const FX=-2.3,FZ=3.1, fire=new THREE.Group(); fire.position.set(FX,0,FZ); fire.scale.setScalar(.8); sc.add(fire);
   for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=rock(.16,1.2,.8,1);m.position.set(Math.cos(a)*.55,.08,Math.sin(a)*.55);fire.add(m)}
   const wood=new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.9,emissive:0x3a0c00,emissiveIntensity:.8});
   for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.95,7),wood);l.rotation.z=Math.PI/2-.35;l.rotation.y=i*Math.PI/4;l.position.y=.18;l.castShadow=true;fire.add(l)}
@@ -2174,7 +2174,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const fl=new THREE.PointLight(0xff7a2a,14,10,1.5); fl.position.set(FX,.9,FZ); sc.add(fl);
   // tent, banner and torches
   // Norse longtent: striped canvas over crossed dragon-head poles, open door flaps, warm light inside
-  const tent=new THREE.Group(); tent.position.set(6.2,0,-13.5); tent.rotation.y=-.62; tent.scale.setScalar(1.75); sc.add(tent);
+  const tent=new THREE.Group(); tent.position.set(7.6,0,-12.5); tent.rotation.y=-.62; tent.scale.setScalar(1.75); sc.add(tent);
   {const TL=5.6,TW=3.6,TH=2.9,EY=.35, red=new THREE.Color(0x8a2418), cream=new THREE.Color(0xc9b08a), dark=new THREE.Color(0x5a3a26);
    const canvasM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
    const P=[],C=[],add=(a,b,c,col)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++)C.push(col.r,col.g,col.b)};
@@ -2257,7 +2257,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
    const skull=new THREE.Mesh(new THREE.DodecahedronGeometry(.11,1),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.8,flatShading:true}));skull.scale.set(1,.9,1.15);skull.position.set(FLX,4.45,FLZ+.08);sc.add(skull);
    for(let i=0;i<6;i++){const m=rock(.13+Math.random()*.12,1.2,.7,1);const a=i/6*Math.PI*2;m.position.set(FLX+Math.cos(a)*.28,.05,FLZ+Math.sin(a)*.28);sc.add(m)}}
   // crystal outcrop: the way into the Crystal Mine
-  const CX=2.05,CZ=1.7, crys=new THREE.Group(); crys.position.set(CX,0,CZ); sc.add(crys);
+  const CX=2.55,CZ=3.1, crys=new THREE.Group(); crys.position.set(CX,0,CZ); crys.scale.setScalar(.8); sc.add(crys);
   const base=rock(.55,1.3,.6,1.1); base.position.y=.2; crys.add(base);
   const cm=new THREE.MeshStandardMaterial({color:0x8ff0ff,emissive:0x2ab8e0,emissiveIntensity:1.1,metalness:.2,roughness:.15,transparent:true,opacity:.9,flatShading:true});
   for(const [x,z,h,rz,rx] of [[0,0,1.1,0,0],[.22,.1,.75,-.35,.1],[-.25,.05,.8,.4,-.1],[.05,-.22,.6,.1,-.4],[-.1,.25,.5,.2,.45],[.32,-.15,.45,-.6,-.2]]){
@@ -2266,7 +2266,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const cpl=new THREE.PointLight(0x5fd8ff,5,6,1.6); cpl.position.set(CX,1.1,CZ); sc.add(cpl);
   // the Endless Rift: a swirling portal between two standing stones
   // the Endless Rift floats high above the camp, away from the paths on the ground
-  const RX=-3.7,RY=5.3,RZ=-4.6, rift=new THREE.Group(); rift.position.set(RX,RY,RZ); rift.rotation.y=.35; sc.add(rift);
+  const RX=-3.7,RY=5.3,RZ=-4.6, rift=new THREE.Group(); rift.position.set(RX,RY,RZ); rift.scale.setScalar(.72); rift.rotation.y=.35; sc.add(rift);
   const riftRim=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,10,48),new THREE.MeshStandardMaterial({color:0x2a1840,emissive:0x8040e0,emissiveIntensity:1.2,roughness:.4,metalness:.5}));riftRim.scale.y=1.35;rift.add(riftRim);
   const shards=[];for(let i=0;i<7;i++){const r=rock(.16+Math.random()*.14,1,1.3,1);r.userData.a=i/7*Math.PI*2;r.userData.r=1.35+Math.random()*.35;r.userData.y=(Math.random()-.5)*.6;rift.add(r);shards.push(r)}
   const swirl=new THREE.Mesh(new THREE.CircleGeometry(.85,48),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,uniforms:{t:T},
@@ -2330,7 +2330,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     const gl=nTex(128,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle=col;x.lineWidth=4;x.lineCap='round';for(let r=0;r<5;r++)for(let c=0;c<3;c++)nRune(x,38+c*17,h*.3+r*28,14)});
     for(const tt of[face,gl]){tt.repeat.set(1,.5);tt.offset.set(.5,0)}
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:face,emissiveMap:gl,emissive:0xffffff,emissiveIntensity:1.2,roughness:.95,flatShading:true}));m.position.set(x,0,z);m.rotation.y=ry;m.scale.setScalar(s);m.castShadow=true;sc.add(m);return m};
-  runeStone(-5.4,-.3,.5,.85);runeStone(4.4,-3.2,-.4,.75);runeStone(-2.9,-10.5,.2,.7,'#ffb050');
+  runeStone(-5.4,-.3,.5,.85);runeStone(4.9,-1.2,-.4,.75);runeStone(-2.9,-10.5,.2,.7,'#ffb050');
   for(let i=0;i<7;i++){const a=i/7*Math.PI*2,m=runeStone(-13+Math.cos(a)*3.2,-20+Math.sin(a)*2.2,-a+Math.PI/2,1.1+nR()*.4,'#7fe0c0')}
   }catch(e){console.warn('camp decoration failed:','runestones, and a stone circle on the',e)}
   // the Endless Rift as a rune-ringed gate: stone blocks with glowing violet runes around the portal
@@ -2349,9 +2349,10 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
      for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.ConeGeometry(.03,.25,4),iron);const a=k/4*Math.PI*2;p.position.set(x+Math.cos(a)*.2,1.82,z+Math.sin(a)*.2);sc.add(p)}}}
   }catch(e){console.warn('camp decoration failed:','torches become rune-carved posts with',e)}
   // a dragon-prow longship drawn up on the far bank: the way to the Frozen Fjord
-  let shipG=null; const SHX=-3.2,SHZ=riverZ(-3.2)-2,SHS=.75;
+  let shipG=null; const SHX=-3.6,SHZ=riverZ(-3.6),SHS=.75;
   try{
-  {const ship=new THREE.Group();shipG=ship;ship.position.set(SHX,-.15,SHZ);ship.rotation.y=.55;ship.scale.setScalar(SHS);sc.add(ship);
+  {const ship=new THREE.Group();shipG=ship;ship.position.set(SHX,-.42,SHZ);ship.rotation.y=-1.05;ship.scale.setScalar(SHS);sc.add(ship);
+   NT.push(t=>{ship.position.y=-.42+Math.sin(t*1.1)*.04;ship.rotation.z=Math.sin(t*.8)*.03;ship.rotation.x=Math.sin(t*.6)*.02});
    const pl=nTex(256,128,(x,w,h)=>{for(let i=0;i<8;i++){const c=38+nR()*14;x.fillStyle=`rgb(${c+20},${c+6},${c-8})`;x.fillRect(0,i*16,w,16);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,i*16+14,w,2)}for(let i=0;i<30;i++){x.fillStyle='#1a120c';x.fillRect(nR()*w,Math.floor(nR()*8)*16+6,2,2)}});
    const L=6.4,BW=.85,N=24,K=10,P=[],U=[],I=[];
    for(let i=0;i<=N;i++){const t=i/N*2-1,wd=BW*Math.sqrt(Math.max(0,1-t*t*t*t)),gun=.9+.7*Math.pow(Math.abs(t),5),dep=.75*(1-t*t*.5);
@@ -2377,11 +2378,12 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     const br=box.getBoundingClientRect(),rel=e=>{const r=e.getBoundingClientRect();return{l:r.left-br.left,t:r.top-br.top,r:r.right-br.left,b:r.bottom-br.top}};
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;
-      if(k==='rift'){riftLabel(el,box,w,h,rel);continue}
+      if(k==='rift')continue;
       pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
-      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
-  const RC=new THREE.Vector3(RX,RY,RZ),RT=new THREE.Vector3(RX,RY+1.3,RZ);
+      const hw=el.offsetWidth/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w)),y=k==='hero'?Math.min(h-el.offsetHeight-8,(-pv3.y*.5+.5)*h):Math.max(el.offsetHeight+6,(-pv3.y*.5+.5)*h);el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}
+    const re=box.querySelector('#hot-rift');if(re)riftLabel(re,box,w,h,rel)};
+  const RC=new THREE.Vector3(RX,RY,RZ),RT=new THREE.Vector3(RX,RY+.95,RZ);
   const riftLabel=(el,box,w,h,rel)=>{
     pv3.copy(RC).project(cam);if(pv3.z>1){el.style.visibility='hidden';return}
     const cx=(pv3.x*.5+.5)*w,cy=(-pv3.y*.5+.5)*h;pv3.copy(RT).project(cam);const r=Math.abs(cy-(-pv3.y*.5+.5)*h)+4;
@@ -2390,7 +2392,7 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
     const spots=[[cx-ew/2,cy-r-eh],[cx+r,cy-eh/2],[cx-ew/2,cy+r],[cx-r-ew,cy-eh/2]].map(([x,y])=>[cl(x,4,w-ew-4),cl(y,4,h-eh-4)]);
     const M=10,hit=([x,y])=>avoid.reduce((n,a)=>n+Math.max(0,Math.min(x+ew+M,a.r)-Math.max(x-M,a.l))*Math.max(0,Math.min(y+eh+M,a.b)-Math.max(y-M,a.t)),0);
     // pick a side once per screen size, so the gentle camera sway can't make it flip back and forth
-    const key=`${w}x${h}x${ew}x${eh}`;
+    const key=`${w}x${h}x${ew}x${eh}x${avoid.length}`;
     if(el._rk!==key){let bi=0,bh=1/0;spots.forEach((sp,i)=>{const v=hit(sp);if(v<bh){bh=v;bi=i}});if(bh===0)bi=spots.findIndex(sp=>!hit(sp));el._rk=key;el._ri=bi}
     const best=spots[el._ri];
     el.style.transform='none';el.style.left=best[0]+'px';el.style.top=best[1]+'px';el.style.visibility='visible'};
