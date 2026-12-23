@@ -140,6 +140,6 @@ def dragon():
   return a.out()
 
 SPEC={'wolf':wolf(),'raven':raven(),'stag':stag(),'dragon':dragon()}
-for k,v in {'raven':1.4,'dragon':1.15}.items(): SPEC[k]['sc']=v
+for k,v in {'raven':1.4,'dragon':1.15,'stag':.88}.items(): SPEC[k]['sc']=v
 json.dump(SPEC,open('spec.json','w'),separators=(',',':'))
 print({k:len(v['parts']) for k,v in SPEC.items()}, len(json.dumps(SPEC,separators=(',',':'))))
