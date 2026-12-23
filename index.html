@@ -872,6 +872,7 @@ function fjordHot(){
   return `<button class="hot" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`+
    `<div class="hot" id="hot-fmain" style="--hc:#ff9a4a;--hc2:#ffd27a"><button class="hotb" data-act="mode" data-m="fjord"><b>Main Path</b>Fjord stage ${st}${st%5===0?' · Black Knight':''} · ${rline(rating(t),needMain(t))}</button></div>`+
    `<button class="hot" id="hot-pets" data-act="pets" style="--hc:#7fc8ff;--hc2:#d8f0ff;--hg:rgba(120,200,255,.35)"><b>Companions</b>${pi?`${pi.n} at your side`:'Choose your first, free'}</button>`+
+ `<button class="hot" id="hot-crypt" data-act="crypt" style="--hc:#8fa8c8;--hc2:#dce8ff;--hg:rgba(140,170,220,.35)"><b>Frost Crypt</b>Sealed · Coming soon</button>`+
    `<button class="hot" id="hot-ship" data-act="sailback" style="--hc:#d9a441;--hc2:#ffd27a;--hg:rgba(255,190,80,.35)"><b>Longship</b>Sail home to Norseforge</button>`;
 }
 function campHot(three){
@@ -966,6 +967,7 @@ function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').g
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
 const NEWS=[{id:5,date:'Dec 23 (evening)',items:[
   ['Frozen Fjord camp','The longship now sails to a camp of its own: snowy tundra by a frozen fjord under the northern lights. Its campfire starts the fjord stages, and the longship takes you home.'],
+  ['A real fjord village','Snowy KayKit pines, cliffs and mountains, fjord houses with snow on their roofs, a watchtower over the pier, and the sealed Frost Crypt in the cliffs (its doors open soon).'],
   ['Companions','Adopt a Wolf, Raven, Bear or Snow Lynx at the den in the fjord camp. It fights beside you in every fight with its own attack and power. The first is free; more open at fjord stages 10, 20 and 30.']]},
  {id:4,date:'Dec 23 (later)',items:[
   ['The Frozen Fjord','Tap the longship in camp (from Main Path stage 25) to sail to a new zone with its own stages: Frost Skeletons, Frost Golems that freeze you, and the Black Knight every 5th stage.'],
@@ -1678,6 +1680,7 @@ document.addEventListener('click',e=>{
   if(a==='hall') return showView('hall');
   if(a==='fjord') return sail();
   if(a==='sailback') return sail(true);
+  if(a==='crypt') return say('The Frost Crypt is sealed with old runes. Its doors will open soon.');
   if(a==='pets') return petView();
   if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);petView();if(!$('homeView').hidden)drawHome()}).catch(()=>petView());return}
   if(a==='camp') return showView('home');
@@ -1781,7 +1784,7 @@ window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){ret
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   setState(r,first){setState(r,first);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   hallGo(k){hallGo(k)},
-  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='fmain')return enter('fjord');if(k==='pets')return petView();if(k==='ship')return sail(true);if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='fmain')return enter('fjord');if(k==='pets')return petView();if(k==='ship')return sail(true);if(k==='crypt')return say('The Frost Crypt is sealed with old runes. Its doors will open soon.');if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 }
@@ -2292,6 +2295,15 @@ function petTick(){
 }
 function petAttack(){PETF.lunge=1}
 let fjc=null;
+// snow on every upward-facing surface: white where the world-space normal points up, with a little sparkle noise
+const snowMats=new Map();
+function snowy(mat,amt,tint){
+  const key=mat.uuid+'|'+amt+'|'+tint; if(snowMats.has(key))return snowMats.get(key);
+  const m=mat.clone(); if(tint)m.color.setHex(tint); m.userData.snow=amt;
+  m.onBeforeCompile=sh=>{sh.uniforms.uSnow={value:amt};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSnN=normalize(mat3(modelMatrix)*normal);vSnP=(modelMatrix*vec4(position,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSnow;varying vec3 vSnN;varying vec3 vSnP;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP*5.),vec3(12.9898,78.233,37.719)))*43758.5453);float s=smoothstep(.4,.8,normalize(vSnN).y+nz*.16-.08)*uSnow;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.95,1.),s);}');};
+  m.customProgramCacheKey=()=>'snow'+amt; snowMats.set(key,m); return m}
 /* ---------- the Frozen Fjord camp: snowy tundra by a frozen fjord, under the northern lights ---------- */
 function fjordCampBuild(){
   const sc=new THREE.Scene(), T={value:0};
@@ -2301,6 +2313,7 @@ function fjordCampBuild(){
   const fbm=(x,y)=>vn(x,y)*.5+vn(x*2.03,y*2.03)*.25+vn(x*4.1,y*4.1)*.15+vn(x*8.3,y*8.3)*.1;
   const ridge=(x,y)=>{let v=0,a=.5,f=1;for(let i=0;i<5;i++){v+=a*(1-Math.abs(vn(x*f,y*f)*2-1));f*=2.1;a*=.5}return v};
   const shoreZ=x=>-9.5+Math.sin(x*.16)*1.3+Math.sin(x*.05+1)*1.8;
+  const fb=new THREE.Group(); sc.add(fb); // simple stand-ins until the KayKit kit loads
   const HAZE=0x9fb6cc; sc.fog=new THREE.Fog(HAZE,28,150);
   // sky: deep night overhead, pale blue at the horizon, stars and two slow aurora curtains
   sc.add(new THREE.Mesh(new THREE.SphereGeometry(160,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:T},
@@ -2324,14 +2337,14 @@ gl_FragColor=vec4(c,1.);}`})));
     for(let i=0;i<N;i++){const a=i*3;I.push(a,a+3,a+1,a+3,a+4,a+1,a+1,a+4,a+2,a+4,a+5,a+2)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(CC,3));g.setIndex(I);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}));sc.add(m)};
-  range(-135,34,420,.012,0x4a6584,.62); range(-100,24,320,.02,0x3c5470,.66); range(-72,13,240,.035,0x34485e,.7);
+  range(-150,36,460,.012,0x4a6584,.62); range(-128,22,360,.02,0x3c5470,.66);
   // snow: smooth drifts with wind ripples, blue in the hollows, a trodden path to the dock
   const gg=new THREE.PlaneGeometry(180,180,150,150); gg.rotateX(-Math.PI/2);
   const gp=gg.attributes.position, gc=[], col=new THREE.Color(), snowA=C(0xf2f7ff), snowB=C(0xb9cde4), path=C(0xa9b4c4);
   const onPath=(x,z)=>{const t=Math.min(1,Math.max(0,(z-1.5)/(shoreZ(-3.4)+1-1.5)));const px=-.4+(-3.4+.4)*t;return Math.exp(-Math.pow((x-px)/.7,2))*(z<2.5&&z>shoreZ(-3.4)?1:0)};
-  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),dist=Math.hypot(x,z+1),dz=z-shoreZ(x);
-    let y=(fbm(x*.09,z*.09)-.5)*3.2*Math.min(1,Math.max(0,(dist-6)/12))+Math.sin(x*1.7+z*.6+fbm(x*.3,z*.3)*4)*.03;
-    if(dz<0)y=Math.min(y,-.75); else if(dz<2.2)y=Math.min(y,-.75+dz*.4); if(dist<5)y*=.25;
+  const hY=(x,z)=>{const dist=Math.hypot(x,z+1),dz=z-shoreZ(x);let y=(fbm(x*.09,z*.09)-.5)*3.2*Math.min(1,Math.max(0,(dist-6)/12))+Math.sin(x*1.7+z*.6+fbm(x*.3,z*.3)*4)*.03;
+    if(dz<0)y=Math.min(y,-.75); else if(dz<2.2)y=Math.min(y,-.75+dz*.4); if(dist<5)y*=.25; return y};
+  for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),y=hY(x,z);
     gp.setY(i,y); const hol=Math.max(0,Math.min(1,.5-(fbm(x*.25+3,z*.25)-.5)*2.5)); col.copy(snowA).lerp(snowB,hol*.55+(y<-.4?.6:0)).lerp(path,onPath(x,z)*.55); gc.push(col.r,col.g,col.b)}
   gg.setAttribute('color',new THREE.Float32BufferAttribute(gc,3)); gg.computeVertexNormals();
   const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:0})); ground.receiveShadow=true; sc.add(ground);
@@ -2350,7 +2363,7 @@ gl_FragColor=vec4(c,1.);}`})));
   for(let i=0;i<22;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.5+R()*1.6,.65+R()*1.6,.22,7+Math.floor(R()*4)),floeM);let x=-34+R()*68;if(Math.abs(x+5.2)<5.5)x+=x<-5.2?-6:6;f.position.set(x,-.45,-15-R()*34);f.rotation.y=R()*6;f.scale.z=.6+R()*.6;f.receiveShadow=true;sc.add(f)}
   // conifers: layered boughs heavy with snow, in groves
   const bark=new THREE.MeshStandardMaterial({color:0x3e2c1e,roughness:.9}), ndl=[0x1e3b32,0x23453a,0x1a332b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85})), snowM=new THREE.MeshStandardMaterial({color:0xf6fbff,roughness:.6});
-  const pine=(x,z,s)=>{const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(s);t.rotation.y=R()*6;sc.add(t);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.1,.16,1.1,7),bark);tr.position.y=.55;t.add(tr);const nm=ndl[Math.floor(R()*3)];
+  const pine=(x,z,s)=>{const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(s);t.rotation.y=R()*6;fb.add(t);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.1,.16,1.1,7),bark);tr.position.y=.55;t.add(tr);const nm=ndl[Math.floor(R()*3)];
     for(let i=0;i<5;i++){const r=1.05-i*.18,y=.85+i*.55;const c=new THREE.Mesh(new THREE.ConeGeometry(r,.9,9),nm);c.position.y=y;c.castShadow=true;t.add(c);const sn=new THREE.Mesh(new THREE.ConeGeometry(r*.92,.42,9),snowM);sn.position.y=y+.27;sn.scale.set(1,1,1);t.add(sn)}
     const top=new THREE.Mesh(new THREE.ConeGeometry(.18,.4,7),snowM);top.position.y=3.6;t.add(top);return t};
   const grove=(cx,cz,n,rad,s0)=>{for(let i=0;i<n;i++){const a=R()*6.28,d=Math.sqrt(R())*rad,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d*.7;if(z<shoreZ(x)+1.2)continue;pine(x,z,s0*(.7+R()*.6))}};
@@ -2359,9 +2372,10 @@ gl_FragColor=vec4(c,1.);}`})));
   // boulders with snow caps
   const rockM=new THREE.MeshStandardMaterial({color:0x5d6672,roughness:.95,flatShading:true});
   const rock=(x,z,r)=>{const g=new THREE.DodecahedronGeometry(r,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+(fbm(p.getX(i)*2+x,p.getY(i)*2+z)-.5)*.5;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.75,p.getZ(i)*k)}g.computeVertexNormals();
-    const m=new THREE.Mesh(g,rockM);m.position.set(x,r*.25,z);m.rotation.y=R()*6;m.castShadow=m.receiveShadow=true;sc.add(m);const cap=new THREE.Mesh(new THREE.SphereGeometry(r*.85,10,6,0,Math.PI*2,0,Math.PI/2),snowM);cap.scale.set(1,.35,1);cap.position.set(x,r*.55,z);sc.add(cap)};
+    const m=new THREE.Mesh(g,rockM);m.position.set(x,r*.25,z);m.rotation.y=R()*6;m.castShadow=m.receiveShadow=true;fb.add(m);const cap=new THREE.Mesh(new THREE.SphereGeometry(r*.85,10,6,0,Math.PI*2,0,Math.PI/2),snowM);cap.scale.set(1,.35,1);cap.position.set(x,r*.55,z);fb.add(cap)};
   for(const [x,z,r] of [[-5.8,-3.2,.7],[5.4,-4,.55],[-4.4,4.6,.35],[6.6,3.8,.45],[-7,-.4,.4],[3.8,-6.4,.8],[-1.2,-7.4,.5]])rock(x,z,r);
   // campfire: the Main Path of the fjord
+  const CX3=6.4,CZ3=-5, crypt=new THREE.Group(); sc.add(crypt);
   const FX=-2.6,FZ=2.4, fire=new THREE.Group(); fire.position.set(FX,0,FZ); fire.scale.setScalar(.95); sc.add(fire);
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2,m=new THREE.Mesh(new THREE.DodecahedronGeometry(.17,0),rockM);m.position.set(Math.cos(a)*.6,.08,Math.sin(a)*.6);m.rotation.set(R(),R(),R());fire.add(m)}
   const ash=new THREE.Mesh(new THREE.CircleGeometry(.55,16),new THREE.MeshStandardMaterial({color:0x2a2420,roughness:1}));ash.rotation.x=-Math.PI/2;ash.position.y=.02;fire.add(ash);
@@ -2378,14 +2392,14 @@ gl_FragColor=vec4(c,1.);}`})));
   const eg=new THREE.BufferGeometry(); eg.setAttribute('position',new THREE.BufferAttribute(ep,3)); sc.add(new THREE.Points(eg,new THREE.PointsMaterial({color:0xffb050,size:.06,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})));
   // camp dressing: a turf-roofed longhouse with a glowing door, firewood, a sled and torches
   const wd=new THREE.MeshStandardMaterial({color:0x5a3c26,roughness:.85,flatShading:true}), wd2=new THREE.MeshStandardMaterial({color:0x6e4a2e,roughness:.85,flatShading:true});
-  {const lh=new THREE.Group();lh.position.set(7.4,0,-5.2);lh.rotation.y=-.55;sc.add(lh);
+  {const lh=new THREE.Group();lh.position.set(7.4,0,-5.2);lh.rotation.y=-.55;fb.add(lh);
    const walls=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.4,5.6),wd);walls.position.y=.7;walls.castShadow=walls.receiveShadow=true;lh.add(walls);
    for(const sd of[1,-1]){const roof=new THREE.Mesh(new THREE.BoxGeometry(2.3,.22,6.2),snowM);roof.position.set(sd*.95,1.95,0);roof.rotation.z=-sd*.62;roof.castShadow=true;lh.add(roof);const under=new THREE.Mesh(new THREE.BoxGeometry(2.3,.12,6.2),wd2);under.position.set(sd*.95,1.82,0);under.rotation.z=-sd*.62;lh.add(under)}
    const door=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.05),new THREE.MeshBasicMaterial({color:0xffa850}));door.position.set(0,.53,2.81);lh.add(door);
    const dg=spr(glowTex,{opacity:.6});dg.scale.setScalar(2);dg.position.set(0,.6,3);lh.add(dg);
    for(const sd of[1,-1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.08,.5,5),wd2);h.position.set(sd*.25,2.55,2.9);h.rotation.z=sd*.5;lh.add(h)}
    const ll=new THREE.PointLight(0xffa050,6,6,1.6);ll.position.set(0,.8,3.4);lh.add(ll)}
-  {const pile=new THREE.Group();pile.position.set(-5.2,0,.6);sc.add(pile);for(let i=0;i<9;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,7),wd2);l.rotation.z=Math.PI/2;l.position.set(0,.11+Math.floor(i/4)*.19,(i%4-1.5)*.21+(i>=4?.1:0));l.castShadow=true;pile.add(l)}const sn=new THREE.Mesh(new THREE.BoxGeometry(1.15,.06,.8),snowM);sn.position.y=.52;pile.add(sn)}
+  {const pile=new THREE.Group();pile.position.set(-5.2,0,.6);fb.add(pile);for(let i=0;i<9;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.1,7),wd2);l.rotation.z=Math.PI/2;l.position.set(0,.11+Math.floor(i/4)*.19,(i%4-1.5)*.21+(i>=4?.1:0));l.castShadow=true;pile.add(l)}const sn=new THREE.Mesh(new THREE.BoxGeometry(1.15,.06,.8),snowM);sn.position.y=.52;pile.add(sn)}
   const torches=[];for(const [x,z] of [[-1.4,-1.8],[1.6,-1.9]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,1.6,6),wd);p.position.set(x,.8,z);p.castShadow=true;sc.add(p);const f=spr(flameTex);f.center.set(.5,.08);f.scale.set(.3,.55,1);f.position.set(x,1.62,z);f.userData={b:[.3,.55],ph:x*3};sc.add(f);flames.push(f);const gl=spr(glowTex,{opacity:.7});gl.scale.setScalar(1.3);gl.position.set(x,1.8,z);sc.add(gl);torches.push(gl);const l=new THREE.PointLight(0xff9a4a,4,5,1.6);l.position.set(x,1.9,z);sc.add(l)}
   // the companion den: a hide lean-to over a straw bed, a carved wolf-head post with glowing runes
   const PX=3.1,PZ=2,den=new THREE.Group();den.position.set(PX,0,PZ);den.rotation.y=-.35;sc.add(den);
@@ -2435,8 +2449,40 @@ gl_FragColor=vec4(c,1.);}`})));
   sc.add(new THREE.HemisphereLight(0xbcd6f4,0x3a4658,1.15));
   const moon=new THREE.DirectionalLight(0xd4e4ff,1.9); moon.position.set(-8,14,7); moon.castShadow=true; moon.shadow.mapSize.set(2048,2048); moon.shadow.bias=-.0004; Object.assign(moon.shadow.camera,{left:-14,right:14,top:12,bottom:-8,near:1,far:45}); sc.add(moon);
   const aur=new THREE.DirectionalLight(0x6fffc0,.45); aur.position.set(2,7,-12); sc.add(aur);
+  // KayKit Forest Nature, Medieval Hexagon and Dungeon packs (CC0, Kay Lousberg), dusted with snow
+  load('items/kit_fjord').then(gl=>{try{
+    const K=n=>{const o=gl.scene.getObjectByName(n);return o?o.clone(true):null};
+    const put=(n,x,z,s,ry=0,amt=1,tint=0,y)=>{const o=K(n);if(!o)return null;o.position.set(x,y==null?hY(x,z):y,z);o.scale.setScalar(s);o.rotation.y=ry;
+      o.traverse(m=>{if(m.isMesh){m.material=snowy(m.material,amt,tint);m.castShadow=true;m.receiveShadow=true}});sc.add(o);return o};
+    sc.remove(fb);
+    const PINE=0xa8c2b8, pines=['Tree_4_A','Tree_4_B','Tree_4_C'];
+    const tree=(x,z,s,k)=>put(k||pines[Math.floor(R()*2)],x,z,s,R()*6,1,PINE,hY(x,z)-.15);
+    for(const [x,z,s] of [[-9,-1,1.05],[-11,-4,1.2],[-8.4,-5.6,.95],[-13,.4,1.3],[-12.6,-8,1.1],[-16,-3,1.4],[-18,-9,1.2],[-10.2,3.4,.9],[-14.5,4.5,1.1],
+      [10,.2,1.1],[12,-3,1.25],[11,3.4,1],[14,-7,1.15],[16,-1,1.4],[18,-10,1.3],[13.5,-12,1.1],[15,4,1.2]])tree(x,z,s);
+    for(const [x,z] of [[-21,-6],[-24,-14],[-20,2],[22,-5],[25,-15],[21,3],[-27,-2],[28,-3]])tree(x,z,.75+R()*.3,'Tree_4_C');
+    for(const [x,z,s,k] of [[-6.6,-2.6,1,'Tree_Bare_2_A'],[7.8,1.8,.9,'Tree_Bare_1_B'],[3.6,-8.6,1.1,'Tree_Bare_2_B'],[-15,-12,1.2,'Tree_Bare_1_A']])put(k,x,z,s,R()*6,1,0xc8d0d8);
+    // boulders and cliffs
+    for(const [k,x,z,s,ry] of [['Rock_1_J',9.6,-7.2,1.1,2.2],['Rock_1_K',3.4,-7.6,.9,.4],['Rock_3_K',-6.2,-3.6,.8,1],['Rock_1_E',6.2,3.8,.8,2],['Rock_2_D',-7.4,-.4,.6,.6],
+      ['Rock_3_E',-4.6,4.6,.6,0],['Rock_3_A',1.4,-6.6,.7,1],['Rock_1_A',-2.2,-6.9,1.2,2],['Rock_1_K',-14,-11,1.2,3],['Rock_1_J',17,-6,1.3,1]])put(k,x,z,s,ry,.9,0xb8c0c8);
+    for(let i=0;i<14;i++){const a=R()*6.28,d=4.5+R()*9,x=Math.cos(a)*d,z=Math.sin(a)*d-1;if(z<shoreZ(x)+1.5||z>1&&Math.abs(x)<5)continue;put(R()<.5?'Rock_3_A':'Rock_2_A',x,z,.4+R()*.5,R()*6,.9,0xb8c0c8)}
+    for(const [x,z] of [[-7.6,1.6],[7.2,-1.4],[-11.5,1.2],[12.4,1],[5.4,-2.6]])put(R()<.5?'Bush_2_B':'Bush_4_A',x,z,.9+R()*.4,R()*6,1,0x9fb8ac);
+    // snowy mountains across the fjord
+    for(const [x,z,s,k,ry] of [[-62,-96,20,'mountain_B',.4],[-30,-104,24,'mountain_A',1.2],[4,-112,26,'mountain_C',2.4],[36,-102,22,'mountain_B',3.3],[68,-94,19,'mountain_A',4.1],[-88,-80,16,'mountain_C',.9],[92,-82,17,'mountain_B',5]])put(k,x,z,s,ry,1,0x8fa2b8,-1.5);
+    // houses of the fjord folk, a watchtower over the pier, camp gear
+    put('home_B',10.8,-9.6,4.2,-.65,.85); put('home_A',-9.4,-7.4,3.8,.55,.85); put('tavern',16.5,-14,3.8,-.9,.85); put('tower',-8.4,-11.6,3.4,.3,.85);
+    put('resource_lumber',-5.1,.7,4,.3,.6); put('weaponrack',-3.8,-1.9,5,.25,.4); put('flag_red',-2.5,-8.2,5.5,1.2,.3);
+    put('barrel',4.9,.5,5,0,.6); put('barrel',5.45,.95,4.6,1,.6); put('crate_A_big',5.7,.1,4.6,.4,.6); put('sack',5.3,1.5,5,.7,.4); put('bucket_water',2,.7,4.5,0,.4); put('tent',-12.2,-2.2,5,.4,.8);
+    // the Frost Crypt: a sealed stone doorway in the cliffs, lit by torches
+    const cr=new THREE.Group(); cr.position.set(CX3,hY(CX3,CZ3),CZ3); cr.rotation.y=-.4; sc.add(cr); crypt.add(cr);
+    const inC=(n,x,z,s,ry=0,y=0)=>{const o=K(n);if(!o)return;o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh){m.material=snowy(m.material,.55,0xd8e2ee);m.castShadow=true;m.receiveShadow=true}});cr.add(o)};
+    inC('dg_wall_doorway',0,0,.62); inC('dg_wall_broken',-2.48,0,.62); inC('dg_wall',2.48,0,.62); inC('dg_banner_shield_blue',2.48,0,.62);
+    inC('dg_column',-1.45,.55,.85); inC('dg_column',1.45,.55,.85); inC('dg_torch_lit',-1.45,.55,.8,0,1.22); inC('dg_torch_lit',1.45,.55,.8,0,1.22);
+    inC('dg_rubble_half',-5,0,.4,.3); inC('dg_floor_tile_large',0,1.5,.62); inC('dg_floor_tile_large',0,4,.62);
+    for(const sd of[-1,1]){const t=spr(flameTex);t.center.set(.5,.08);t.scale.set(.28,.5,1);t.position.set(sd*1.45,1.82,.55);t.userData={b:[.28,.5],ph:sd*2};cr.add(t);flames.push(t);const g2=spr(glowTex,{opacity:.7});g2.scale.setScalar(1.4);g2.position.set(sd*1.45,1.95,.55);cr.add(g2);torches.push(g2)}
+    const cl=new THREE.PointLight(0xffa050,7,7,1.6); cl.position.set(0,2,1.4); cr.add(cl);
+  }catch(e){console.warn('fjord kit',e)}}).catch(e=>console.warn('fjord kit',e));
   const cam=new THREE.PerspectiveCamera(38,1.6,.1,400), aim={y:2.05};
-  const picks={fmain:fire,pets:den,ship}, anchors={fmain:new THREE.Vector3(FX,1.25,FZ),pets:new THREE.Vector3(PX,2.4,PZ),ship:new THREE.Vector3(SHX,4.1,SHZ),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
+  const picks={fmain:fire,pets:den,ship,crypt}, anchors={fmain:new THREE.Vector3(FX,1.25,FZ),pets:new THREE.Vector3(PX,2.4,PZ),ship:new THREE.Vector3(SHX,4.1,SHZ),crypt:new THREE.Vector3(CX3,3.3,CZ3),hero:new THREE.Vector3(0,-.05,.3)}, pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box=host.parentNode,w=host.clientWidth,h=host.clientHeight;cam.updateMatrixWorld();
     for(const k in anchors){const el=box.querySelector('#hot-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1||Math.abs(pv3.x)>1.1){el.style.visibility='hidden';continue}
