@@ -719,7 +719,7 @@ function guideHTML(){
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
-  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Bear (takes 15% of the damage meant for you) or Snow Lynx (pounces may freeze). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more, then call whichever you like.</p>
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Bear (takes 15% of the damage meant for you) or Arctic Fox (pounces may freeze). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more, then call whichever you like.</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
@@ -798,7 +798,7 @@ const setCamp=k=>{CAMP_AT=k;try{localStorage.setItem('nf_camp',k)}catch(e){}};
 const atFjord=()=>CAMP_AT==='fjord'&&fjOpen()&&!!(window.G3&&G3.ok&&!window.CAMP2D);
 const FJ_UNLOCK=25, fjTier=st=>st+24, fjOpen=()=>H.best>=FJ_UNLOCK, fjStage=()=>(H.fjord&&H.fjord.stage)||1;
 const PETS={wolf:{n:'Wolf',c:'#b8c0cc',d:'Quick bites; a bite may make the foe bleed.'},raven:{n:'Raven',c:'#9a9ab8',d:'Dives from above. +6% crit chance for you.'},
-  bear:{n:'Bear',c:'#c89060',d:'Slow, heavy swipes. Takes 15% of the damage meant for you.'},lynx:{n:'Snow Lynx',c:'#d8e8f0',d:'Pounces; a pounce may freeze the foe, slowing its attacks.'}};
+  bear:{n:'Bear',c:'#c89060',d:'Slow, heavy swipes. Takes 15% of the damage meant for you.'},lynx:{n:'Arctic Fox',c:'#e8f0f8',d:'Pounces; a pounce may freeze the foe, slowing its attacks.'}};
 const PET_AT=[10,20,30], petSlots=()=>1+PET_AT.filter(n=>fjBest()-1>=n).length;
 function petView(){
   const P=H.pet||{k:'',own:[]}, own=P.own||[], slots=petSlots(), free=own.length<slots, nextAt=PET_AT[own.length-1];
@@ -967,6 +967,7 @@ function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').g
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
 const NEWS=[{id:5,date:'Dec 23 (evening)',items:[
   ['Frozen Fjord camp','The longship now sails to a camp of its own: snowy tundra by a frozen fjord under the northern lights. Its campfire starts the fjord stages, and the longship takes you home.'],
+  ['Real wolf and arctic fox','The Wolf and the new Arctic Fox (it replaces the Snow Lynx, same freezing pounce) are now fully animated: they idle, walk, and leap into their attacks.'],
   ['A real fjord village','Snowy KayKit pines, cliffs and mountains, fjord houses with snow on their roofs, a watchtower over the pier, and the sealed Frost Crypt in the cliffs (its doors open soon).'],
   ['Companions','Adopt a Wolf, Raven, Bear or Snow Lynx at the den in the fjord camp. It fights beside you in every fight with its own attack and power. The first is free; more open at fjord stages 10, 20 and 30.']]},
  {id:4,date:'Dec 23 (later)',items:[
@@ -2226,7 +2227,15 @@ function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
 /* 3D volcano camp: built once in code, shares the preview renderer and hero */
 /* ---------- companions: small low-poly animals built from simple shapes ---------- */
 // each faces +z; userData holds the parts the animation moves
+// real animated animals (Quaternius Ultimate Animated Animals, CC0) for the wolf and the arctic fox; the rest stay hand-built
+const REALPET={wolf:['pet_wolf',.34],lynx:['pet_fox',.3]}, realGL={};
+function realPet(k){const f=REALPET[k];if(!f)return null;if(realGL[k])return realGL[k];if(!realGL['_'+k]){realGL['_'+k]=1;load('items/'+f[0]).then(gl=>{realGL[k]=gl}).catch(e=>console.warn('pet model',e))}return null}
+function petPlay(g,name,once){const U=g.userData,c=U.clips[name];if(!c)return;const ac=U.acts[name]||(U.acts[name]=U.mixer.clipAction(c));const prev=U.cur&&U.acts[U.cur];
+  ac.reset();ac.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);ac.clampWhenFinished=true;ac.enabled=true;ac.setEffectiveWeight(1);ac.timeScale=name==='Attack'?1.6:1;ac.play();if(prev&&prev!==ac)ac.crossFadeFrom(prev,.18,false);U.cur=name}
 function petModel(k){
+  const real=realPet(k);
+  if(real){const g=new THREE.Group(),m=SkeletonUtils.clone(real.scene);m.scale.setScalar(REALPET[k][1]);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
+    const clips={};real.animations.forEach(c=>clips[c.name]=c);g.userData={k,real:1,mixer:new THREE.AnimationMixer(m),clips,acts:{},cur:null,body:m,legs:[],hover:0,lt:0};petPlay(g,'Idle');return g}
   // chibi-style animals to sit beside the KayKit heroes: big round heads, smooth shading, soft two-tone fur
   const g=new THREE.Group(), body=new THREE.Group(); g.add(body);
   const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.75,...o});
@@ -2275,6 +2284,9 @@ function petModel(k){
 }
 function petAnim(g,t,mv,atk){
   const U=g.userData, s=Math.sin;
+  if(U.real){const dt=Math.max(0,Math.min(.1,t-(U.lt||t)));U.lt=t;const want=atk?'Attack':mv>.5?'Walk':(U.cur==='Idle_2_HeadLow'&&U.acts.Idle_2_HeadLow.isRunning()?'Idle_2_HeadLow':'Idle');
+    if(want!==U.cur){petPlay(g,want,want==='Attack')}else if(want==='Idle'&&Math.random()<dt*.06&&U.clips.Idle_2_HeadLow)petPlay(g,'Idle_2_HeadLow',true);
+    if(U.cur==='Idle_2_HeadLow'&&!U.acts.Idle_2_HeadLow.isRunning())petPlay(g,'Idle');U.mixer.update(dt);return}
   if(U.k==='raven'){const f=s(t*(atk?22:12));U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+.6*f));U.body.position.y=U.hover+s(t*2)*.08-(atk?s(atk*Math.PI)*1.4:0);U.body.rotation.x=atk?s(atk*Math.PI)*.7:0;if(U.head)U.head.rotation.y=s(t*.7)*.4;return}
   const sw=s(t*10)*.6*mv; U.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*sw+(atk?-s(atk*Math.PI)*.5:0));
   if(U.head){U.head.rotation.x=atk?-s(atk*Math.PI)*.5:s(t*1.5)*.05;U.head.rotation.z=atk?0:s(t*.6)*.08}
@@ -2286,7 +2298,7 @@ const PETF={g:null,k:'',lunge:0,last:0};
 function petTick(){
   const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
   if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
-  if(PETF.k!==k){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.15:1);scene.add(PETF.g)}
+  if(PETF.k!==k||PETF.g&&!PETF.g.userData.real&&realGL[k]){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.15:1);scene.add(PETF.g)}
   const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-.55, spd=AS.R.speed||1;
   if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.6);
   const a=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.1-base), out=a?Math.sin(a*Math.PI):0;
@@ -2417,7 +2429,7 @@ gl_FragColor=vec4(c,1.);}`})));
   const runeG=spr(glowTex,{color:0x7fd0ff,opacity:.55});runeG.scale.setScalar(1.6);runeG.position.set(-1.35,1.3,.25);den.add(runeG);
   const dl=new THREE.PointLight(0x8fd8ff,5,5,1.6);dl.position.set(PX-1.1,1.5,PZ+.4);sc.add(dl);
   let denPet=null,denK='';
-  const setPet=k=>{if(k===denK)return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){denPet.position.set(-1.35,.62,.1);denPet.userData.hover=1.95}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(k==='bear'?1.15:1.05);den.add(denPet)};
+  const setPet=k=>{if(k===denK&&!(denPet&&!denPet.userData.real&&realGL[k]))return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){denPet.position.set(-1.35,.62,.1);denPet.userData.hover=1.95}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(k==='bear'?1.15:1.05);den.add(denPet)};
   // a wooden pier and the longship moored in the open channel: the way home
   const SHX=-5.2,SHZ=-13, plank=wd2;
   const pierZ0=shoreZ(-3.6)+1.4;
