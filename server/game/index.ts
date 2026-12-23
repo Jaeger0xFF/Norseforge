@@ -43,6 +43,8 @@ function norm(H: any) {
   const F = G.fresh() as any
   for (const k in F) if (H[k] === undefined) H[k] = F[k]
   H.items = Array.isArray(H.items) ? H.items : []; H.gear = H.gear || {}; H.gems = H.gems || {}; H.app = H.app || {}; H.ward = H.ward || {}; H.bonus = H.bonus || {}
+  // companions that have left (bear, arctic fox, husky) become a wolf
+  if (H.pet && Array.isArray(H.pet.own)) { const own = [...new Set(H.pet.own.map((k: string) => G.PETS[k] ? k : 'wolf'))]; H.pet.own = own; if (!G.PETS[H.pet.k]) H.pet.k = own[0] || '' }
   return H as G.State
 }
 // One-time move of an old cloud save into the server, with every number checked.

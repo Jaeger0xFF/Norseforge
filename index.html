@@ -719,7 +719,7 @@ function guideHTML(){
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
-  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Bear (takes 15% of the damage meant for you) or Arctic Fox (pounces may freeze), Husky (+8% attack speed) or Stag (its blows heal you). It fights beside you everywhere. The first is free; clear fjord stages 10, 20, 30, 40 and 50 for more, then call whichever you like.</p>
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Stag (its blows heal you) or Dragon (its fire makes foes take 10% more damage from you). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more, then call whichever you like.</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
@@ -797,10 +797,9 @@ let CAMP_AT=(()=>{try{return localStorage.getItem('nf_camp')||'forge'}catch(e){r
 const setCamp=k=>{CAMP_AT=k;try{localStorage.setItem('nf_camp',k)}catch(e){}};
 const atFjord=()=>CAMP_AT==='fjord'&&fjOpen()&&!!(window.G3&&G3.ok&&!window.CAMP2D);
 const FJ_UNLOCK=25, fjTier=st=>st+24, fjOpen=()=>H.best>=FJ_UNLOCK, fjStage=()=>(H.fjord&&H.fjord.stage)||1;
-const PETS={wolf:{n:'Wolf',c:'#b8c0cc',d:'Quick bites; a bite may make the foe bleed.'},raven:{n:'Raven',c:'#9a9ab8',d:'Dives from above. +6% crit chance for you.'},
-  bear:{n:'Bear',c:'#c89060',d:'Slow, heavy swipes. Takes 15% of the damage meant for you.'},lynx:{n:'Arctic Fox',c:'#e8f0f8',d:'Pounces; a pounce may freeze the foe, slowing its attacks.'},
-  husky:{n:'Husky',c:'#9ab0c8',d:'Quick nips, and its pace drives you on: +8% attack speed.'},stag:{n:'Stag',c:'#c89a5a',d:'Antler blows; every one heals you 3% of your life.'}};
-const PET_AT=[10,20,30,40,50], petSlots=()=>1+PET_AT.filter(n=>fjBest()-1>=n).length;
+const PETS={wolf:{n:'Wolf',c:'#b8c0cc',d:'Pounces with open jaws; a bite may make the foe bleed.'},raven:{n:'Raven',c:'#9a9ab8',d:'Dives from above. +6% crit chance for you.'},
+  stag:{n:'Stag',c:'#c89a5a',d:'Rams with its antlers; every blow heals you 3% of your life.'},dragon:{n:'Dragon',c:'#ff8a5a',d:'Breathes fire; scorched foes take 10% more damage from you for 3 s.'}};
+const PET_AT=[10,20,30], petSlots=()=>1+PET_AT.filter(n=>fjBest()-1>=n).length;
 function petView(){
   const P=H.pet||{k:'',own:[]}, own=P.own||[], slots=petSlots(), free=own.length<slots, nextAt=PET_AT[own.length-1];
   const card=k=>{const p=PETS[k],has=own.includes(k),on=P.k===k;
@@ -966,7 +965,9 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
-const NEWS=[{id:5,date:'Dec 23 (evening)',items:[
+const NEWS=[{id:6,date:'Dec 23 (night)',items:[
+  ['New companions','The companions were rebuilt to match the heroes: a Wolf, a Raven, an antlered Stag and a new fire-breathing Dragon. They gallop to the foe, strike, and run back to your side. The Bear, Arctic Fox and Husky have left; if you had one, a Wolf takes its place. Slots open at fjord stages 10, 20 and 30.']]},
+ {id:5,date:'Dec 23 (evening)',items:[
   ['Frozen Fjord camp','The longship now sails to a camp of its own: snowy tundra by a frozen fjord under the northern lights. Its campfire starts the fjord stages, and the longship takes you home.'],
   ['Husky and Stag','Two new companions: the Husky (quick nips, +8% attack speed for you) and the antlered Stag (every blow heals you 3% of your life). Companion slots now open at fjord stages 10, 20, 30, 40 and 50.'],
   ['Real wolf and arctic fox','The Wolf and the new Arctic Fox (it replaces the Snow Lynx, same freezing pounce) are now fully animated: they idle, walk, and leap into their attacks.'],
@@ -1599,7 +1600,7 @@ function petEv(e){
   if(window.G3&&G3.ok&&G3.petAttack)G3.petAttack();
   later(.3,()=>land(o));
   function land(o,tag){const f=R.foe;if(!f||!FO||FO.dead)return;if(o.d==null){fxAt(FO,'Miss','blk');return}
-    f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(o.heal&&HE&&!HE.dead){R.hp=o.hh;fxAt(HE,'+'+o.heal,'heal')}if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(f.hp<=0)kill(FO)}
+    f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(o.heal&&HE&&!HE.dead){R.hp=o.hh;fxAt(HE,'+'+o.heal,'heal')}if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(o.sc)fxAt(FO,'Scorched','blk');if(f.hp<=0)kill(FO)}
 }
 function logic(dt){
   if(!HE||!FO||HE.dead||FO.dead||!R.script) return;
@@ -2230,83 +2231,71 @@ function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
 /* ---------- companions: small low-poly animals built from simple shapes ---------- */
 // each faces +z; userData holds the parts the animation moves
 // real animated animals (Quaternius Ultimate Animated Animals, CC0) for the wolf and the arctic fox; the rest stay hand-built
-const REALPET={wolf:['pet_wolf',.46],lynx:['pet_fox',.42],husky:['pet_husky',.44],stag:['pet_stag',.44]}, realGL={};
-function realPet(k){const f=REALPET[k];if(!f)return null;if(realGL[k])return realGL[k];if(!realGL['_'+k]){realGL['_'+k]=1;load('items/'+f[0]).then(gl=>{realGL[k]=gl}).catch(e=>console.warn('pet model',e))}return null}
-function petPlay(g,name,once){const U=g.userData,c=U.clips[name];if(!c)return;const ac=U.acts[name]||(U.acts[name]=U.mixer.clipAction(c));const prev=U.cur&&U.acts[U.cur];
-  ac.reset();ac.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);ac.clampWhenFinished=true;ac.enabled=true;ac.setEffectiveWeight(1);ac.timeScale=name==='Attack'?1.8:name==='Gallop'?1.5:name==='Walk'?1.3:1;ac.play();if(prev&&prev!==ac)ac.crossFadeFrom(prev,.18,false);U.cur=name}
+// The companions: chunky KayKit-style animals built from simple shapes, so they match the heroes.
+// PSPEC rows: name, parent, shape (g pivot, s sphere, c capsule, k cone, y cylinder, b box, t torus, p flat shape), size, position, rotation, scale, colour.
+const PSPEC={"wolf":{"col":{"a":"#7a8597","b":"#eef1f5","d":"#565f70","n":"#1d1d24","pk":"#e8a2ab","eye":"#15141a","ir":"#ffb230","w":"#ffffff","lt":"#6b3c22","au":"#e3b23c"},"parts":[["body","root","g",[],[0,0.78,0],[0,0,0],[1,1,1],"a"],["_2","body","c",[0.33,0.5],[0,0,0],[1.5708,0,0],[1,1,1],"a"],["_3","body","s",[0.31],[0,0.17,-0.05],[0,0,0],[0.98,0.62,1.55],"d"],["_4","body","s",[0.33],[0,0.06,0.36],[0,0,0],[1.05,1.08,0.95],"a"],["_5","body","s",[0.28],[0,-0.06,0.5],[0,0,0],[0.95,1.05,0.75],"b"],["_6","body","s",[0.3],[0,-0.02,-0.36],[0,0,0],[1,1,0.9],"a"],["_7","body","t",[0.27,0.055],[0,0.24,0.56],[-0.75,0,0],[1,1,1],"lt"],["_8","body","s",[0.065],[0,0.1,0.78],[0,0,0],[1,1,1],"au"],["head","body","g",[],[0,0.48,0.7],[0,0,0],[1,1,1],"a"],["_10","head","s",[0.37],[0,0,0],[0,0,0],[1,0.9,0.95],"a"],["_11","head","s",[0.25],[0,0.18,-0.08],[0,0,0],[1,0.6,1.1],"d"],["_12","head","s",[0.17],[0,-0.11,0.3],[0,0,0],[0.95,0.72,1.35],"b"],["_13","head","s",[0.072],[0,-0.03,0.53],[0,0,0],[1.35,0.9,1],"n"],["jaw","head","g",[],[0,-0.17,0.14],[0,0,0],[1,1,1],"a"],["_15","jaw","s",[0.13],[0,0,0.17],[0,0,0],[0.85,0.45,1.3],"b"],["_16","head","s",[0.058],[0.14,0.07,0.3],[0,0,0],[1,1,1],"eye"],["_17","head","s",[0.03596],[0.14,0.0729,0.329],[0,0,0],[1,1,1],"ir"],["_18","head","s",[0.01392],[0.1528,0.0886,0.3476],[0,0,0],[1,1,1],"w"],["_19","head","s",[0.058],[-0.14,0.07,0.3],[0,0,0],[1,1,1],"eye"],["_20","head","s",[0.03596],[-0.14,0.0729,0.329],[0,0,0],[1,1,1],"ir"],["_21","head","s",[0.01392],[-0.1272,0.0886,0.3476],[0,0,0],[1,1,1],"w"],["_22","head","s",[0.09],[0.15,0.14,0.28],[0,0,0],[1,0.35,0.7],"d"],["_23","head","s",[0.09],[-0.15,0.14,0.28],[0,0,0],[1,0.35,0.7],"d"],["_24","head","k",[0.15,0.38],[0.2,0.35,-0.06],[-0.05,0,-0.22],[1,1,1],"a"],["_25","head","k",[0.15,0.38],[-0.2,0.35,-0.06],[-0.05,0,0.22],[1,1,1],"a"],["_26","head","k",[0.085,0.25],[0.195,0.33,-0.01],[-0.05,0,-0.22],[1,1,1],"pk"],["_27","head","k",[0.085,0.25],[-0.195,0.33,-0.01],[-0.05,0,0.22],[1,1,1],"pk"],["_28","head","k",[0.11,0.26],[0.32,-0.1,0.02],[0,0,-1.2708],[1,1,1],"b"],["_29","head","k",[0.11,0.26],[-0.32,-0.1,0.02],[0,0,1.2708],[1,1,1],"b"],["leg0","body","g",[],[0.2,-0.14,0.34],[0,0,0],[1,1,1],"a"],["_31","leg0","c",[0.105,0.36],[0,-0.3,0],[0,0,0],[1,1,1],"a"],["_32","leg0","s",[0.135],[0,-0.57,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg1","body","g",[],[-0.2,-0.14,0.34],[0,0,0],[1,1,1],"a"],["_34","leg1","c",[0.105,0.36],[0,-0.3,0],[0,0,0],[1,1,1],"a"],["_35","leg1","s",[0.135],[0,-0.57,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg2","body","g",[],[0.2,-0.14,-0.34],[0,0,0],[1,1,1],"a"],["_37","leg2","s",[0.2],[0,-0.04,0],[0,0,0],[0.8,1.15,1.15],"a"],["_38","leg2","c",[0.105,0.36],[0,-0.3,0],[0,0,0],[1,1,1],"a"],["_39","leg2","s",[0.135],[0,-0.57,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg3","body","g",[],[-0.2,-0.14,-0.34],[0,0,0],[1,1,1],"a"],["_41","leg3","s",[0.2],[0,-0.04,0],[0,0,0],[0.8,1.15,1.15],"a"],["_42","leg3","c",[0.105,0.36],[0,-0.3,0],[0,0,0],[1,1,1],"a"],["_43","leg3","s",[0.135],[0,-0.57,0.05],[0,0,0],[1,0.6,1.3],"b"],["tail","body","g",[],[0,0.14,-0.56],[-0.75,0,0],[1,1,1],"a"],["_45","tail","s",[0.14],[0,0,-0.12],[0,0,0],[1,1,1.4],"a"],["_46","tail","s",[0.17],[0,0.02,-0.33],[0,0,0],[1,1,1.4],"a"],["_47","tail","s",[0.13],[0,0.03,-0.53],[0,0,0],[1,1,1.3],"b"]]},"raven":{"col":{"a":"#1f1d2e","b":"#34314a","bk":"#3e3d48","eye":"#15141a","ir":"#ffc23a","w":"#ffffff","au":"#e3b23c","ft":"#4a4650"},"parts":[["body","root","g",[],[0,0,0],[0,0,0],[1,1,1],"a"],["_2","body","s",[0.3],[0,0,0],[0,0,0],[0.9,0.85,1.25],"a"],["_3","body","s",[0.24],[0,-0.08,0.08],[0,0,0],[0.85,0.8,1.2],"b"],["head","body","g",[],[0,0.26,0.3],[0,0,0],[1,1,1],"a"],["_5","head","s",[0.27],[0,0,0],[0,0,0],[1,1,1],"a"],["_6","head","k",[0.1,0.36],[0,-0.03,0.33],[1.5708,0,0],[1,1,0.8],"bk"],["_7","head","k",[0.06,0.14],[0,0.2,-0.16],[-1.1,0,0],[1,1,1],"a"],["_8","head","s",[0.062],[0.13,0.06,0.18],[0,0,0],[1,1,1],"eye"],["_9","head","s",[0.03844],[0.13,0.0631,0.211],[0,0,0],[1,1,1],"ir"],["_10","head","s",[0.014879999999999999],[0.1436,0.0798,0.2308],[0,0,0],[1,1,1],"w"],["_11","head","s",[0.062],[-0.13,0.06,0.18],[0,0,0],[1,1,1],"eye"],["_12","head","s",[0.03844],[-0.13,0.0631,0.211],[0,0,0],[1,1,1],"ir"],["_13","head","s",[0.014879999999999999],[-0.1164,0.0798,0.2308],[0,0,0],[1,1,1],"w"],["wingL","body","g",[],[0.22,0.1,0.02],[0,0,0],[1,1,1],"a"],["_15","wingL","s",[0.3],[0.3,0,-0.04],[0,0,0],[1.4,0.2,0.85],"a"],["_16","wingL","s",[0.13],[0.5,-0.01,-0.14],[0,0.35,0],[2.4,0.18,0.6],"a"],["_17","wingL","s",[0.13],[0.59,-0.01,-0.21],[0,0.53,0],[2.4,0.18,0.6],"b"],["_18","wingL","s",[0.13],[0.68,-0.01,-0.28],[0,0.71,0],[2.4,0.18,0.6],"a"],["_19","wingL","s",[0.13],[0.77,-0.01,-0.35],[0,0.89,0],[2.4,0.18,0.6],"b"],["wingR","body","g",[],[-0.22,0.1,0.02],[0,0,0],[1,1,1],"a"],["_21","wingR","s",[0.3],[-0.3,0,-0.04],[0,0,0],[1.4,0.2,0.85],"a"],["_22","wingR","s",[0.13],[-0.5,-0.01,-0.14],[0,-0.35,0],[2.4,0.18,0.6],"a"],["_23","wingR","s",[0.13],[-0.59,-0.01,-0.21],[0,-0.53,0],[2.4,0.18,0.6],"b"],["_24","wingR","s",[0.13],[-0.68,-0.01,-0.28],[0,-0.71,0],[2.4,0.18,0.6],"a"],["_25","wingR","s",[0.13],[-0.77,-0.01,-0.35],[0,-0.89,0],[2.4,0.18,0.6],"b"],["tail","body","g",[],[0,-0.02,-0.3],[0,0,0],[1,1,1],"a"],["_27","tail","s",[0.1],[-0.0274,0,-0.18],[0,-0.35,0],[0.85,0.22,2.6],"a"],["_28","tail","s",[0.1],[0.0,0,-0.18],[0,0,0],[0.85,0.22,2.6],"a"],["_29","tail","s",[0.1],[0.0274,0,-0.18],[0,0.35,0],[0.85,0.22,2.6],"a"],["_30","body","y",[0.025,0.025,0.18],[0.09,-0.3,-0.05],[0,0,0],[1,1,1],"ft"],["_31","body","y",[0.025,0.025,0.18],[-0.09,-0.3,-0.05],[0,0,0],[1,1,1],"ft"],["_32","body","t",[0.035,0.012],[0.09,-0.33,-0.05],[1.5708,0,0],[1,1,1],"au"],["_33","body","t",[0.035,0.012],[-0.09,-0.33,-0.05],[1.5708,0,0],[1,1,1],"au"]],"sc":1.4},"stag":{"col":{"a":"#9a6a3e","b":"#efdcba","d":"#6e4a2a","n":"#2a1d16","pk":"#e0a49a","eye":"#15141a","ir":"#4a2c16","w":"#ffffff","an":"#dcc8a0","hf":"#3a2a20","fr":"#9fe4ff"},"parts":[["body","root","g",[],[0,1.0,0],[0,0,0],[1,1,1],"a"],["_2","body","c",[0.33,0.66],[0,0,0],[1.5708,0,0],[1,1,1],"a"],["_3","body","s",[0.3],[0,-0.15,0],[0,0,0],[0.9,0.55,1.75],"b"],["_4","body","s",[0.24],[0,0.04,-0.52],[0,0,0],[1,1.05,0.55],"b"],["_5","body","s",[0.3],[0,0.08,0.42],[0,0,0],[1,1.1,0.95],"a"],["_6","body","s",[0.26],[0,0.12,0.5],[0,0,0],[1.05,1,0.8],"d"],["_7","body","c",[0.17,0.4],[0,0.45,0.58],[0.5,0,0],[1,1,1],"a"],["head","body","g",[],[0,0.82,0.78],[0,0,0],[1,1,1],"a"],["_9","head","s",[0.3],[0,0,0],[0,0,0],[0.92,0.9,1],"a"],["_10","head","s",[0.175],[0,-0.11,0.3],[0,0,0],[0.85,0.75,1.35],"b"],["_11","head","s",[0.07],[0,-0.07,0.52],[0,0,0],[1.3,0.9,1],"n"],["_12","head","s",[0.062],[0.15,0.05,0.21],[0,0,0],[1,1,1],"eye"],["_13","head","s",[0.03844],[0.15,0.0531,0.241],[0,0,0],[1,1,1],"ir"],["_14","head","s",[0.014879999999999999],[0.1636,0.0698,0.2608],[0,0,0],[1,1,1],"w"],["_15","head","s",[0.062],[-0.15,0.05,0.21],[0,0,0],[1,1,1],"eye"],["_16","head","s",[0.03844],[-0.15,0.0531,0.241],[0,0,0],[1,1,1],"ir"],["_17","head","s",[0.014879999999999999],[-0.1364,0.0698,0.2608],[0,0,0],[1,1,1],"w"],["_18","head","k",[0.11,0.28],[0.29,0.1,-0.05],[0,0,-1.05],[1,1,1],"a"],["_19","head","k",[0.11,0.28],[-0.29,0.1,-0.05],[0,0,1.05],[1,1,1],"a"],["_20","head","k",[0.065,0.18],[0.29,0.1,-0.02],[0,0,-1.05],[1,1,1],"pk"],["_21","head","k",[0.065,0.18],[-0.29,0.1,-0.02],[0,0,1.05],[1,1,1],"pk"],["antlers","head","g",[],[0,0.22,-0.04],[0,0,0],[1,1,1],"a"],["_23","antlers","y",[0.055,0.065,0.14],[0.13,0.03,0],[0,0,-0.2],[1,1,1],"an"],["_24","antlers","y",[0.045,0.055,0.45],[0.24,0.25,-0.05],[-0.25,0,-0.5],[1,1,1],"an"],["_25","antlers","y",[0.038,0.045,0.38],[0.4,0.6,-0.14],[-0.3,0,-0.25],[1,1,1],"an"],["_26","antlers","y",[0.03,0.038,0.28],[0.5,0.9,-0.24],[-0.2,0,-0.5],[1,1,1],"an"],["_27","antlers","y",[0.03,0.04,0.26],[0.27,0.36,0.1],[0.95,0,-0.2],[1,1,1],"an"],["_28","antlers","y",[0.028,0.036,0.24],[0.43,0.68,0.03],[0.8,0,-0.15],[1,1,1],"an"],["_29","antlers","y",[0.025,0.032,0.22],[0.37,0.92,-0.25],[-0.1,0,0.25],[1,1,1],"an"],["_30","antlers","s",[0.04],[0.58,1.02,-0.3],[0,0,0],[1,1,1],"fr"],["_31","antlers","s",[0.04],[0.28,0.47,0.2],[0,0,0],[1,1,1],"fr"],["_32","antlers","s",[0.04],[0.45,0.8,0.12],[0,0,0],[1,1,1],"fr"],["_33","antlers","s",[0.04],[0.35,1.03,-0.27],[0,0,0],[1,1,1],"fr"],["_34","antlers","y",[0.055,0.065,0.14],[-0.13,0.03,0],[0,0,0.2],[1,1,1],"an"],["_35","antlers","y",[0.045,0.055,0.45],[-0.24,0.25,-0.05],[-0.25,0,0.5],[1,1,1],"an"],["_36","antlers","y",[0.038,0.045,0.38],[-0.4,0.6,-0.14],[-0.3,0,0.25],[1,1,1],"an"],["_37","antlers","y",[0.03,0.038,0.28],[-0.5,0.9,-0.24],[-0.2,0,0.5],[1,1,1],"an"],["_38","antlers","y",[0.03,0.04,0.26],[-0.27,0.36,0.1],[0.95,0,0.2],[1,1,1],"an"],["_39","antlers","y",[0.028,0.036,0.24],[-0.43,0.68,0.03],[0.8,0,0.15],[1,1,1],"an"],["_40","antlers","y",[0.025,0.032,0.22],[-0.37,0.92,-0.25],[-0.1,0,-0.25],[1,1,1],"an"],["_41","antlers","s",[0.04],[-0.58,1.02,-0.3],[0,0,0],[1,1,1],"fr"],["_42","antlers","s",[0.04],[-0.28,0.47,0.2],[0,0,0],[1,1,1],"fr"],["_43","antlers","s",[0.04],[-0.45,0.8,0.12],[0,0,0],[1,1,1],"fr"],["_44","antlers","s",[0.04],[-0.35,1.03,-0.27],[0,0,0],[1,1,1],"fr"],["leg0","body","g",[],[0.19,-0.16,0.4],[0,0,0],[1,1,1],"a"],["_46","leg0","c",[0.088,0.6],[0,-0.42,0],[0,0,0],[1,1,1],"a"],["_47","leg0","y",[0.08,0.095,0.12],[0,-0.8,0.01],[0,0,0],[1,1,1],"hf"],["leg1","body","g",[],[-0.19,-0.16,0.4],[0,0,0],[1,1,1],"a"],["_49","leg1","c",[0.088,0.6],[0,-0.42,0],[0,0,0],[1,1,1],"a"],["_50","leg1","y",[0.08,0.095,0.12],[0,-0.8,0.01],[0,0,0],[1,1,1],"hf"],["leg2","body","g",[],[0.19,-0.16,-0.4],[0,0,0],[1,1,1],"a"],["_52","leg2","s",[0.19],[0,-0.05,0],[0,0,0],[0.75,1.2,1.1],"a"],["_53","leg2","c",[0.088,0.6],[0,-0.42,0],[0,0,0],[1,1,1],"a"],["_54","leg2","y",[0.08,0.095,0.12],[0,-0.8,0.01],[0,0,0],[1,1,1],"hf"],["leg3","body","g",[],[-0.19,-0.16,-0.4],[0,0,0],[1,1,1],"a"],["_56","leg3","s",[0.19],[0,-0.05,0],[0,0,0],[0.75,1.2,1.1],"a"],["_57","leg3","c",[0.088,0.6],[0,-0.42,0],[0,0,0],[1,1,1],"a"],["_58","leg3","y",[0.08,0.095,0.12],[0,-0.8,0.01],[0,0,0],[1,1,1],"hf"],["_59","body","s",[0.1],[0,0.12,-0.66],[0,0,0],[1,1.2,0.8],"b"]]},"dragon":{"col":{"a":"#c23b2a","b":"#f2c26b","d":"#7a2219","hn":"#f3ead8","m":"#e8713c","eye":"#15141a","ir":"#ffe14a","w":"#ffffff","n":"#3a1410"},"parts":[["body","root","g",[],[0,0,0],[0,0,0],[1,1,1],"a"],["_2","body","s",[0.36],[0,0,0],[0,0,0],[0.95,0.95,1.3],"a"],["_3","body","s",[0.3],[0,-0.09,0.12],[0,0,0],[0.85,0.82,1.25],"b"],["_4","body","c",[0.17,0.22],[0,0.3,0.36],[0.65,0,0],[1,1,1],"a"],["_5","body","k",[0.07,0.17],[0,0.34,0.18],[-0.45,0,0],[1,1,1],"d"],["_6","body","k",[0.062000000000000006,0.17],[0,0.328,-0.04],[-0.45,0,0],[1,1,1],"d"],["_7","body","k",[0.054000000000000006,0.17],[0,0.292,-0.26],[-0.45,0,0],[1,1,1],"d"],["_8","body","k",[0.046000000000000006,0.17],[0,0.232,-0.46],[-0.45,0,0],[1,1,1],"d"],["head","body","g",[],[0,0.58,0.58],[0,0,0],[1,1,1],"a"],["_10","head","s",[0.32],[0,0,0],[0,0,0],[1,0.9,1.05],"a"],["_11","head","s",[0.2],[0,-0.08,0.3],[0,0,0],[0.92,0.7,1.2],"a"],["_12","head","s",[0.04],[0.07,-0.02,0.52],[0,0,0],[1,1,1],"n"],["_13","head","s",[0.04],[-0.07,-0.02,0.52],[0,0,0],[1,1,1],"n"],["_14","head","s",[0.1],[0.15,0.15,0.22],[0,0,0],[1,0.4,0.8],"d"],["_15","head","s",[0.1],[-0.15,0.15,0.22],[0,0,0],[1,0.4,0.8],"d"],["jaw","head","g",[],[0,-0.16,0.12],[0,0,0],[1,1,1],"a"],["_17","jaw","s",[0.15],[0,0,0.19],[0,0,0],[0.85,0.4,1.3],"b"],["_18","head","s",[0.072],[0.15,0.07,0.23],[0,0,0],[1,1,1],"eye"],["_19","head","s",[0.04464],[0.15,0.0736,0.266],[0,0,0],[1,1,1],"ir"],["_20","head","s",[0.017279999999999997],[0.1658,0.093,0.289],[0,0,0],[1,1,1],"w"],["_21","head","s",[0.072],[-0.15,0.07,0.23],[0,0,0],[1,1,1],"eye"],["_22","head","s",[0.04464],[-0.15,0.0736,0.266],[0,0,0],[1,1,1],"ir"],["_23","head","s",[0.017279999999999997],[-0.1342,0.093,0.289],[0,0,0],[1,1,1],"w"],["_24","head","k",[0.075,0.38],[0.16,0.25,-0.16],[-1.0,0,-0.25],[1,1,1],"hn"],["_25","head","k",[0.075,0.38],[-0.16,0.25,-0.16],[-1.0,0,0.25],[1,1,1],"hn"],["_26","head","k",[0.05,0.2],[0.3,0.02,-0.05],[0,0,-1.4],[1,1,1],"m"],["_27","head","k",[0.05,0.2],[-0.3,0.02,-0.05],[0,0,1.4],[1,1,1],"m"],["wingL","body","g",[],[0.24,0.25,0.02],[0,0,0.55],[1,1,1],"a"],["_29","wingL","p",[[0.0,0.0],[0.5850000000000001,-0.325],[1.1960000000000002,-0.156],[0.962,0.20800000000000002],[0.754,0.13],[0.624,0.52],[0.39,0.28600000000000003],[0.18200000000000002,0.46799999999999997],[0.0,0.36400000000000005]],[0,0,0],[-1.5708,0,0],[1,1,1],"m"],["_30","wingL","c",[0.035,0.669215959164155],[0.2925,0.005,0.1625],[0,-0.5071,-1.5708],[1,1,1],"a"],["_31","wingL","c",[0.035,0.6339416376923036],[0.8905,0.005,0.2405],[0,0.2698,-1.5708],[1,1,1],"a"],["wingR","body","g",[],[-0.24,0.25,0.02],[0,0,-0.55],[1,1,1],"a"],["_33","wingR","p",[[-0.0,0.0],[-0.5850000000000001,-0.325],[-1.1960000000000002,-0.156],[-0.962,0.20800000000000002],[-0.754,0.13],[-0.624,0.52],[-0.39,0.28600000000000003],[-0.18200000000000002,0.46799999999999997],[-0.0,0.36400000000000005]],[0,0,0],[-1.5708,0,0],[1,1,1],"m"],["_34","wingR","c",[0.035,0.669215959164155],[-0.2925,0.005,0.1625],[0,0.5071,1.5708],[1,1,1],"a"],["_35","wingR","c",[0.035,0.6339416376923036],[-0.8905,0.005,0.2405],[0,-0.2698,1.5708],[1,1,1],"a"],["tail","body","g",[],[0,-0.05,-0.44],[0,0,0],[1,1,1],"a"],["_37","tail","s",[0.2],[0,0,-0.14],[0,0,0],[1,1,1.3],"a"],["_38","tail","s",[0.15],[0,-0.05,-0.4],[0,0,0],[1,1,1.3],"a"],["_39","tail","s",[0.1],[0,-0.08,-0.6],[0,0,0],[1,1,1.3],"a"],["_40","tail","k",[0.13,0.2],[0,-0.1,-0.76],[-1.5708,0,0],[1,1,0.35],"d"],["leg0","body","g",[],[0.2,-0.24,0.18],[0,0,0],[1,1,1],"a"],["_42","leg0","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_43","leg0","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg1","body","g",[],[-0.2,-0.24,0.18],[0,0,0],[1,1,1],"a"],["_45","leg1","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_46","leg1","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg2","body","g",[],[0.2,-0.24,-0.18],[0,0,0],[1,1,1],"a"],["_48","leg2","s",[0.17],[0,0,0],[0,0,0],[0.8,1,1.1],"a"],["_49","leg2","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_50","leg2","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg3","body","g",[],[-0.2,-0.24,-0.18],[0,0,0],[1,1,1],"a"],["_52","leg3","s",[0.17],[0,0,0],[0,0,0],[0.8,1,1.1],"a"],["_53","leg3","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_54","leg3","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"]],"sc":1.15}};
+const PHOVER={raven:1.7,dragon:1.1}, petGeo={};
 function petModel(k){
-  const real=k.endsWith('0')?null:realPet(k);
-  if(real){const g=new THREE.Group(),m=SkeletonUtils.clone(real.scene);m.scale.setScalar(REALPET[k][1]);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
-    const clips={};real.animations.forEach(c=>clips[c.name]=c);g.userData={k,real:1,mixer:new THREE.AnimationMixer(m),clips,acts:{},cur:null,body:m,legs:[],hover:0,lt:0};petPlay(g,'Idle');return g}
-  // chibi-style animals to sit beside the KayKit heroes: big round heads, smooth shading, soft two-tone fur
-  const g=new THREE.Group(), body=new THREE.Group(); g.add(body);
-  const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.75,...o});
-  const sph=(r,m,sx=1,sy=1,sz=1)=>{const x=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);x.scale.set(sx,sy,sz);x.castShadow=true;return x};
-  const cap=(r,l,m)=>{const x=new THREE.Mesh(new THREE.CapsuleGeometry(r,l,6,12),m);x.castShadow=true;return x};
-  const cone=(r,h,m,seg=12)=>{const x=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),m);x.castShadow=true;return x};
-  const at=(o,x,y,z)=>{o.position.set(x,y,z);return o};
-  const eyes=(head,c,x,y,z,r)=>{for(const sd of[1,-1]){const e=at(sph(r,M(0x111111,{roughness:.2})),sd*x,y,z);head.add(e);const ir=at(sph(r*.62,M(c,{emissive:c,emissiveIntensity:.35,roughness:.3})),sd*x,y,z+r*.55);head.add(ir);const sh=at(sph(r*.22,new THREE.MeshBasicMaterial({color:0xffffff})),sd*x+r*.25,y+r*.3,z+r*.85);head.add(sh)}};
-  const legs=[], U={k,body,legs,hover:0};
-  if(k==='raven'){
-    const m=M(0x17151f,{roughness:.35,metalness:.25}), m2=M(0x2a2840,{roughness:.4,metalness:.2});
-    body.add(at(cap(.17,.22,m),0,0,0)); body.children[0].rotation.x=Math.PI/2-.25;
-    const head=at(sph(.17,m),0,.16,.24); body.add(head); U.head=head;
-    const beak=at(cone(.055,.24,M(0x3a3a46,{roughness:.3})),0,-.02,.2); beak.rotation.x=Math.PI/2; head.add(beak);
-    eyes(head,0xffb030,.09,.04,.11,.035);
-    const tail=new THREE.Group(); at(tail,0,-.04,-.28); body.add(tail); for(const a of[-.35,0,.35]){const f=at(sph(.06,m2,.9,.25,2.6),Math.sin(a)*.08,0,-.1);f.rotation.y=a;tail.add(f)} U.tail=tail;
-    U.wings=[1,-1].map(sd=>{const p=new THREE.Group();at(p,sd*.13,.06,.02);const w=at(sph(.2,m,1.9,.18,1.05),sd*.3,0,-.02);p.add(w);for(let i=0;i<3;i++){const f=at(sph(.07,m2,2.2,.2,.7),sd*(.45+i*.08),-.01,-.12-i*.06);p.add(f)}body.add(p);return p});
-    U.hover=1.9; return Object.assign(g,{userData:U});
-  }
-  if(k==='husky'||k==='stag'){const g2=petModel(k==='husky'?'wolf0':'lynx0');g2.userData.k=k;return g2}
-  if(k==='wolf0'||k==='lynx0')k=k.slice(0,-1);
-  const P=k==='bear'?{c:0x6a4428,c2:0xc8955e,r:.34,len:.42,head:.36,leg:.2,lr:.1,y:.52,mz:.16}
-    :k==='lynx'?{c:0xd9c39a,c2:0xf6efe2,r:.22,len:.42,head:.28,leg:.24,lr:.065,y:.5,mz:.1}
-    :{c:0x8c94a2,c2:0xeef1f5,r:.23,len:.46,head:.3,leg:.24,lr:.07,y:.52,mz:.13};
-  const m=M(P.c), m2=M(P.c2), dark=M(0x202020,{roughness:.4}), pink=M(0xe8a0a8);
-  body.position.y=P.y;
-  const torso=cap(P.r,P.len,m); torso.rotation.x=Math.PI/2; body.add(torso);
-  body.add(at(sph(P.r*.95,m2,1,.95,.8),0,-.05,P.len*.42));
-  // head: oversized and round, like the heroes
-  const head=new THREE.Group(); at(head,0,P.r*1.25,P.len*.55+P.head*.35); body.add(head); U.head=head;
-  head.add(sph(P.head,m,1,.95,.95));
-  const muzzle=at(sph(P.mz*1.15,m2,1,.8,1.25),0,-P.head*.3,P.head*.78); head.add(muzzle);
-  head.add(at(sph(P.mz*.42,dark,1.3,.9,1),0,-P.head*.16,P.head*.78+P.mz*1.2));
-  eyes(head,k==='bear'?0x4a2a14:k==='lynx'?0x6fd06a:0xffb33a,P.head*.42,P.head*.08,P.head*.8,P.head*.13);
-  for(const sd of[1,-1]){
-    if(k==='bear'){head.add(at(sph(P.head*.3,m),sd*P.head*.68,P.head*.72,-P.head*.05));head.add(at(sph(P.head*.17,pink),sd*P.head*.68,P.head*.72,P.head*.06))}
-    else{const ear=at(cone(P.head*.3,P.head*(k==='lynx'?.75:.66),m),sd*P.head*.52,P.head*.88,-P.head*.05);ear.rotation.z=-sd*.25;head.add(ear);const inner=at(cone(P.head*.18,P.head*.46,pink),sd*P.head*.5,P.head*.84,P.head*.04);inner.rotation.z=-sd*.25;head.add(inner);
-      if(k==='lynx'){const tuft=at(cone(.025,.18,dark,6),sd*P.head*.62,P.head*1.35,-P.head*.05);tuft.rotation.z=-sd*.25;head.add(tuft)}
-      const cheek=at(cone(P.head*.2,P.head*.5,m2,8),sd*P.head*.9,-P.head*.2,P.head*.2);cheek.rotation.z=sd*Math.PI/2;head.add(cheek)}}
-  for(const [x,z] of [[1,1],[-1,1],[1,-1],[-1,-1]]){const pv=new THREE.Group();at(pv,x*P.r*.6,-P.r*.55,z*P.len*.4);body.add(pv);
-    pv.add(at(cap(P.lr,P.leg,m),0,-P.leg*.5,0));pv.add(at(sph(P.lr*1.35,m2,1,.65,1.25),0,-P.leg-P.lr*.6,P.lr*.4));legs.push(pv)}
-  const tail=new THREE.Group(); at(tail,0,P.r*.35,-P.len*.62); body.add(tail); U.tail=tail;
-  if(k==='wolf'){[[.11,0,-.08,m],[.13,.06,-.22,m],[.11,.13,-.36,m2]].forEach(([r,y,z,mm])=>tail.add(at(sph(r,mm,1,1,1.3),0,y,z)));tail.rotation.x=.35}
-  else if(k==='lynx'){tail.add(at(sph(.08,m,1,1,1.4),0,0,-.07));tail.add(at(sph(.07,dark),0,.03,-.17))}
-  else tail.add(at(sph(.1,m),0,0,-.04));
-  if(k==='lynx')for(let i=0;i<10;i++){const a=i*2.4;body.add(at(sph(.03,M(0x9a7a50),1,.6,1),Math.cos(a)*P.r*.98,Math.sin(a)*P.r*.6+.04,(i/10-.5)*P.len*.9))}
-  g.userData=U; return g;
+  const S=PSPEC[k]||PSPEC.wolf, g=new THREE.Group(), root=new THREE.Group(); root.scale.setScalar(S.sc||1); g.add(root);
+  const N={root}, rest={}, mats={};
+  const mat=(c,two)=>{const key=c+(two?'2':'');if(mats[key])return mats[key];const col=S.col[c],glow=c==='ir'||c==='fr';
+    return mats[key]=new THREE.MeshStandardMaterial({color:col,roughness:c==='eye'?.25:.72,metalness:0,emissive:glow?col:0x000000,emissiveIntensity:glow?.45:0,side:two?THREE.DoubleSide:THREE.FrontSide})};
+  const geo=(sh,a)=>{const key=sh+JSON.stringify(a);if(petGeo[key])return petGeo[key];let G;
+    if(sh==='s')G=new THREE.SphereGeometry(a[0],16,12);else if(sh==='c')G=new THREE.CapsuleGeometry(a[0],a[1],6,12);else if(sh==='k')G=new THREE.ConeGeometry(a[0],a[1],a[2]||12);
+    else if(sh==='y')G=new THREE.CylinderGeometry(a[0],a[1],a[2],12);else if(sh==='b')G=new THREE.BoxGeometry(a[0],a[1],a[2]);else if(sh==='t')G=new THREE.TorusGeometry(a[0],a[1],8,20);
+    else{const sp=new THREE.Shape();a.forEach(([x,y],i)=>i?sp.lineTo(x,y):sp.moveTo(x,y));G=new THREE.ShapeGeometry(sp)}
+    return petGeo[key]=G};
+  for(const [nm,par,sh,a,pos,rot,sc,c] of S.parts){
+    const o=sh==='g'?new THREE.Group():new THREE.Mesh(geo(sh,a),mat(c,sh==='p'));
+    o.position.fromArray(pos);o.rotation.set(rot[0],rot[1],rot[2]);o.scale.fromArray(sc);if(o.isMesh)o.castShadow=true;
+    (N[par]||root).add(o);N[nm]=o;if(sh==='g')rest[nm]=o.rotation.clone()}
+  const hov=PHOVER[k]||0; N.body.position.y+=hov;
+  g.userData={k,n:N,rest,bodyY:N.body.position.y,hover:hov}; return g;
 }
-function petAnim(g,t,mv,atk){
-  const U=g.userData, s=Math.sin;
-  if(U.real){const dt=Math.max(0,Math.min(.1,t-(U.lt||t)));U.lt=t;const want=typeof mv==='string'&&mv!=='Idle'?mv:atk?'Attack':mv>.5?'Walk':(U.cur==='Idle_2_HeadLow'&&U.acts.Idle_2_HeadLow.isRunning()?'Idle_2_HeadLow':'Idle');
-    if(want!==U.cur){petPlay(g,want,want==='Attack')}else if(want==='Idle'&&Math.random()<dt*.06&&U.clips.Idle_2_HeadLow)petPlay(g,'Idle_2_HeadLow',true);
-    if(U.cur==='Idle_2_HeadLow'&&!U.acts.Idle_2_HeadLow.isRunning())petPlay(g,'Idle');U.mixer.update(dt);return}
-  if(U.k==='raven'){const f=s(t*(atk?22:12));U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(.15+.6*f));U.body.position.y=U.hover+s(t*2)*.08-(atk?s(atk*Math.PI)*1.4:0);U.body.rotation.x=atk?s(atk*Math.PI)*.7:0;if(U.head)U.head.rotation.y=s(t*.7)*.4;return}
-  const sw=s(t*10)*.6*mv; U.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?1:-1)*sw+(atk?-s(atk*Math.PI)*.5:0));
-  if(U.head){U.head.rotation.x=atk?-s(atk*Math.PI)*.5:s(t*1.5)*.05;U.head.rotation.z=atk?0:s(t*.6)*.08}
-  if(U.tail)U.tail.rotation.y=s(t*(mv?9:3))*.35;
-  U.body.rotation.x=atk?-s(atk*Math.PI)*.25:0; U.body.scale.y=1+s(t*2.2)*.02;
+// mode: Idle, Walk, Gallop or Attack (ph = 0..1 through the strike)
+function petAnim(g,t,mode,ph){
+  const U=g.userData,N=U.n,R=U.rest,s=Math.sin,k=U.k,body=N&&N.body;if(!body)return;
+  const set=(nm,x=0,y=0,z=0)=>{const o=N[nm],r=R[nm];if(o&&r)o.rotation.set(r.x+x,r.y+y,r.z+z)};
+  const a=mode==='Attack'?s(Math.min(1,Math.max(0,ph))*Math.PI):0;
+  body.rotation.set(0,0,0);set('jaw');
+  if(k==='raven'||k==='dragon'){
+    const fl=mode==='Attack'?(k==='raven'?26:9):mode==='Gallop'?(k==='raven'?18:9):(k==='raven'?(U.perch?2:11):5.5), amp=k==='raven'?(U.perch?.12:.75):.5, w=s(t*fl);
+    set('wingL',0,0,w*amp);set('wingR',0,0,-w*amp);
+    body.position.y=U.bodyY+(U.perch?0:s(t*2.2)*.08-w*.05);
+    set('tail',s(t*2.6)*.12,s(t*1.7)*.25,0);set('head',s(t*1.3)*.07,s(t*.6)*.12,0);
+    if(mode==='Gallop')body.rotation.x=.22;
+    if(k==='raven'&&a){body.position.y=U.bodyY-a*1.05;body.rotation.x=a*.75;set('head',-a*.3,0,0)}
+    if(k==='dragon'&&a){body.rotation.x=-a*.18;set('head',-a*.3,0,0);set('jaw',a*.75,0,0)}
+    return}
+  const run=mode==='Gallop'?1:mode==='Walk'?.6:0, f=mode==='Gallop'?13:8.5, A=run*.7;
+  for(let i=0;i<4;i++){const off=mode==='Gallop'?(i<2?0:2.4)+(i%2)*.35:(i===0||i===3?0:Math.PI);set('leg'+i,s(t*f+off)*A,0,0)}
+  body.position.y=U.bodyY+(run?Math.abs(s(t*f))*.07*run:s(t*2)*.012);
+  if(mode==='Gallop')body.rotation.x=s(t*f)*.07;
+  set('tail',run?s(t*f)*.15:s(t*1.6)*.05,s(t*(run?f:2.4))*.35,0);
+  set('head',run?s(t*f+1)*.06:s(t*1.1)*.04,run?0:s(t*.45)*.18,0);
+  if(a){
+    if(k==='stag'){set('head',a*.95,0,0);body.rotation.x=a*.12;set('leg0',-a*.5);set('leg1',-a*.5)}  // lowers the antlers and rams
+    else{body.position.y=U.bodyY+a*.38;body.rotation.x=-a*.32;set('head',a*.2,0,0);set('jaw',a*.65,0,0);  // the wolf pounces, jaws open
+      set('leg0',-a*1.1);set('leg1',-a*1.1);set('leg2',a*.6);set('leg3',a*.6)}}
+}
+// the dragon's fire breath: glowing embers from its mouth toward the foe
+const PFIRE=[];
+function petFire(g,dt){
+  if(!PFIRE.length)for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:i%3?0xff8a2a:0xffd25a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));m.visible=false;scene.add(m);PFIRE.push(m)}
+  if(g){const h=g.userData.n.head;if(h){const p=h.localToWorld(new THREE.Vector3(0,-.08,.6)),dir=g.rotation.y>0?1:-1;
+    for(let n=0;n<2;n++){const m=PFIRE.find(o=>!o.visible);if(!m)break;m.visible=true;m.position.copy(p);m.userData={v:new THREE.Vector3(dir*(5+Math.random()*2),(Math.random()-.5)*1.2-.6,(Math.random()-.5)*.8),life:.45}}}}
+  for(const m of PFIRE)if(m.visible){const u=m.userData;u.life-=dt;if(u.life<=0){m.visible=false;continue}m.position.addScaledVector(u.v,dt);const k=u.life/.45;m.material.opacity=k;m.scale.setScalar(.6+(1-k)*2.2)}
 }
 /* the companion in battle: it stands just in front of the hero and lunges at the foe when the server says it attacks */
 const PETF={g:null,k:'',lunge:0,last:0};
 function petTick(){
   const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
   if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
-  if(PETF.k!==k||PETF.g&&!PETF.g.userData.real&&realGL[k]){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(k==='bear'?1.5:k==='raven'?1.3:1.25);scene.add(PETF.g);PETF.x=null}
+  if(PETF.k!==k){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(1.2);scene.add(PETF.g);PETF.x=null}
   const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-1, spd=AS.R.speed||1;
   // an attack takes .85 s: gallop to the foe (arriving as the hit lands, .3 s), strike, turn and gallop back
   if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.85);
-  const p=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.5-base), ease=(x)=>x*x*(3-2*x);
+  const p=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.5-base)*(k==='dragon'?.4:1), ease=(x)=>x*x*(3-2*x);
   let x=base, clip=null, face=1;
   if(p>0&&p<.35){x=base+reach*ease(p/.35);clip='Gallop'}
   else if(p>=.35&&p<.6){x=base+reach;clip='Attack'}
@@ -2317,8 +2306,8 @@ function petTick(){
   }
   PETF.x=x; g.position.set(x,0,.75);
   const ry=face>0?Math.PI/2:-Math.PI/2; g.rotation.y+=(ry-g.rotation.y)*Math.min(1,dt*14);
-  if(g.userData.real)petAnim(g,now*spd,clip||'Idle',0);
-  else petAnim(g,now*spd,clip&&clip!=='Attack'?1:0,clip==='Attack'?(p-.35)/.25:0);
+  petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:0);
+  petFire(k==='dragon'&&clip==='Attack'?g:null,dt*spd);
 }
 function petAttack(){PETF.lunge=1}
 let fjc=null;
@@ -2444,7 +2433,7 @@ gl_FragColor=vec4(c,1.);}`})));
   const runeG=spr(glowTex,{color:0x7fd0ff,opacity:.55});runeG.scale.setScalar(1.6);runeG.position.set(-1.35,1.3,.25);den.add(runeG);
   const dl=new THREE.PointLight(0x8fd8ff,5,5,1.6);dl.position.set(PX-1.1,1.5,PZ+.4);sc.add(dl);
   let denPet=null,denK='';
-  const setPet=k=>{if(k===denK&&!(denPet&&!denPet.userData.real&&realGL[k]))return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){denPet.position.set(-1.35,.62,.1);denPet.userData.hover=1.95}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(k==='bear'?1.15:1.05);den.add(denPet)};
+  const setPet=k=>{if(k===denK)return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){const U=denPet.userData;U.perch=true;U.bodyY-=U.hover;denPet.position.set(-1.35,2.98,.1)}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(1);den.add(denPet)};
   // a wooden pier and the longship moored in the open channel: the way home
   const SHX=-5.2,SHZ=-13, plank=wd2;
   const pierZ0=shoreZ(-3.6)+1.4;
@@ -2521,7 +2510,7 @@ gl_FragColor=vec4(c,1.);}`})));
     for(let i=0;i<EN;i++){ep[i*3+1]+=ev[i]*dt;ep[i*3]+=Math.sin(t*2+i)*dt*.2;if(ep[i*3+1]>4)espawn(i)}eg.attributes.position.needsUpdate=true;
     for(let i=0;i<SN;i++){sp[i*3+1]-=dt*(.5+(i%7)*.1);sp[i*3]+=(Math.sin(t*.6+i)*.25+.15)*dt;if(sp[i*3+1]<0){sp[i*3+1]=15;sp[i*3]=(R()-.5)*44}}sgeo.attributes.position.needsUpdate=true;
     runeG.material.opacity=.45+.15*Math.sin(t*2); ship.rotation.z=Math.sin(t*.7)*.015; ship.position.y=-.55+Math.sin(t*.9)*.03;
-    setPet((AS.H.pet&&AS.H.pet.k)||''); if(denPet)petAnim(denPet,t,0,0);
+    setPet((AS.H.pet&&AS.H.pet.k)||''); if(denPet)petAnim(denPet,t,'Idle',0);
     cam.position.set(.2+Math.sin(t*.13)*.4,2.88+Math.sin(t*.21)*.12,10); cam.lookAt(.1,aim.y,-2); labels(v)};
   tick(0,0); return {scene:sc,cam,tick,picks,fit};
 }
