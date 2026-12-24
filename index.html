@@ -2578,7 +2578,7 @@ gl_FragColor=vec4(c,1.);}`})));
   const runeG=spr(glowTex,{color:0x7fd0ff,opacity:.55});runeG.scale.setScalar(1.6);runeG.position.set(-1.35,1.3,.25);den.add(runeG);
   const dl=new THREE.PointLight(0x8fd8ff,5,5,1.6);dl.position.set(PX-1.1,1.5,PZ+.4);sc.add(dl);
   let denPet=null,denK='';
-  const setPet=k=>{const key=k?petKey(k):'';if(key===denK)return;denK=key;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){const U=denPet.userData;U.perch=true;U.bodyY-=U.hover;denPet.position.set(-1.35,2.98,.1)}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(1);den.add(denPet)};
+  const setPet=k=>{const key=k?petKey(k):'';if(key===denK)return;denK=key;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){const U=denPet.userData;U.perch=true;U.bodyY-=U.hover;denPet.position.set(-1.35,2.86,.1)}else{const U=denPet.userData;if(U.hover){U.bodyY-=U.hover*.7;U.n.body.position.y=U.bodyY}denPet.position.set(0,.13,-.25);denPet.rotation.y=.55}denPet.scale.setScalar(1);den.add(denPet)};  // turned a little so flat wings show
   // a wooden pier and the longship moored in the open channel: the way home
   const SHX=-5.2,SHZ=-13, plank=wd2;
   const pierZ0=shoreZ(-3.6)+1.4;
@@ -3276,8 +3276,10 @@ function petPvTick(t,dt,v){
   if(key!==ppv.key||(ppv.g&&ppv.g.userData.hw&&!ppv.g.userData.wd&&WD)){
     if(ppv.g)ppv.scene.remove(ppv.g); const g=petModel(ppv.k), U=g.userData; if(U.hover){U.bodyY-=U.hover*.75;U.n.body.position.y=U.bodyY}
     ppv.scene.add(g); ppv.g=g; ppv.key=key; g.rotation.y=0; g.updateMatrixWorld(true);
-    const b=new THREE.Box3().setFromObject(g), c=b.getCenter(new THREE.Vector3()), sz=b.getSize(new THREE.Vector3()), r=Math.max(sz.x,sz.y,sz.z);
-    ppv.cam.position.set(0,c.y+r*.32,r*1.45+.25); ppv.cam.lookAt(0,c.y,0)}  // fill the frame
+    // fit the whole animal (antlers and wings included) in the frame, whatever way it is turned
+    const b=new THREE.Box3().setFromObject(g), c=b.getCenter(new THREE.Vector3()), sz=b.getSize(new THREE.Vector3()), wide=Math.max(sz.x,sz.z), tf=Math.tan(ppv.cam.fov*Math.PI/360);
+    const dist=Math.max(sz.y*1.18/(2*tf), wide*1.12/(2*tf*ppv.cam.aspect))+wide*.5;
+    ppv.cam.position.set(0,c.y+dist*.12,dist); ppv.cam.lookAt(0,c.y,0)}
   ppv.g.rotation.y=v.yaw; petAnim(ppv.g,t,'Idle',0);
 }
 window.G3={ok:false,sync,proj,toPx,mode,clear,draw,petAttack,preview:pvShow,petPreview:petPv,whenShown(id,f){const v=pv.V[id];if(v){v.frames=0;v.onReady=f}},refresh(){if(AS.HE&&AS.HE.g3){const g=AS.HE.g3;if(g.file!==MODELS[AS.H.model3||0])clearSide('hero');else heroLook(AS.HE)}}};
