@@ -852,8 +852,10 @@ function petPowerText(k,m){
 let petSel='', pgOpen='';
 // The companion page: laid out like the hero sheet. Slots around a 3D figure, level and treats, stats, then the gear bag.
 let pbagF='all';
-const pgTile=(it,slotOnly)=>{const R0=RAR[it.r],worn=new Set(Object.values((H.pet||{}).gear||{}).flatMap(o=>Object.values(o||{})));
-  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${esc(it.name)}</b><span>${R0.n} ${PGSL[it.slot]}${worn.has(it.id)?' · worn':''}</span></button>`};
+// which companion is wearing a piece of gear, if any
+const pgWornBy=id=>{const G=(H.pet||{}).gear||{};return Object.keys(G).find(k=>Object.values(G[k]||{}).includes(id))||''};
+const pgTile=(it,slotOnly)=>{const R0=RAR[it.r],wb=pgWornBy(it.id);
+  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${esc(it.name)}</b><span>${R0.n} ${PGSL[it.slot]}${wb?` · on your ${petName(wb)}`:''}</span></button>`};
 const PGI={collar:'collar',helm:'helmet',saddle:'saddle'};
 function pslotBtn(k,sl){
   const it=pgItem((((H.pet||{}).gear||{})[k]||{})[sl]);
