@@ -1186,11 +1186,17 @@ function hallHot(three){return HALL.map(([k,n,d,c,c2])=>`<button class="hot${thr
 function hallGo(k){if(k==='arena')return arenaView();const e=HALL.find(x=>x[0]===k);if(!e)return;openM(`<h3>${e[1]}</h3><p>${e[5]}</p><p style="color:var(--mute)">Coming soon.</p><button class="btn go" data-act="close">Got it</button>`)}
 /* the Frost Crypt view: a loading screen, then the 3D cellar with the broken wall (fight) and the workbench (companions) */
 const CRYPTHOT=[['wall','The Frozen Breach','#8fd8ff','#e0f6ff'],['bench','Workbench','#e0a85a','#ffe0a8'],['pet','Companion','#7fc8ff','#d8f0ff']];
+const CRYPTPK=['wolf','stag','dragon','raven'];
+const cryptPetTag=k=>{const P=H.pet||{},own=(P.own||[]).includes(k),on=P.k===k;return `<b>${own?esc(petName(k)):PETS[k].n}</b>${on?'Goes in':own?'Tap to send in':'Frozen'}`};
+const cryptPetCol=k=>{const P=H.pet||{};return P.k===k?'--hc:#ffd27a;--hc2:#fff0c8':(P.own||[]).includes(k)?'--hc:#7fc8ff;--hc2:#d8f0ff':'--hc:#5a7894;--hc2:#b8cce0'};
+function cryptHotRefresh(){for(const k of CRYPTPK){const el=$('ch-p-'+k);if(el){el.innerHTML=cryptPetTag(k);el.style.cssText+=';'+cryptPetCol(k)}}const w=$('ch-wall');if(w){const P=H.pet||{};w.innerHTML=`<b>The Frozen Breach</b>${P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'}`}}
 function cryptHot(three){const P=H.pet||{},pi=PETS[P.k];
+  if(three)return CRYPTHOT.filter(e=>e[0]!=='pet').map(([k,n,c,c2])=>`<button class="hot" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):'Gear, treats and levels'}</button>`).join('')+
+    CRYPTPK.map(k=>`<button class="hot" id="ch-p-${k}" data-act="cryptgo" data-k="p-${k}" style="${cryptPetCol(k)}">${cryptPetTag(k)}</button>`).join('');
   return CRYPTHOT.map(([k,n,c,c2])=>`<button class="hot${three?'':' hflat'}" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${k==='pet'&&pi?esc(petName(P.k)):n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):k==='bench'?'Gear, treats and levels':'Tap to switch who goes in'}</button>`).join('')}
 // tapping your companion: it hops happily, and you can choose which of your animals goes into the breach
 function cryptPets(){
-  const P=H.pet||{},own=P.own||[];window.NF_PETHOP=performance.now();if(P.k)petSfx(P.k,'call');
+  const P=H.pet||{},own=P.own||[];window.NF_PETHOP=performance.now();window.NF_PETHOPK=P.k;if(P.k)petSfx(P.k,'call');
   if(!own.length)return openM(`<h3>No companion yet</h3><p>Adopt your first companion at the workbench.</p><div class="acts"><button class="btn go" data-act="cryptgo" data-k="bench">Workbench</button><button class="btn" data-act="close">Close</button></div>`);
   openM(`<div class="cust"><h3 style="color:#9fd8ff">Who goes into the breach?</h3><p class="sub">Only one animal can fight in the Frost Crypt at a time. It also fights beside you everywhere else.</p>
     ${own.map(k=>{const L=petLvl(k),on=P.k===k;return `<div class="petc${on?' on':''}" style="--pc:${PETS[k].c}"><div><b>${petName(k)}</b> · Level ${L.l}<small>${petPowerText(k,petModsC(k))}</small></div>${on?'<span class="atag player">Ready</span>':`<button class="btn sm go" data-act="cpick" data-k="${k}">Send in</button>`}</div>`}).join('')}
@@ -1200,6 +1206,14 @@ function cryptGo(k){
   if(k==='bench'){petFrom='crypt';return showView('pet')}
   if(k==='pet')return cryptPets();
   if(k==='wall')return enter('crypt');
+  if(k.startsWith('p-')){   // tapping one of the animals in the crypt
+    const a=k.slice(2),P=H.pet||{},own=P.own||[];if(!PETS[a])return;
+    if(!own.includes(a)){const free=own.length<petSlots(),at=PET_AT[own.length-1];petSel=a;
+      return openM(`<h3>The ${PETS[a].n} is frozen in the ice</h3><p>${PETS[a].d}</p><p class="sub">${free?'Adopt it at the workbench to free it.':`You can adopt another companion at Frozen Fjord stage ${at}.`}</p><div class="acts">${free?'<button class="btn go" data-act="cryptgo" data-k="bench">Workbench</button>':''}<button class="btn" data-act="close">Close</button></div>`)}
+    if(P.k===a)return cryptPets();
+    window.NF_PETHOP=performance.now();window.NF_PETHOPK=a;petSfx(a,'call');
+    return api('pet',{k:a}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);cryptHotRefresh()}).catch(()=>{});
+  }
 }
 function drawCrypt(){
   const has3=!!(window.G3&&G3.ok&&!window.CAMP2D);
@@ -1905,7 +1919,7 @@ document.addEventListener('click',e=>{
   if(a==='sailback') return sail(true);
   if(a==='crypt') return cryptOpen()?showView('crypt'):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
   if(a==='cryptgo'){if(b.dataset.k==='wall')closeM();return cryptGo(b.dataset.k)}
-  if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);petSfx(r.pet,'call');cryptPets();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
+  if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);petSfx(r.pet,'call');window.NF_PETHOP=performance.now();window.NF_PETHOPK=r.pet;cryptPets();cryptHotRefresh();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
   if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
   if(a==='pgitem')return pgItemView(id);
   if(a==='pgup'){b.disabled=true;return api('pgup',{id}).then(r=>{sfx('bell',.6);say(`Upgraded to +${r.upg}.`);pgItemView(id);drawPet()}).catch(()=>pgItemView(id))}
@@ -3164,25 +3178,40 @@ function cryptBuild(){
   const lg=glow(fireTex,1.6,.8);lg.position.set(BX-.75,1.3,BZ-.45);const ll=new THREE.PointLight(0xffa050,6,7,1.6);ll.position.set(BX-.75,1.5,BZ-.3);sc.add(ll);
   // two torches with cold blue flames on the cave wall
   const torches=[];for(const [x,z] of[[-3.6,-6.4],[3.2,-6.6]]){add(new THREE.CylinderGeometry(.05,.06,1,6),wd2,x,1.9,z,0,0,x<0?.2:-.2);const g=glow(glowTex,1.2,.9);g.position.set(x+(x<0?-.1:.1),2.5,z);torches.push(g);const l=new THREE.PointLight(0x9fe0ff,3,6,1.6);l.position.set(x,2.6,z+.3);sc.add(l)}
-  // your companion waits by the bench
-  const petSpot=new THREE.Group();petSpot.position.set(2.3,0,-1.4);petSpot.rotation.y=-.6;sc.add(petSpot);let petG=null,petK='';
+  // all four animals wait in the cellar, turned toward you: the wolf and stag on the left, the dragon and the raven (on a frosty post) on the right,
+  // leaving the way to the breach clear. Animals you don't have yet stand frozen as ice statues.
+  const SPOT={wolf:[-1.35,-.9],stag:[-2.75,-2.6],dragon:[1.55,-1.05],raven:[3.0,-2.35]}, PH={wolf:2.05,stag:3.35,dragon:1.75,raven:2.35}, POST=1.25;
+  const post=[add(new THREE.CylinderGeometry(.22,.3,POST,7),rock2,SPOT.raven[0],POST/2,SPOT.raven[1])];post.push(add(new THREE.SphereGeometry(.26,8,5,0,Math.PI*2,0,Math.PI/2),frost,SPOT.raven[0],POST-.02,SPOT.raven[1]));post[1].scale.y=.35;
+  const statue=new THREE.MeshStandardMaterial({color:0xbfeaff,emissive:0x3a9ad8,emissiveIntensity:.35,roughness:.12,metalness:.05,transparent:true,opacity:.72,flatShading:true});
+  const spots={},pickPet={};
+  for(const k in SPOT){const [x,z]=SPOT[k],g=new THREE.Group();g.position.set(x,k==='raven'?POST:0,z);g.rotation.y=2*Math.atan2(-x,6.6-z);sc.add(g);
+    const base=add(new THREE.SphereGeometry(.55,9,5,0,Math.PI*2,0,Math.PI/2),frost,x,-.04,z);base.scale.y=.18;if(k==='raven')base.visible=false;
+    spots[k]={g,m:null,key:'',base};pickPet['p-'+k]=k==='raven'?[g,...post]:g}
+  const ready=new THREE.Mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({map:null,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:0xffd27a}));ready.rotation.x=-Math.PI/2;sc.add(ready);
   // drifting frost motes
   const EN=70,ep=new Float32Array(EN*3),evv=new Float32Array(EN);const spawn=i=>{ep[i*3]=(R()-.5)*12;ep[i*3+1]=R()*.5;ep[i*3+2]=-1-R()*9;evv[i]=.15+R()*.3};for(let i=0;i<EN;i++){spawn(i);ep[i*3+1]=R()*5}
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
   sc.add(new THREE.Points(eg,new THREE.PointsMaterial({color:0xcff2ff,size:.05,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false})));
-  const picks={wall:[hole,...shards],bench:sc.children.filter(o=>o.isGroup&&o.position.x===BX),pet:petSpot},anchors={wall:new THREE.Vector3(0,4.4,WZ),bench:new THREE.Vector3(BX,2.1,BZ),pet:new THREE.Vector3(2.3,1.9,-1.4)};
+  const picks={wall:[hole,...shards],bench:sc.children.filter(o=>o.isGroup&&o.position.x===BX),...pickPet},anchors={wall:new THREE.Vector3(0,4.4,WZ),bench:new THREE.Vector3(BX,2.1,BZ)};
+  for(const k in SPOT)anchors['p-'+k]=new THREE.Vector3(SPOT[k][0],PH[k],SPOT[k][1]);
   const pv3=new THREE.Vector3();
   const labels=v=>{const host=v&&v.host;if(!host)return;const box2=host.parentNode,w=host.clientWidth,h=host.clientHeight,placed=[];cam.updateMatrixWorld();
-    for(const k in anchors){const el=box2.querySelector('#ch-'+k);if(!el)continue;if(k==='pet'&&!petG){el.style.visibility='hidden';continue}pv3.copy(anchors[k]).project(cam);
+    for(const k in anchors){const el=box2.querySelector('#ch-'+k);if(!el)continue;pv3.copy(anchors[k]).project(cam);
       if(pv3.z>1){el.style.visibility='hidden';continue}
       const ew=el.offsetWidth,eh=el.offsetHeight,hw=ew/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w));let y=Math.max(eh+6,Math.min(h-8,(-pv3.y*.5+.5)*h));
       for(let n=0;n<4;n++){const o=placed.find(r=>Math.abs(r.x-x)<(r.w+ew)/2+4&&y>r.y-r.h-eh-4&&y-eh<r.y+4);if(!o)break;y=o.y+eh+6}
       placed.push({x,y,w:ew,h:eh});el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
   const fit=aspect=>{const tv=Math.max(Math.tan(24*Math.PI/180),.42/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;cam.aspect=aspect;cam.updateProjectionMatrix()};
   const tick=(t,dt,v)=>{
-    const k=(AS.H.pet&&AS.H.pet.k)||'', key=k?petKey(k):'';
-    if(key!==petK){petK=key;if(petG){petSpot.remove(petG);petG=null}if(k){petG=petModel(k);const U=petG.userData;if(U.hover){U.bodyY-=U.hover*.8;U.n.body.position.y=U.bodyY}petSpot.add(petG);petGround(petG,U.hover?.15:.02);picks.pet=petG}}
-    if(petG){const hp=(performance.now()-(window.NF_PETHOP||0))/700;petAnim(petG,t,hp<1?'Hop':'Idle',hp<1?hp:0)}
+    const P=AS.H.pet||{},own=P.own||[];let i=0;
+    for(const k in spots){const S=spots[k],has=own.includes(k),key=has?petKey(k):'ice';
+      if(key!==S.key||(S.m&&S.m.userData.hw&&!S.m.userData.wd&&WD)){S.key=key;if(S.m)S.g.remove(S.m);const m=petModel(k),U=m.userData;S.m=m;
+        if(k==='raven'){U.perch=true;U.bodyY-=U.hover;U.n.body.position.y=U.bodyY}else if(U.hover){U.bodyY-=U.hover*.8;U.n.body.position.y=U.bodyY}
+        S.g.add(m);if(!has){petAnim(m,0,'Idle',0);m.traverse(o=>{if(o.isMesh){o.material=statue;o.castShadow=true}})}
+        if(k!=='raven')petGround(m,U.hover?.15:.02);else{m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m);m.position.y+=(POST+.02-b.min.y)}}
+      if(has){const hp=window.NF_PETHOPK===k?(performance.now()-(window.NF_PETHOP||0))/700:9;petAnim(S.m,t+i*1.7,hp<1?'Hop':'Idle',hp<1?hp:0)}i++}
+    const rs=spots[P.k];ready.visible=!!rs&&P.k!=='raven';if(rs){ready.position.set(rs.g.position.x,.05,rs.g.position.z)}ready.material.opacity=.35+.15*Math.sin(t*2.4);
+    if(!ready.material.map)ready.material.map=ring.material.map,ready.material.needsUpdate=true;
     ring.material.opacity=.6+.3*Math.sin(t*1.6); wg.material.opacity=.6+.15*Math.sin(t*2.2); wl.intensity=12+3*Math.sin(t*2.2);
     torches.forEach((g,i)=>g.scale.setScalar(1.1+.12*Math.sin(t*9+i*2)));
     for(let i=0;i<EN;i++){ep[i*3+1]+=evv[i]*dt;ep[i*3]+=Math.sin(t+i)*dt*.1;if(ep[i*3+1]>5.2)spawn(i)}eg.attributes.position.needsUpdate=true;
