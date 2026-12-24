@@ -159,6 +159,13 @@ function runEndless(H: G.State) {
   qAdd(H, 'rift')
   return { mode: 'endless', tier: 1, won: false, encs, endless: { reached, record, best: H.endless.best, valor, gold, xp, ups, keys, gems: gems.map(G.gemName), loot, scrap, unlocked, paid, week: weekOf(day) } }
 }
+// the weekly Frost Crypt board: the deepest floor cleared this week
+async function cryptBoard(uid: string, H: any, floor: number) {
+  const week = weekOf(chiDay())
+  const { data } = await admin.from('crypt_board').select('best').eq('week', week).eq('user_id', uid).maybeSingle()
+  if (data && data.best >= floor) return
+  await admin.from('crypt_board').upsert({ week, user_id: uid, name: String(H.name || 'Hero').slice(0, 16), best: floor, pet: String((H.pet && H.pet.k) || ''), updated_at: new Date().toISOString() })
+}
 async function endlessBoard(uid: string, H: G.State, week: string, reached: number) {
   const { data } = await admin.from('endless_board').select('best').eq('week', week).eq('user_id', uid).maybeSingle()
   if (data && data.best >= reached) return
@@ -286,8 +293,10 @@ async function arenaFight(uid: string, H: G.State, body: any) {
 /* ---------- daily quests: six goals that reset at midnight (Chicago); each pays out, and finishing all six pays a bonus ---------- */
 const QUESTS = [
   { k: 'main', need: 3 }, { k: 'rift', need: 1 }, { k: 'boss', need: 1 },
-  { k: 'arena', need: 5 }, { k: 'gem', need: 1 }, { k: 'sock', need: 1 }, { k: 'fjord', need: 2 }]
-const activeQ = (H: G.State) => QUESTS.filter((q) => q.k !== 'fjord' || H.best >= G.FJ_UNLOCK)
+  { k: 'arena', need: 5 }, { k: 'gem', need: 1 }, { k: 'sock', need: 1 }, { k: 'fjord', need: 2 }, { k: 'crypt', need: 2 }]
+// quests for places you have not opened yet are left out, so the finish-all bonus never needs them
+const cryptOpen = (H: any) => ((H.fjord && H.fjord.best) || 1) - 1 >= G.CRYPT_AT
+const activeQ = (H: G.State) => QUESTS.filter((q) => (q.k !== 'fjord' || H.best >= G.FJ_UNLOCK) && (q.k !== 'crypt' || cryptOpen(H)))
 function dq(H: G.State) { const d = chiDay(); if (!H.daily || H.daily.day !== d) H.daily = { day: d, p: {}, got: {} }; return H.daily }
 function qAdd(H: G.State, k: string, n = 1) { const D = dq(H), Q = QUESTS.find((q) => q.k === k)!; D.p[k] = Math.min(Q.need, (D.p[k] || 0) + n) }
 function qClaim(H: G.State, k: string) {
@@ -307,6 +316,7 @@ function qClaim(H: G.State, k: string) {
     case 'arena': H.valor += 30; return { reward: '30 Valor' }
     case 'gem': return { reward: gem(best + 4) }
     case 'fjord': H.valor += 30; return { reward: '30 Valor' }
+    case 'crypt': { const r = petXP(H, 1500); if (r) return { reward: `1,500 XP for your companion${r.up ? ` (now level ${r.l})` : ''}` }; H.valor += 30; return { reward: '30 Valor' } }
     default: { const g = 40 * best; H.gold += g; return { reward: `${g} gold` } }
   }
 }
@@ -325,7 +335,12 @@ const ACH: { k: string, ok: (H: G.State) => boolean, gems?: number, valor?: numb
   { k: 'my5', ok: (H) => nLooks(H, 4) >= 5, gems: 40 },
   { k: 'fj5', ok: (H) => ((H as any).fjord?.best || 1) > 5, gems: 25, title: 'Knightsbane' }, { k: 'fj25', ok: (H) => ((H as any).fjord?.best || 1) > 25, valor: 150 },
   { k: 'fj50', ok: (H) => ((H as any).fjord?.best || 1) > 50, gems: 50, title: 'Rimewalker' },
-  { k: 'set6', ok: (H) => Object.values(G.setCount(G.worn(H))).some((n) => n >= 6), gems: 40, title: 'Fully Forged' }]
+  { k: 'set6', ok: (H) => Object.values(G.setCount(G.worn(H))).some((n) => n >= 6), gems: 40, title: 'Fully Forged' },
+  { k: 'pets4', ok: (H) => (((H as any).pet || {}).own || []).length >= 4, gems: 25 },
+  { k: 'crw', ok: (H) => ((H as any).crypt?.best || 1) > 5, valor: 50 },
+  { k: 'cr10', ok: (H) => ((H as any).crypt?.best || 1) > 10, gems: 20 }, { k: 'cr25', ok: (H) => ((H as any).crypt?.best || 1) > 25, valor: 150 },
+  { k: 'cr50', ok: (H) => ((H as any).crypt?.best || 1) > 50, gems: 50, title: 'Beastmaster' },
+  { k: 'evo3', ok: (H) => Object.values(((H as any).pet || {}).lv || {}).some((x: any) => x && x.l >= G.PET_MAX), gems: 40, title: 'Legend Tamer' }]
 async function achClaim(uid: string, H: G.State, k: string, cache: any) {
   const A = ACH.find((x) => x.k === k); if (!A) no('Unknown achievement.')
   H.ach = H.ach || {}; if (H.ach[k]) no('Already claimed.'); if (!A!.ok(H)) no('Not reached yet.')
@@ -376,7 +391,7 @@ function runCrypt(H: G.State) {
     enc.rew = { gold, xp: 0, ups: 0, pxp: px, pgear: gear, snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap } }
     if (!last) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .3)
   }
-  if (won) { C.floor++; C.best = Math.max(C.best, C.floor) }
+  if (won) { C.floor++; C.best = Math.max(C.best, C.floor); qAdd(H, 'crypt') }
   return { mode: 'crypt', tier, floor, won, encs, maxLife: d.maxLife, pet: P.k }
 }
 
@@ -654,6 +669,7 @@ Deno.serve(async (req) => {
       // leaderboards are updated after the reply goes out, so the player does not wait for them
       const boards = Promise.all([
         a === 'fight' && out.endless ? endlessBoard(uid, H, out.endless.week, out.endless.reached) : null,
+        a === 'fight' && out.mode === 'crypt' && out.won ? cryptBoard(uid, H, out.floor) : null,
         a === 'fight' || a === 'look' || a === 'reset' || a === 'equip' || a === 'unequip' || a === 'upgrade' ? board(uid, H) : null]).catch((e) => console.error('boards', e))
       const ER = (globalThis as any).EdgeRuntime
       if (ER && ER.waitUntil) ER.waitUntil(boards); else await boards

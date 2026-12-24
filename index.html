@@ -824,7 +824,7 @@ const dailyTag=()=>!window.NET||!NET.ready?'Connecting to the server…':window.
 const QUESTS=[{k:'main',n:'Clear 3 Main Path stages',need:3,r:()=>`${40*Math.max(1,H.best)} gold`},{k:'rift',n:'Finish an Endless Rift run',need:1,r:()=>'25 Valor'},
   {k:'boss',n:'Fight in the Boss Lair',need:1,r:()=>'A crystal'},{k:'arena',n:'Fight 5 Arena duels',need:5,r:()=>'30 Valor'},
   {k:'gem',n:'Clear a Crystal Mine tier',need:1,r:()=>'A high-tier crystal'},{k:'sock',n:'Socket a crystal',need:1,r:()=>`${40*Math.max(1,H.best)} gold`},
-  {k:'fjord',n:'Clear 2 Frozen Fjord stages',need:2,r:()=>'30 Valor'}];
+  {k:'fjord',n:'Clear 2 Frozen Fjord stages',need:2,r:()=>'30 Valor'},{k:'crypt',n:'Clear 2 Frost Crypt floors',need:2,r:()=>'1,500 companion XP'}];
 let CAMP_AT=(()=>{try{return localStorage.getItem('nf_camp')||'forge'}catch(e){return 'forge'}})();
 const setCamp=k=>{CAMP_AT=k;try{localStorage.setItem('nf_camp',k)}catch(e){}};
 const atFjord=()=>CAMP_AT==='fjord'&&fjOpen()&&!!(window.G3&&G3.ok&&!window.CAMP2D);
@@ -894,7 +894,8 @@ function pgItemView(id){
 }
 let petFrom='';  // where the companion page was opened from, so its back button returns there
 const petView=()=>{petFrom='';showView('pet')};
-const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
+// quests for places not opened yet are left out, so every day can be finished in full
+const activeQ=()=>QUESTS.filter(q=>(q.k!=='fjord'||fjOpen())&&(q.k!=='crypt'||cryptOpen()));
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
 const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
 const ACH=[
@@ -907,7 +908,12 @@ const ACH=[
   {k:'my5',n:'Find 5 different Mythic items',cur:()=>nLooks(4),need:5,r:'40 gems'},
   {k:'fj5',n:'Slay the Black Knight (Frozen Fjord stage 5)',cur:()=>fjBest()-1,need:5,r:'25 gems + title "Knightsbane"'},{k:'fj25',n:'Clear Frozen Fjord stage 25',cur:()=>fjBest()-1,need:25,r:'150 Valor'},
   {k:'fj50',n:'Clear Frozen Fjord stage 50',cur:()=>fjBest()-1,need:50,r:'50 gems + title "Rimewalker"'},
-  {k:'set6',n:'Wear 6 pieces of one set',cur:()=>Math.max(...Object.values(setCount(worn()))),need:6,r:'40 gems + title "Fully Forged"'}];
+  {k:'set6',n:'Wear 6 pieces of one set',cur:()=>Math.max(...Object.values(setCount(worn()))),need:6,r:'40 gems + title "Fully Forged"'},
+  {k:'pets4',n:'Adopt all four companions',cur:()=>((H.pet||{}).own||[]).length,need:4,r:'25 gems'},
+  {k:'crw',n:'Slay a Crypt Warden (Frost Crypt floor 5)',cur:()=>((H.crypt||{}).best||1)-1,need:5,r:'50 Valor'},
+  {k:'cr10',n:'Clear Frost Crypt floor 10',cur:()=>((H.crypt||{}).best||1)-1,need:10,r:'20 gems'},{k:'cr25',n:'Clear Frost Crypt floor 25',cur:()=>((H.crypt||{}).best||1)-1,need:25,r:'150 Valor'},
+  {k:'cr50',n:'Clear Frost Crypt floor 50',cur:()=>((H.crypt||{}).best||1)-1,need:50,r:'50 gems + title "Beastmaster"'},
+  {k:'evo3',n:'Raise a companion to its legendary form (level 50)',cur:()=>Math.max(1,...Object.values((H.pet||{}).lv||{}).map(x=>(x&&x.l)||1)),need:50,r:'40 gems + title "Legend Tamer"'}];
 function fjBest(){return (H.fjord&&H.fjord.best)||1}
 const achReady=()=>ACH.filter(a=>!(H.ach||{})[a.k]&&a.cur()>=a.need).length;
 function questReady(){const D=questDay(),Q=activeQ();let n=Q.filter(q=>(D.p[q.k]||0)>=q.need&&!D.got[q.k]).length;if(!D.got.all&&Q.every(q=>D.got[q.k]))n++;return n+achReady()}
@@ -3487,8 +3493,13 @@ async function start(){
   N.boardMode='all';
   const wk=()=>{const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'}),d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
   async function loadBoard(){
-    const me=N.user&&N.user.id, EB=N.boardMode==='endless';
-    const tabs=`<div class="filters" style="margin:6px 0"><button class="btn sm" data-board="all" aria-pressed="${!EB}">Overall</button><button class="btn sm" data-board="endless" aria-pressed="${EB}">Endless Rift this week</button></div>`;
+    const me=N.user&&N.user.id, EB=N.boardMode==='endless', CB=N.boardMode==='crypt';
+    const tabs=`<div class="filters" style="margin:6px 0"><button class="btn sm" data-board="all" aria-pressed="${!EB&&!CB}">Overall</button><button class="btn sm" data-board="endless" aria-pressed="${EB}">Endless Rift this week</button><button class="btn sm" data-board="crypt" aria-pressed="${CB}">Frost Crypt this week</button></div>`;
+    const PN={wolf:'Wolf',raven:'Raven',stag:'Stag',dragon:'Dragon'};
+    if(CB){const {data,error}=await sb.from('crypt_board').select('user_id,name,best,pet').eq('week',wk()).order('best',{ascending:false}).limit(20);
+      if(error){board.innerHTML=tabs+`<p class="sub">Leaderboard unavailable: ${esc(error.message)}</p>`;return}
+      if(!data.length){board.innerHTML=tabs+'<p class="sub">No crypt floors cleared yet this week. Send your companion through the Frozen Breach.</p>';return}
+      board.innerHTML=tabs+`<p class="sub">The deepest floor each companion cleared this week. Resets every Monday (Central time).</p><table class="board"><thead><tr><th class="rk">#</th><th>Hero</th><th>Companion</th><th style="text-align:right">Floor</th></tr></thead><tbody>${data.map((r,i)=>`<tr${r.user_id===me?' class="me"':''}><td class="rk">${i+1}</td><td>${esc(r.name)}${r.user_id===me?' (you)':''}</td><td>${esc(PN[r.pet]||'')}</td><td class="n">${r.best|0}</td></tr>`).join('')}</tbody></table>`;return}
     const q=EB?sb.from('endless_board').select('user_id,name,best').eq('week',wk()).order('best',{ascending:false}).limit(20)
       :sb.from('leaderboard').select('user_id,name,stage,level,power').order('stage',{ascending:false}).order('level',{ascending:false}).order('power',{ascending:false}).limit(20);
     const {data,error}=await q;
