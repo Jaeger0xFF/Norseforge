@@ -36,9 +36,6 @@ def wolf():
   a.add(h,'s',[.072],(0,-.03,.53),sc=(1.35,.9,1),col='n')             # nose
   j=a.g(h,'jaw',(0,-.17,.14))
   a.add(j,'s',[.13],(0,0,.17),sc=(.85,.45,1.3),col='b')
-  for sd in(1,-1):
-    a.add(h,'k',[.016,.06],(sd*.085,-.205,.4),r=(PI,0,0),col='th')   # upper fangs
-    a.add(j,'k',[.012,.045],(sd*.07,.05,.27),col='th')               # lower fangs
   a.eye(h,.14,.07,.3,.058,'ir')
   a.lr(h,'s',[.09],(.15,.14,.28),sc=(1,.35,.7),col='d')               # brows
   a.lr(h,'k',[.15,.38],(.2,.35,-.06),r=(-.05,0,-.22))                # ears
@@ -139,13 +136,6 @@ def dragon():
   a.lr(h,'s',[.1],(.15,.15,.22),sc=(1,.4,.8),col='d')               # brow ridges
   j=a.g(h,'jaw',(0,-.16,.12))
   a.add(j,'s',[.15],(0,0,.19),sc=(.85,.4,1.3),col='b')
-  # teeth: small and many, set into the gum line along the snout and jaw so only their tips show; a dark mouth behind them
-  a.add(j,'s',[.13],(0,.035,.19),sc=(.78,.25,1.15),col='mo')
-  for sd in(1,-1):
-    for i,z in enumerate((.47,.41,.35,.29,.23,.17)):
-      ex=.184*math.sqrt(max(0,1-((z-.3)/.24)**2)); a.add(h,'k',[.013 if i else .017,.05 if i else .07],(sd*ex*.8,-.205,z),r=(PI,0,0),col='th')
-    for z in(.33,.27,.21,.15):
-      ex=.1275*math.sqrt(max(0,1-((z-.19)/.195)**2)); a.add(j,'k',[.011,.04],(sd*ex*.78,.055,z),col='th')
   a.eye(h,.15,.07,.23,.072,'ir')
   a.lr(h,'k',[.075,.38],(.16,.25,-.16),r=(-1.0,0,-.25),col='hn')    # horns
   a.lr(h,'k',[.05,.2],(.3,.02,-.05),r=(0,0,-1.4),col='m')           # ear frills
