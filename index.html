@@ -1150,17 +1150,26 @@ const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a
 function hallHot(three){return HALL.map(([k,n,d,c,c2])=>`<button class="hot${three?'':' hflat'}" id="hh-${k}" data-act="hallgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${n}</b>${d}${k==='arena'?'':' · Soon'}</button>`).join('')}
 function hallGo(k){if(k==='arena')return arenaView();const e=HALL.find(x=>x[0]===k);if(!e)return;openM(`<h3>${e[1]}</h3><p>${e[5]}</p><p style="color:var(--mute)">Coming soon.</p><button class="btn go" data-act="close">Got it</button>`)}
 /* the Frost Crypt view: a loading screen, then the 3D cellar with the broken wall (fight) and the workbench (companions) */
-const CRYPTHOT=[['wall','The Broken Wall','#8fd8ff','#e0f6ff'],['bench','Workbench','#e0a85a','#ffe0a8'],['pet','Companion','#7fc8ff','#d8f0ff']];
+const CRYPTHOT=[['wall','The Frozen Breach','#8fd8ff','#e0f6ff'],['bench','Workbench','#e0a85a','#ffe0a8'],['pet','Companion','#7fc8ff','#d8f0ff']];
 function cryptHot(three){const P=H.pet||{},pi=PETS[P.k];
-  return CRYPTHOT.map(([k,n,c,c2])=>`<button class="hot${three?'':' hflat'}" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${k==='pet'&&pi?esc(petName(P.k)):n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):k==='bench'?'Gear, treats and levels':'Waiting by the bench'}</button>`).join('')}
+  return CRYPTHOT.map(([k,n,c,c2])=>`<button class="hot${three?'':' hflat'}" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${k==='pet'&&pi?esc(petName(P.k)):n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):k==='bench'?'Gear, treats and levels':'Tap to switch who goes in'}</button>`).join('')}
+// tapping your companion: it hops happily, and you can choose which of your animals goes into the breach
+function cryptPets(){
+  const P=H.pet||{},own=P.own||[];window.NF_PETHOP=performance.now();
+  if(!own.length)return openM(`<h3>No companion yet</h3><p>Adopt your first companion at the workbench.</p><div class="acts"><button class="btn go" data-act="cryptgo" data-k="bench">Workbench</button><button class="btn" data-act="close">Close</button></div>`);
+  openM(`<div class="cust"><h3 style="color:#9fd8ff">Who goes into the breach?</h3><p class="sub">Only one animal can fight in the Frost Crypt at a time. It also fights beside you everywhere else.</p>
+    ${own.map(k=>{const L=petLvl(k),on=P.k===k;return `<div class="petc${on?' on':''}" style="--pc:${PETS[k].c}"><div><b>${petName(k)}</b> · Level ${L.l}<small>${petPowerText(k,petModsC(k))}</small></div>${on?'<span class="atag player">Ready</span>':`<button class="btn sm go" data-act="cpick" data-k="${k}">Send in</button>`}</div>`}).join('')}
+    <div class="acts"><button class="btn go" data-act="cryptgo" data-k="wall">Enter the breach</button><button class="btn" data-act="close">Close</button></div></div>`);
+}
 function cryptGo(k){
-  if(k==='bench'||k==='pet')return showView('pet');
+  if(k==='bench')return showView('pet');
+  if(k==='pet')return cryptPets();
   if(k==='wall')return enter('crypt');
 }
 function drawCrypt(){
   const has3=!!(window.G3&&G3.ok&&!window.CAMP2D);
   const back='<div class="ctop"><button class="cog hback" data-act="home" aria-label="Back to the fjord camp" style="grid-area:1/2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>';
-  $('cryptScene').innerHTML=(has3?'<div class="bg3" id="crypt3"></div>':'')+`<h2>Frost Crypt</h2><p class="tag">Only animals fight past the broken wall. Tune up your companion at the workbench.</p>${back}${cryptHot(has3)}`+
+  $('cryptScene').innerHTML=(has3?'<div class="bg3" id="crypt3"></div>':'')+`<h2>Frost Crypt</h2><p class="tag">Only animals fight in the Frozen Breach. Tune up your companion at the workbench.</p>${back}${cryptHot(has3)}`+
     (has3?'<div class="hload crypt" id="cryptLoad" role="status"><span class="hl-ring"></span><b>Descending into the Frost Crypt…</b><span class="hl-bar"><i></i></span></div>':'');
   if(!has3)return;
   const t0=performance.now(),done=()=>{const el=$('cryptLoad');if(!el||el.classList.contains('out'))return;setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},Math.max(0,800-(performance.now()-t0)))};
@@ -1810,7 +1819,8 @@ document.addEventListener('click',e=>{
   if(a==='fjord') return sail();
   if(a==='sailback') return sail(true);
   if(a==='crypt') return cryptOpen()?showView('crypt'):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
-  if(a==='cryptgo') return cryptGo(b.dataset.k);
+  if(a==='cryptgo'){if(b.dataset.k==='wall')closeM();return cryptGo(b.dataset.k)}
+  if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);sfx('bell',.6);cryptPets();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
   if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
   if(a==='pgitem')return pgItemView(id);
   if(a==='pbagf'){pbagF=b.dataset.f;return drawPet()}
@@ -3085,7 +3095,7 @@ function cryptBuild(){
   const tick=(t,dt,v)=>{
     const k=(AS.H.pet&&AS.H.pet.k)||'', key=k?petKey(k):'';
     if(key!==petK){petK=key;if(petG){petSpot.remove(petG);petG=null}if(k){petG=petModel(k);const U=petG.userData;if(U.hover){U.bodyY-=U.hover*.8;U.n.body.position.y=U.bodyY}petSpot.add(petG);petGround(petG,U.hover?.15:.02);picks.pet=petG}}
-    if(petG)petAnim(petG,t,'Idle',0);
+    if(petG){const hp=(performance.now()-(window.NF_PETHOP||0))/700;petAnim(petG,t,hp<1?'Hop':'Idle',hp<1?hp:0)}
     ring.material.opacity=.6+.3*Math.sin(t*1.6); wg.material.opacity=.6+.15*Math.sin(t*2.2); wl.intensity=12+3*Math.sin(t*2.2);
     torches.forEach((g,i)=>g.scale.setScalar(1.1+.12*Math.sin(t*9+i*2)));
     for(let i=0;i<EN;i++){ep[i*3+1]+=evv[i]*dt;ep[i*3]+=Math.sin(t+i)*dt*.1;if(ep[i*3+1]>5.2)spawn(i)}eg.attributes.position.needsUpdate=true;
