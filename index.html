@@ -847,6 +847,23 @@ function petModsC(k){
   for(const sl in PGSL){const it=pgItem(eq[sl]);if(it)for(const s in it.s)g[s]+=pgVal(it,s)}
   return {pl:lv,pevo:petEvo(lv),pm:(1+.04*(lv-1))*(1+g.pdmg/100),pspd:(1+.006*(lv-1))*(1+g.pspd/100),ppow:(1+(lv-1)/49)*(1+g.ppow/100),g};
 }
+// item power for companion gear, same formula as hero gear
+const pgIp=it=>it.st*10+it.r*15+(it.upg||0)*5;
+// What a companion brings: its hit is the hero's hit x the animal's share; in the Frost Crypt it fights alone with
+// part of the hero's life and armor (like the server's soloStats). PIV/PM mirror the server's companion table.
+const PIV={wolf:1.1,raven:1.6,stag:1.8,dragon:2.0}, PMS={wolf:.3,raven:.45,stag:.55,dragon:.6};
+// Companion combat rating, measured in test fights on the server's rules: at a floor's "needs" number the companion
+// clears that Frost Crypt floor about 85% of the time. Each animal's power is worth a different amount
+// (the stag heals itself, so it needs less raw strength).
+const PETV={wolf:1.05,raven:.76,stag:1.67,dragon:.91}, needCrypt=f=>rFromP(.1*bossP(f+24));
+const nfmt=n=>n>=1000?kfmt(n):n.toFixed(1);
+function petCombat(k,floor){
+  const s=calc(worn()), m=petModsC(k), t=floor+24, g=m.g;
+  const critC=Math.min(75,s.crit+(k==='raven'?6*m.ppow:0)+s.dex*.1), hit=s.hit*PMS[k]*m.pm, aps=m.pspd/PIV[k];
+  const dps=hit*aps*(1+critC/100*s.critD/100), hdr=Math.min(.85,s.arm/(s.arm+60+12*t)), dr=Math.min(.8,hdr*.85+g.parm/200);
+  const life=Math.round(s.maxLife*.55*(1+.02*(m.pl-1))*(1+g.plife/100));
+  return {hit,aps,dps,critC,critD:s.critD,dr,life,heal:k==='stag'?3*m.ppow:0,cr:Math.max(1,rFromP(PETV[k]*dps*life/(1-dr)))};
+}
 function petPowerText(k,m){
   return k==='wolf'?`Bites may make the foe bleed (${Math.round(Math.min(45,25*m.ppow))}% chance).`:k==='raven'?`+${(6*m.ppow).toFixed(1)}% crit chance for you.`:
     k==='stag'?`Every blow heals you ${(3*m.ppow).toFixed(1)}% of your life.`:`Scorched foes take ${Math.round(10*m.ppow)}% more damage for ${(2+m.ppow).toFixed(1)} s.`;
@@ -857,11 +874,11 @@ let pbagF='all';
 // which companion is wearing a piece of gear, if any
 const pgWornBy=id=>{const G=(H.pet||{}).gear||{};return Object.keys(G).find(k=>Object.values(G[k]||{}).includes(id))||''};
 const pgTile=(it,slotOnly)=>{const R0=RAR[it.r],wb=pgWornBy(it.id);
-  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${pgNm(it)}</b><span>${R0.n} ${PGSL[it.slot]}${wb?` · on your ${petName(wb)}`:''}</span></button>`};
+  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${pgNm(it)}</b><span>${R0.n} ${PGSL[it.slot]} · Power ${pgIp(it)}${wb?` · on your ${petName(wb)}`:''}</span></button>`};
 const PGI={collar:'collar',helm:'helmet',saddle:'saddle'};
 function pslotBtn(k,sl){
   const it=pgItem((((H.pet||{}).gear||{})[k]||{})[sl]);
-  return it?`<button class="gs" data-act="pgitem" data-id="${it.id}" style="--rc:${RAR[it.r].c}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${pgNm(it)}</b><span>${PGSL[sl]} · ${Object.keys(it.s).map(s=>`+${pgVal(it,s)}%`).join(' ')}</span></button>`
+  return it?`<button class="gs" data-act="pgitem" data-id="${it.id}" style="--rc:${RAR[it.r].c}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${pgNm(it)}</b><span>${PGSL[sl]} · Power ${pgIp(it)}</span></button>`
     :`<button class="gs empty" data-act="pbagf" data-f="${sl}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${PGSL[sl]}</b><span>Empty</span></button>`;
 }
 function drawPet(){
@@ -879,8 +896,11 @@ function drawPet(){
       <small class="sub" style="margin:0">${nextEvo?`Evolves into the ${PEVO[k][petEvo(nextEvo)]} at level ${nextEvo}.`:'Fully evolved.'} XP comes from every fight it joins and from treats.</small></div>`+
     (max?'':`<span style="color:var(--gold);font-weight:800">Treats:</span><button class="btn sm" data-act="pfeed" data-w="scrap" data-n="1"${H.scrap<100?' disabled':''}>100 scrap · +150 XP</button><button class="btn sm" data-act="pfeed" data-w="scrap" data-n="10"${H.scrap<1000?' disabled':''}>1,000 scrap · +1,500 XP</button><button class="btn sm" data-act="pfeed" data-w="gems"${Object.values(H.gems||{}).some(c=>c>0)?'':' disabled'}>10 crystals</button>`);
   const row=(l,v)=>`<div class="st"><dt>${l}</dt><dd>${v}</dd></div>`, g=m.g;
-  $('petStats').innerHTML=has?row('Damage','×'+m.pm.toFixed(2))+row('Attack speed','×'+m.pspd.toFixed(2))+row('Power strength','×'+m.ppow.toFixed(2))+
-    row('Crypt life','+'+Math.round(g.plife)+'%')+row('Crypt armor','+'+Math.round(g.parm)+'%'):'';
+  const fl=cryptFloor(), c=has?petCombat(k,fl):null, cn=needCrypt(fl), eqd=Object.values(((P.gear||{})[k])||{}).map(pgItem).filter(Boolean), gp=eqd.reduce((a,it)=>a+pgIp(it),0);
+  $('petStats').innerHTML=has?`<div class="st" style="grid-column:1/-1;flex-direction:column;align-items:flex-start;gap:2px"><dt>Combat rating</dt><dd style="font-size:26px;color:${cryptOpen()?rcol(c.cr,cn):'var(--gold)'}">${c.cr.toLocaleString()}</dd><span class="sub" style="margin:0;font-size:13px">${cryptOpen()?`Frost Crypt floor ${fl} needs about ${cn.toLocaleString()}. ${c.cr>=cn?'Ready to go in.':c.cr>=cn-100?'Close: a lucky run can win.':'Level it up or upgrade its gear first.'}`:`How strong it is fighting alone. The Frost Crypt opens after fjord stage ${CRYPT_AT}.`} Life and damage reduction only matter in the Crypt: beside your hero it can't be hurt.</span></div>`+
+    row('Gear power',gp)+row('Max life',c.life.toLocaleString())+row('Damage per hit',nfmt(c.hit))+row('Attacks/sec',c.aps.toFixed(2))+row('DPS',nfmt(c.dps))+
+    row('Crit chance',c.critC.toFixed(1)+'%')+row('Crit damage','+'+Math.round(c.critD)+'%')+row('Damage reduction',Math.round(c.dr*100)+'%')+
+    (c.heal?row('Heals per hit',c.heal.toFixed(1)+'% life'):'')+row('Power strength','×'+m.ppow.toFixed(2)):'';
   $('petPws').innerHTML=has?`Power: <b>${petPowerText(k,m)}</b><br><span style="${m.pevo>=3?'':'opacity:.6'}">${m.pevo>=3?'Second power':'Second power at level 50'}: <b>${PET2[k]}</b></span>`:'';
   const bag=(H.pitems||[]).filter(it=>pbagF==='all'||it.slot===pbagF).sort((a,b)=>b.r-a.r||b.st-a.st);
   $('pbagN').textContent=`${(H.pitems||[]).length} / 40`;
@@ -892,7 +912,7 @@ function pgItemView(id){
   const lines=Object.keys(it.s).map(s=>{const v=pgVal(it,s),cv=cur&&cur.id!==id&&cur.s[s]!=null?pgVal(cur,s):null;
     return `<li><span>+${v}% ${PGS[s]}</span><span>${cur&&cur.id!==id?`<span class="${cv==null||v>=cv?'up':'dn'}" style="margin-right:8px">${cv!=null?`now +${cv}%`:'new'}</span>`:''}<button class="rr" data-act="pgreroll" data-id="${id}" data-s="${s}" title="Reroll this stat for ${rc} scrap"${H.scrap<rc?' disabled':''}>↻</button></span></li>`}).join('');
   const up=u>=5?'<p class="sub">Fully upgraded (+5).</p>':`<div class="acts"><button class="btn go" data-act="pgup" data-id="${id}"${H.gold<pgUpGold(it)||H.scrap<pgUpScrap(it)?' disabled':''}>Upgrade to +${u+1} · ${pgUpGold(it).toLocaleString()} gold, ${pgUpScrap(it)} scrap</button></div>`;
-  openM(`<div class="iv" style="--rc:${R0.c}"><h3>${pgNm(it)}</h3><p class="sub">${R0.n} ${PGSL[it.slot]} · companion gear${wornBy?` · worn by your ${petName(wornBy)}`:''}</p><ul>${lines}</ul>
+  openM(`<div class="iv" style="--rc:${R0.c}"><h3>${pgNm(it)}</h3><p class="sub">${R0.n} ${PGSL[it.slot]} · Item power ${pgIp(it)}${cur&&cur.id!==id?` <span class="${pgIp(it)>=pgIp(cur)?'up':'dn'}">(now ${pgIp(cur)})</span>`:''}${wornBy?` · worn by your ${petName(wornBy)}`:''}</p><ul>${lines}</ul>
     <p class="sub" style="margin:4px 0">Each upgrade adds 8% to every stat on this piece. ↻ rerolls one stat for ${rc} scrap. You have ${H.gold.toLocaleString()} gold and ${H.scrap.toLocaleString()} scrap.</p>${up}
     <div class="acts">${wornBy===k?`<button class="btn" data-act="punequip" data-s="${it.slot}">Take off</button>`:(P.own||[]).includes(k)?`<button class="btn go" data-act="pequip" data-id="${id}">Put on your ${petName(k)}</button>`:''}
     ${wornBy?'':`<button class="btn" data-act="psalv" data-id="${id}">Scrap · +${pgSalvC(it)} scrap</button>`}<button class="btn" data-act="close">Close</button></div></div>`);
