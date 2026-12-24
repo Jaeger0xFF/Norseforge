@@ -795,12 +795,12 @@ function drawStash(){
 }
 function drawArena(){
   const g=worn(), d=R.d||calc(g);
-  $('heroNm').textContent=R.mode==='crypt'&&R.on&&H.pet?petName(H.pet.k):H.name; if(HE&&!R.on){buildRig(HE);if(window.G3&&G3.ok)G3.refresh()}
+  $('heroNm').textContent=R.mode==='crypt'&&H.pet&&H.pet.k?petName(H.pet.k):H.name; if(HE&&!R.on){buildRig(HE);if(window.G3&&G3.ok)G3.refresh()}
   const f=R.foe;
   $('foeNm').textContent=f?f.n:'Waiting…';
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
   const bgk=m; if(R.bgm!==bgk){$('abg').innerHTML=arenaBG(bgk);R.bgm=bgk;if(window.G3&&G3.ok)G3.mode(bgk)}
-  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord');$('arena').classList.toggle('crypt',m==='crypt'&&!!R.on);
+  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord');$('arena').classList.toggle('crypt',m==='crypt');
   $('encLbl').textContent=m==='crypt'?`Frost Crypt · Floor ${R.floor||cryptFloor()} · ${R.enc===N-1?((R.floor||cryptFloor())%5===0?'Crypt Warden':'Crypt Guardian'):'Fight '+(R.enc+1)+' of '+N}`:m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:m==='fjord'?`Frozen Fjord · Stage ${R.fjStage||fjStage()} · ${R.enc===N-1?((R.fjStage||fjStage())%5===0?'The Black Knight':'Rime Colossus'):'Fight '+(R.enc+1)+' of '+N}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
@@ -2472,11 +2472,12 @@ function petFire(g,dt){
 const PETF={g:null,k:'',lunge:0,last:0};
 function petTick(){
   const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
+  if(h){const cr=AS.R.mode==='crypt';h.grp.visible=!cr;if(cr&&h.trail)h.trail.visible=false}  // the hero never shows in the Frost Crypt
   if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
   const key=petKey(k);
   if(PETF.k!==key||(PETF.g&&PETF.g.userData.hw&&!PETF.g.userData.wd&&WD)){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=key;PETF.g.scale.setScalar(1.2);scene.add(PETF.g);PETF.x=null}
   // in the Frost Crypt the companion fights alone: the hero stays out of sight and the companion takes its place
-  const solo=!!(AS.R.on&&AS.R.mode==='crypt'); h.grp.visible=!solo; if(h.trail)h.trail.visible=h.trail.visible&&!solo; if(h.aura)h.aura.visible=!solo;
+  const solo=AS.R.mode==='crypt';  // before, during and after a crypt run h.grp.visible=!solo; if(h.trail)h.trail.visible=h.trail.visible&&!solo; if(h.aura)h.aura.visible=!solo;
   const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=solo?hx:hx-.9, spd=AS.R.speed||1;
   // an attack takes .85 s: gallop to the foe (arriving as the hit lands, .3 s), strike, turn and gallop back
   if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.85);
