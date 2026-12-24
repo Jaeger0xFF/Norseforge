@@ -57,7 +57,7 @@ def wolf():
   return a.out()
 
 def raven():
-  a=A({'a':'#1f1d2e','b':'#34314a','bk':'#3e3d48','eye':'#15141a','ir':'#ffc23a','w':'#ffffff','au':'#e3b23c','ft':'#4a4650'})
+  a=A({'a':'#1f1d2e','b':'#34314a','bk':'#3e3d48','eye':'#15141a','ir':'#ffc23a','w':'#ffffff','au':'#e3b23c','ft':'#6e6676'})
   b=a.g('root','body',(0,0,0))
   a.add(b,'s',[.3],sc=(.9,.85,1.25))
   a.add(b,'s',[.24],(0,-.08,.08),sc=(.85,.8,1.2),col='b')
@@ -75,7 +75,10 @@ def raven():
       a.add(el,'s',[.13],(sd*(.05+.09*i),-.01,-.1-.07*i),r=(0,sd*(.35+.18*i),0),sc=(2.4,.18,.6),col='b' if i%2 else 'a')
   t=a.g(b,'tail',(0,-.02,-.3))
   for ang in(-.35,0,.35): a.add(t,'s',[.1],(math.sin(ang)*.08,0,-.18),r=(0,ang,0),sc=(.85,.22,2.6),col='a')
-  a.lr(b,'y',[.025,.025,.18],(.09,-.3,-.05),col='ft')                      # tucked legs
+  a.lr(b,'y',[.028,.028,.2],(.09,-.3,-.05),col='ft')                       # legs
+  for sd in(1,-1):
+    for dx,ry in((-.03,.35),(0,0),(.03,-.35)): a.add(b,'k',[.013,.08],(sd*.09+dx,-.4,-.01),r=(PI/2,ry,0),col='ft')   # toes
+    a.add(b,'k',[.012,.06],(sd*.09,-.4,-.09),r=(-PI/2,0,0),col='ft')
   a.lr(b,'t',[.035,.012],(.09,-.33,-.05),r=(PI/2,0,0),col='au')            # gold leg rings
   return a.out()
 
