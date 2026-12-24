@@ -44,7 +44,7 @@ function norm(H: any) {
   for (const k in F) if (H[k] === undefined) H[k] = F[k]
   H.items = Array.isArray(H.items) ? H.items : []; H.gear = H.gear || {}; H.gems = H.gems || {}; H.app = H.app || {}; H.ward = H.ward || {}; H.bonus = H.bonus || {}
   // companions that have left (bear, arctic fox, husky) become a wolf
-  H.pitems = Array.isArray(H.pitems) ? H.pitems : []; if (H.pet) { H.pet.lv = H.pet.lv || {}; H.pet.gear = H.pet.gear || {} }
+  H.pitems = Array.isArray(H.pitems) ? H.pitems : []; for (const it of H.pitems) if (it && it.r === 4 && !it.m2 && it.s) { for (const k in it.s) if (G.PG_STATS[k]) it.s[k] = G.pgMyth(k, it.s[k], it.st); it.m2 = 1 } if (H.pet) { H.pet.lv = H.pet.lv || {}; H.pet.gear = H.pet.gear || {} }
   if (H.pet && Array.isArray(H.pet.own)) { const own = [...new Set(H.pet.own.map((k: string) => G.PETS[k] ? k : 'wolf'))]; H.pet.own = own; if (!G.PETS[H.pet.k]) H.pet.k = own[0] || '' }
   return H as G.State
 }

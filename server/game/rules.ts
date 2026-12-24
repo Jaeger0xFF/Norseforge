@@ -37,9 +37,12 @@ export function genPetGear(H: any, st: number, boss: boolean, r?: number) {
   const rr = r ?? rollR(boss, false, st), slot = pick(PG_SLOTS), pool = [...PG_POOL[slot]], n = rr >= 3 ? 3 : rr >= 1 ? 2 : 1, s: Record<string, number> = {}
   for (let i = 0; i < n; i++) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; s[k] = pgRoll(k, rr, st) }
   const nm = pick(PG_NAMES[slot]), name = rr === 4 ? `Mythic ${nm}` : rr === 3 ? `Legendary ${nm}` : rr === 2 ? `${pick(PRE[2])} ${nm}` : `${pick(PRE[rr])} ${nm}`
-  return { id: H.next++, slot, r: rr, st, nm, name, s, new: true }
+  return { id: H.next++, slot, r: rr, st, nm, name, s, new: true, m2: 1 }
 }
-export const pgRoll = (k: string, r: number, st: number) => { const [lo, hi] = PG_STATS[k]; return Math.round(rand(lo, hi) * (1 + .4 * r) * (1 + Math.min(st, 150) / 150) * 10) / 10 }
+// Mythic stats roll from the top of the range and higher (x2.4 to x3.1 of the top), so a Mythic always beats a Legendary from the same stage (at most x2.2 of the top)
+export const pgRoll = (k: string, r: number, st: number) => { const [lo, hi] = PG_STATS[k], v = r === 4 ? rand(hi, hi * 1.3) * 2.4 : rand(lo, hi) * (1 + .4 * r); return Math.round(v * (1 + Math.min(st, 150) / 150) * 10) / 10 }
+// moves a Mythic stat rolled the old way (x2.6 of the range) onto the new scale, keeping how good the roll was
+export const pgMyth = (k: string, v: number, st: number) => { const [lo, hi] = PG_STATS[k], sf = 1 + Math.min(st, 150) / 150, q = Math.min(1, Math.max(0, (v / (2.6 * sf) - lo) / (hi - lo))); return Math.round(hi * (1 + .3 * q) * 2.4 * sf * 10) / 10 }
 export const pgPool = (slot: string) => PG_POOL[slot]
 // companion gear upgrades: up to +5, each adding 8% to every stat on the piece (like hero gear); rerolling one stat costs scrap
 export const pgUpGold = (it: any) => 60 * ((it.upg || 0) + 1) * Math.ceil(RAR[it.r].x / 2) * (1 + Math.floor(it.st / 10))
