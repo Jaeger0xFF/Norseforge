@@ -1165,7 +1165,7 @@ function cryptHot(three){const P=H.pet||{},pi=PETS[P.k];
   return CRYPTHOT.map(([k,n,c,c2])=>`<button class="hot${three?'':' hflat'}" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${k==='pet'&&pi?esc(petName(P.k)):n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):k==='bench'?'Gear, treats and levels':'Tap to switch who goes in'}</button>`).join('')}
 // tapping your companion: it hops happily, and you can choose which of your animals goes into the breach
 function cryptPets(){
-  const P=H.pet||{},own=P.own||[];window.NF_PETHOP=performance.now();
+  const P=H.pet||{},own=P.own||[];window.NF_PETHOP=performance.now();if(P.k)petSfx(P.k,'call');
   if(!own.length)return openM(`<h3>No companion yet</h3><p>Adopt your first companion at the workbench.</p><div class="acts"><button class="btn go" data-act="cryptgo" data-k="bench">Workbench</button><button class="btn" data-act="close">Close</button></div>`);
   openM(`<div class="cust"><h3 style="color:#9fd8ff">Who goes into the breach?</h3><p class="sub">Only one animal can fight in the Frost Crypt at a time. It also fights beside you everywhere else.</p>
     ${own.map(k=>{const L=petLvl(k),on=P.k===k;return `<div class="petc${on?' on':''}" style="--pc:${PETS[k].c}"><div><b>${petName(k)}</b> · Level ${L.l}<small>${petPowerText(k,petModsC(k))}</small></div>${on?'<span class="atag player">Ready</span>':`<button class="btn sm go" data-act="cpick" data-k="${k}">Send in</button>`}</div>`}).join('')}
@@ -1697,6 +1697,41 @@ function vo(k){
   else if(k==='you_lose'||k==='game_over'){horn(50,t,.6,.22,D);horn(45,t+.65,1.2,.2,D)}
   else if(k==='lvl')[69,74,77,81,86].forEach((m,i)=>pluck(m,t+i*.07,.45,D));
 }
+/* companion voices, made live like the music: wolf snarl and howl, raven caw, stag bellow and antler clack, dragon roar and fire */
+let PNOISE=null;
+const pNoise=c=>{if(PNOISE)return PNOISE;const b=c.createBuffer(1,c.sampleRate*1.5,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return PNOISE=b};
+const petLast={};
+function petSfx(k,kind='atk'){
+  const c=SND.ctx;if(!c||!soundOn())return;const now=c.currentTime;
+  if(kind==='atk'){if(now-(petLast[k]||0)<1.3)return;petLast[k]=now}
+  const t=now+.01,D=SND.gain;
+  // building blocks: a shaped tone, and filtered noise
+  const tone=(type,f0,f1,dur,vol,{f2=null,lfo=0,lfoAmt=0,filt=null,q=1,at=.02}={})=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);
+    if(f2!=null){o.frequency.linearRampToValueAtTime(f1,t+dur*.35);o.frequency.linearRampToValueAtTime(f2,t+dur)}else o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+at);g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    let n=o;if(filt){const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=filt;f.Q.value=q;n.connect(f);n=f}
+    if(lfo){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=lfo;lg.gain.value=lfoAmt;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+dur)}
+    n.connect(g).connect(D);o.start(t);o.stop(t+dur+.05)};
+  const noise=(f0,f1,dur,vol,q=1,type='bandpass',delay=0)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t0=t+delay;s.buffer=pNoise(c);f.type=type;f.Q.value=q;
+    f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t0+dur);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+dur*.15);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+    s.connect(f).connect(g).connect(D);s.start(t0);s.stop(t0+dur+.05)};
+  if(k==='wolf'){
+    if(kind==='evo'){tone('sine',380,720,1.6,.22,{f2:560,lfo:6,lfoAmt:14,at:.15});tone('triangle',190,360,1.6,.08,{f2:280,lfo:6,lfoAmt:7,at:.15})}   // a howl
+    else{tone('sawtooth',130,85,.42,.18,{lfo:28,lfoAmt:22,filt:420,q:2.5});noise(900,500,.3,.12,1.5)}                                           // a snarl and snap
+  }else if(k==='raven'){
+    const caw=d=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter(),t0=t+d;o.type='sawtooth';o.frequency.setValueAtTime(760,t0);o.frequency.linearRampToValueAtTime(520,t0+.17);
+      f.type='bandpass';f.frequency.value=1300;f.Q.value=3;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.02);g.gain.exponentialRampToValueAtTime(.001,t0+.19);o.connect(f).connect(g).connect(D);o.start(t0);o.stop(t0+.22)};
+    caw(0);if(kind==='evo'){caw(.24);caw(.48);noise(5000,2000,.6,.05,.7,'highpass',.1)}else if(Math.random()<.5)caw(.22);
+  }else if(k==='stag'){
+    if(kind==='evo'||Math.random()<.45)tone('sawtooth',105,72,kind==='evo'?1.4:.75,.16,{lfo:5,lfoAmt:4,filt:320,q:1.8,at:.08});                         // a bellow
+    if(kind==='atk')noise(2400,1600,.09,.22,4,'bandpass',.28);                                                                                        // antlers clack
+  }else if(k==='dragon'){
+    if(kind==='atk')noise(700,1800,.65,.16,.8,'bandpass',.05);                                                                                        // fire breath
+    if(kind==='evo'||Math.random()<.4){tone('sawtooth',95,55,kind==='evo'?1.5:.8,.17,{lfo:18,lfoAmt:10,filt:260,q:1.2,at:.06});noise(1800,300,kind==='evo'?1.4:.7,.1,.7,'lowpass')} // a roar
+  }
+}
+// a companion evolving: rising horn and lyre, then its own call
+function petEvoSfx(k){const c=SND.ctx;if(!c||!soundOn())return;const t=c.currentTime+.02,D=SND.gain;try{if(MUS.L){horn(45,t,.9,.24,D);horn(52,t+.3,1.1,.22,D);[62,66,69,74,78].forEach((m,i)=>pluck(m,t+.55+i*.08,.5,D))}}catch(e){}setTimeout(()=>petSfx(k,'evo'),MUS.L?900:0)}
 document.addEventListener('pointerdown',sndInit,{passive:true});
 const hitSound=(k,crit)=>{sfx(k==='skel'?'bone':k==='golem'?'glass':'hit',crit?1:.8);if(crit)sfx('crit',.7)};
 /* combat */
@@ -1739,6 +1774,7 @@ function petEv(e){
   const o=e.o&&e.o[0]; if(!o||!FO||FO.dead)return;
   if(e.a==='bleed'||e.a==='burn'){land(o,e.a==='burn'?'Burn':'Bleed');return}
   if(window.G3&&G3.ok&&G3.petAttack)G3.petAttack();
+  petSfx(e.a);
   later(.3,()=>land(o));
   function land(o,tag){const f=R.foe;if(!f||!FO||FO.dead)return;if(o.d==null){fxAt(FO,'Miss','blk');return}
     f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(o.heal&&HE&&!HE.dead){R.hp=o.hh;fxAt(HE,'+'+o.heal,'heal')}if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(o.sc)fxAt(FO,'Scorched','blk');if(o.lt)fxAt(FO,'Lightning!','crit');if(f.hp<=0)kill(FO)}
@@ -1794,7 +1830,7 @@ function win(){
   (rw.kept||[]).forEach(id=>R.recent.unshift(id)); R.recent=R.recent.slice(0,6);
   if(rw.gems&&rw.gems.length)sfx('gem',.8);
   const best=rw.best; if(best&&best.r>=3)beam(best);
-  const px=rw.pxp; if(px&&px.up){if(H.pet){H.pet.lv=H.pet.lv||{};H.pet.lv[px.k]={l:px.l,x:0}}fxAt(HE,`${PEVO[px.k][petEvo(px.l)]} Lv ${px.l}!`,'heal');if(px.evo){sfx('bell',.9);const bm=$('beam');bm.style.setProperty('--rc','#7fd8ff');bm.innerHTML=`<span>EVOLVED</span><b>${PEVO[px.k][px.evo]}</b>`;bm.classList.remove('on');void bm.offsetWidth;bm.classList.add('on')}}
+  const px=rw.pxp; if(px&&px.up){if(H.pet){H.pet.lv=H.pet.lv||{};H.pet.lv[px.k]={l:px.l,x:0}}fxAt(HE,`${PEVO[px.k][petEvo(px.l)]} Lv ${px.l}!`,'heal');if(px.evo){petEvoSfx(px.k);const bm=$('beam');bm.style.setProperty('--rc','#7fd8ff');bm.innerHTML=`<span>EVOLVED</span><b>${PEVO[px.k][px.evo]}</b>`;bm.classList.remove('on');void bm.offsetWidth;bm.classList.add('on')}}
   (rw.pgear||[]).forEach(g=>{if(g.r>=3)beam(g)});
   const loot=[best?`Dropped: ${best.name}${best.n>1?` and ${best.n-1} more`:''}`:'',rw.gems&&rw.gems.length?`Crystals: ${rw.gems.join(', ')}`:'',rw.key?'+1 key':'',
     (rw.pgear||[]).length?`Companion gear: ${rw.pgear.map(g=>g.name+(g.scrapped?' (scrapped, gear bag full)':'')).join(', ')}`:'',px&&px.x?`${PEVO[px.k][petEvo(px.l)]} +${px.x} XP${px.up?` (level ${px.l})`:''}`:''].filter(Boolean).join('. ');
@@ -1830,16 +1866,16 @@ document.addEventListener('click',e=>{
   if(a==='sailback') return sail(true);
   if(a==='crypt') return cryptOpen()?showView('crypt'):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
   if(a==='cryptgo'){if(b.dataset.k==='wall')closeM();return cryptGo(b.dataset.k)}
-  if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);sfx('bell',.6);cryptPets();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
+  if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);petSfx(r.pet,'call');cryptPets();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
   if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
   if(a==='pgitem')return pgItemView(id);
   if(a==='pbagf'){pbagF=b.dataset.f;return drawPet()}
   if(a==='pequip'){b.disabled=true;return api('pequip',{k:petSel,id}).then(()=>{closeM();sfx('bell',.5);drawPet()}).catch(()=>drawPet())}
   if(a==='punequip')return api('punequip',{k:petSel,slot:b.dataset.s}).then(()=>{closeM();drawPet()}).catch(()=>drawPet());
   if(a==='psalv'){b.disabled=true;return api('psalv',{id}).then(r=>{closeM();say(`Scrapped for ${r.scrap} scrap.`);drawPet()}).catch(()=>drawPet())}
-  if(a==='pfeed'){b.disabled=true;const nm0=petName(petSel);return api('pfeed',{k:petSel,what:b.dataset.w,n:+b.dataset.n||1}).then(r=>{const f=r.fed;sfx('gem',.7);say(`${nm0} ate ${r.used}: +${f.x} XP${f.up?`, now level ${f.l}!`:''}${f.evo?` It evolved into the ${PEVO[petSel][f.evo]}!`:''}`);drawPet()}).catch(()=>drawPet())}
+  if(a==='pfeed'){b.disabled=true;const nm0=petName(petSel);return api('pfeed',{k:petSel,what:b.dataset.w,n:+b.dataset.n||1}).then(r=>{const f=r.fed;sfx('gem',.7);if(f.evo)petEvoSfx(petSel);say(`${nm0} ate ${r.used}: +${f.x} XP${f.up?`, now level ${f.l}!`:''}${f.evo?` It evolved into the ${PEVO[petSel][f.evo]}!`:''}`);drawPet()}).catch(()=>drawPet())}
   if(a==='pets') return petView();
-  if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);drawPet();if(!$('homeView').hidden)drawHome()}).catch(()=>drawPet());return}
+  if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);petSfx(r.pet,'call');drawPet();if(!$('homeView').hidden)drawHome()}).catch(()=>drawPet());return}
   if(a==='camp') return showView('home');
   if(a==='hallgo') return hallGo(b.dataset.k);
   if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
