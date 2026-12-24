@@ -69,6 +69,8 @@ setTimeout(()=>{if(!BOOT.gone)BOOT.fail('This is taking a while. Check your conn
   <filter id="gl3" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#ff8f2e" flood-opacity=".9"/></filter>
   <filter id="gl4" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#d38bff" flood-opacity="1"/></filter>
   <radialGradient id="gshade" cx=".35" cy=".3" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+  <symbol id="i-collar" viewBox="0 0 32 32"><path d="M16 6c-7 0-12 4-12 9s5 9 12 9 12-4 12-9-5-9-12-9zm0 4c5 0 8 2.3 8 5s-3 5-8 5-8-2.3-8-5 3-5 8-5z" fill="currentColor"/><path d="M13 22h6l-3 6z" fill="currentColor"/></symbol>
+  <symbol id="i-saddle" viewBox="0 0 32 32"><path d="M4 13c4-3 8-2 12 1 4-3 8-4 12-1l-2 9c-3 2-7 2-10 0-3 2-7 2-10 0z" fill="currentColor"/><path d="M11 22v6M21 22v6" stroke="currentColor" stroke-width="2.4"/></symbol>
   <symbol id="i-wings" viewBox="0 0 32 32"><path d="M16 14C11 6 5 4 1 5c2 2 2 4 1 6 3 0 3 3 2 5 3 0 4 2 3 4 4-1 7-2 9-6zM16 14c5-8 11-10 15-9-2 2-2 4-1 6-3 0-3 3-2 5-3 0-4 2-3 4-4-1-7-2-9-6z" fill="currentColor"/></symbol>
   <symbol id="i-helmet" viewBox="0 0 32 32"><path d="M5 20Q5 4 16 4T27 20h-4v-4q-7-5-14 0v4z" fill="currentColor"/><rect x="15" y="10" width="2" height="13" fill="currentColor"/></symbol>
   <symbol id="i-chest" viewBox="0 0 32 32"><path d="M8 5l5 2h6l5-2 4 5-3 4-1 14H8L7 14l-3-4z" fill="currentColor"/></symbol>
@@ -392,6 +394,31 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 .sw button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .prev{width:140px;margin:0 auto}.prev.prev3{width:min(240px,70vw);position:relative}
 </style>
+<style>
+#petPage,#petBag{display:none}body[data-view=pet] #petPage,body[data-view=pet] #petBag{display:block}
+body[data-view=pet] .sheet:not(.pets),body[data-view=pet] .chest:not(.pets){display:none}body[data-view=pet] .herotop{display:flex}
+#petPage{background:linear-gradient(#0f1a24,#101820);border-color:#2a4458}#petPage .shead h2{color:#9fd8ff}
+.big.pbig{max-width:340px}.pbig canvas{border-radius:12px}
+#petLvl{align-items:center}
+</style>
+<section class="sheet pets" id="petPage" aria-label="Companion">
+  <div class="shead"><h2 id="petName">Companion</h2><span id="petCall"></span></div>
+  <div class="filters" id="petTabs"></div>
+  <div class="doll">
+    <div class="scol" id="pslotsL"></div>
+    <div class="big pbig" id="petFig"></div>
+    <div class="scol" id="pslotsR"></div>
+  </div>
+  <div class="attr" id="petLvl"></div>
+  <dl class="stats" id="petStats"></dl>
+  <p class="pws" id="petPws"></p>
+</section>
+<section class="chest pets" id="petBag" aria-label="Companion gear">
+  <div class="shead"><h2>Gear bag <span id="pbagN" style="font-size:15px;color:var(--mute)"></span></h2></div>
+  <div class="filters" id="pbagF"></div>
+  <div class="tiles" id="pbag"></div>
+  <p class="odds">Companion gear fits any of your companions. Tap a piece to put it on, take it off or scrap it.</p>
+</section>
 <div class="over" id="modal" role="dialog" aria-modal="true" aria-label="Details"><div class="box" id="mBody"></div></div>
 <div class="over" id="infoM" role="dialog" aria-modal="true" aria-label="Guide"><div class="box guide"><div class="shead"><h2>Guide</h2><button class="btn sm" data-act="infoX">Close</button></div><div class="filters" id="infoTabs"></div><div id="infoBody"></div></div></div>
 <div id="sailOv" aria-hidden="true"><div><b>Setting sail…</b><span>The longship crosses the lava to the Frozen Fjord</span></div></div>
@@ -818,42 +845,47 @@ function petPowerText(k,m){
     k==='stag'?`Every blow heals you ${(3*m.ppow).toFixed(1)}% of your life.`:`Scorched foes take ${Math.round(10*m.ppow)}% more damage for ${(2+m.ppow).toFixed(1)} s.`;
 }
 let petSel='', pgOpen='';
-function petView(){
+// The companion page: laid out like the hero sheet. Slots around a 3D figure, level and treats, stats, then the gear bag.
+let pbagF='all';
+const pgTile=(it,slotOnly)=>{const R0=RAR[it.r],worn=new Set(Object.values((H.pet||{}).gear||{}).flatMap(o=>Object.values(o||{})));
+  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${esc(it.name)}</b><span>${R0.n} ${PGSL[it.slot]}${worn.has(it.id)?' · worn':''}</span></button>`};
+const PGI={collar:'collar',helm:'helmet',saddle:'saddle'};
+function pslotBtn(k,sl){
+  const it=pgItem((((H.pet||{}).gear||{})[k]||{})[sl]);
+  return it?`<button class="gs" data-act="pgitem" data-id="${it.id}" style="--rc:${RAR[it.r].c}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${esc(it.name)}</b><span>${PGSL[sl]} · ${Object.entries(it.s).map(([s,v])=>`+${v}%`).join(' ')}</span></button>`
+    :`<button class="gs empty" data-act="pbagf" data-f="${sl}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${PGSL[sl]}</b><span>Empty</span></button>`;
+}
+function drawPet(){
   const P=H.pet||{k:'',own:[]}, own=P.own||[], slots=petSlots(), free=own.length<slots, nextAt=PET_AT[own.length-1];
   if(!PETS[petSel])petSel=P.k||own[0]||'wolf';
-  const k=petSel, p=PETS[k], has=own.includes(k), on=P.k===k, L=petLvl(k), m=petModsC(k), max=L.l>=PET_MAX;
-  const tabs=Object.keys(PETS).map(x=>`<button class="btn sm" data-act="petsel" data-k="${x}" aria-pressed="${x===k}" style="--pc:${PETS[x].c}">${PETS[x].n}${own.includes(x)?` · Lv ${petLvl(x).l}`:''}${P.k===x?' ★':''}</button>`).join('');
-  const call=on?'<span class="atag player">At your side</span>':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call to your side</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Adopt at fjord stage ${nextAt}</button>`;
-  const nextEvo=[10,25,50].find(n=>L.l<n);
-  const slotRow=sl=>{const it=pgItem(((P.gear||{})[k]||{})[sl]);
-    return `<li><span class="qn">${PGSL[sl]}: ${it?`<b style="color:${RAR[it.r].c}">${esc(it.name)}</b> <small>${Object.entries(it.s).map(([s,v])=>`+${v}% ${PGS[s]}`).join(' · ')}</small>`:'<span style="color:var(--mute)">empty</span>'}</span>
-      <span><button class="btn sm" data-act="pgslot" data-s="${sl}">${pgOpen===sl?'Hide':'Change'}</button>${it?` <button class="btn sm" data-act="punequip" data-s="${sl}">Remove</button>`:''}</span></li>
-      ${pgOpen===sl?pgList(sl):''}`};
-  const pgList=sl=>{const list=(H.pitems||[]).filter(x=>x.slot===sl).sort((a,b)=>b.r-a.r||b.st-a.st), worn=new Set(Object.values(P.gear||{}).flatMap(o=>Object.values(o||{})));
-    if(!list.length)return `<li class="sub">No ${PGSL[sl].toLowerCase()}s yet. They drop in the Frost Crypt and from fjord bosses.</li>`;
-    return list.map(it=>`<li style="padding-left:14px"><span class="qn"><b style="color:${RAR[it.r].c}">${esc(it.name)}</b> <small>${Object.entries(it.s).map(([s,v])=>`+${v}% ${PGS[s]}`).join(' · ')}</small></span>
-      <span>${worn.has(it.id)?'<small>worn</small>':`<button class="btn sm go" data-act="pequip" data-id="${it.id}">Equip</button> <button class="btn sm" data-act="psalv" data-id="${it.id}">Scrap +${RAR[it.r].x*2}</button>`}</span></li>`).join('')};
-  openM(`<div class="cust"><h3 style="color:#9fd8ff;font-size:24px">Companions</h3>
-    <p class="sub">Your companion fights beside you and grows stronger: it earns XP in every fight, evolves at levels 10, 25 and 50, and wears gear. ${own.length}/${slots} adopted; clear fjord stages ${PET_AT.join(', ')} to adopt more.</p>
-    <div class="qtabs" style="flex-wrap:wrap">${tabs}</div>
-    <div class="petc${on?' on':''}" style="--pc:${p.c};display:block">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:19px">${has?petName(k):p.n}</b>${call}</div>
-      ${has?`<div style="margin:6px 0">Level ${L.l} / ${PET_MAX}${max?'':` · ${L.x} / ${petNeed(L.l)} XP`}<span class="qbar" style="display:block;margin-top:4px"><i style="width:${max?100:100*L.x/petNeed(L.l)}%"></i></span>
-        <small>${nextEvo?`Evolves into the ${PEVO[k][petEvo(nextEvo)]} at level ${nextEvo}.`:'Fully evolved.'}</small></div>`:''}
-      <small>${p.d}</small>
-      ${has?`<p style="margin:6px 0"><b>Power:</b> ${petPowerText(k,m)} Damage ×${m.pm.toFixed(2)}, attack speed ×${m.pspd.toFixed(2)}.</p>
-      <p style="margin:6px 0;${m.pevo>=3?'':'opacity:.6'}"><b>${m.pevo>=3?'Second power':'Second power (level 50)'}:</b> ${PET2[k]}</p>`:''}
-    </div>
-    ${has?`<h4 style="margin:10px 0 4px">Gear</h4><ul class="qlist">${Object.keys(PGSL).map(slotRow).join('')}</ul>
-    <h4 style="margin:10px 0 4px">Treats</h4>${max?'<p class="sub">Fully grown: treats do nothing more.</p>':`<div class="acts" style="justify-content:flex-start;flex-wrap:wrap">
-      <button class="btn sm" data-act="pfeed" data-w="scrap" data-n="1"${H.scrap<100?' disabled':''}>100 scrap → +150 XP</button>
-      <button class="btn sm" data-act="pfeed" data-w="scrap" data-n="10"${H.scrap<1000?' disabled':''}>1,000 scrap → +1,500 XP</button>
-      <button class="btn sm" data-act="pfeed" data-w="gems"${Object.values(H.gems||{}).some(c=>c>0)?'':' disabled'}>Feed 10 lowest crystals</button></div>
-      <p class="sub">You have ${H.scrap} scrap. Crystals give 40 / 90 / 200 / 450 / 1,000 XP each by tier.</p>`}`:''}
-    <h4 style="margin:10px 0 4px">Frost Crypt</h4>
-    <p class="sub">Only animals go into the crypt: your companion fights alone, earns lots of XP and finds companion gear. ${cryptOpen()?`Floor ${cryptFloor()} is next.`:`Opens after fjord stage ${CRYPT_AT}.`}</p>
-    <div class="acts"><button class="btn go" data-act="mode" data-m="crypt"${cryptOpen()&&P.k?'':' disabled'}>Enter the Frost Crypt</button><button class="btn" data-act="close">Done</button></div></div>`);
+  const k=petSel, p=PETS[k], has=own.includes(k), on=P.k===k, L=petLvl(k), m=petModsC(k), max=L.l>=PET_MAX, nextEvo=[10,25,50].find(n=>L.l<n);
+  $('petTabs').innerHTML=Object.keys(PETS).map(x=>`<button class="btn sm" data-act="petsel" data-k="${x}" aria-pressed="${x===k}">${PETS[x].n}${own.includes(x)?` · Lv ${petLvl(x).l}`:''}${P.k===x?' ★':''}</button>`).join('');
+  $('petName').textContent=has?`${petName(k)} · Level ${L.l}`:p.n;
+  $('petCall').innerHTML=on?'<span class="atag player">At your side</span>':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call to your side</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Adopt at fjord stage ${nextAt}</button>`;
+  if(window.G3&&G3.ok&&G3.petPreview)G3.petPreview('petFig',k); else $('petFig').innerHTML=`<p class="sub" style="text-align:center;padding:40px 0">${p.n}</p>`;
+  $('pslotsL').innerHTML=has?['collar','helm'].map(sl=>pslotBtn(k,sl)).join(''):'';
+  $('pslotsR').innerHTML=has?['saddle'].map(sl=>pslotBtn(k,sl)).join('')+`<button class="gs" data-act="mode" data-m="crypt" style="--rc:#8fa8c8"${cryptOpen()&&P.k?'':' disabled'}><svg><use href="#i-skull"/></svg><b>Frost Crypt</b><span>${cryptOpen()?`Floor ${cryptFloor()}`:`After fjord ${CRYPT_AT}`}</span></button>`:'';
+  $('petLvl').innerHTML=!has?`<span class="sub" style="margin:0">${p.d}</span>`:
+    `<div style="flex:1 1 100%"><b>Level ${L.l} / ${PET_MAX}</b>${max?' · fully grown':` · ${L.x.toLocaleString()} / ${petNeed(L.l).toLocaleString()} XP`}<span class="qbar" style="display:block;margin:4px 0"><i style="width:${max?100:100*L.x/petNeed(L.l)}%"></i></span>
+      <small class="sub" style="margin:0">${nextEvo?`Evolves into the ${PEVO[k][petEvo(nextEvo)]} at level ${nextEvo}.`:'Fully evolved.'} XP comes from every fight it joins and from treats.</small></div>`+
+    (max?'':`<span style="color:var(--gold);font-weight:800">Treats:</span><button class="btn sm" data-act="pfeed" data-w="scrap" data-n="1"${H.scrap<100?' disabled':''}>100 scrap · +150 XP</button><button class="btn sm" data-act="pfeed" data-w="scrap" data-n="10"${H.scrap<1000?' disabled':''}>1,000 scrap · +1,500 XP</button><button class="btn sm" data-act="pfeed" data-w="gems"${Object.values(H.gems||{}).some(c=>c>0)?'':' disabled'}>10 crystals</button>`);
+  const row=(l,v)=>`<div class="st"><dt>${l}</dt><dd>${v}</dd></div>`, g=m.g;
+  $('petStats').innerHTML=has?row('Damage','×'+m.pm.toFixed(2))+row('Attack speed','×'+m.pspd.toFixed(2))+row('Power strength','×'+m.ppow.toFixed(2))+row('Evolution',PEVO[k][m.pevo])+
+    row('Crypt life','+'+Math.round(g.plife)+'%')+row('Crypt armor','+'+Math.round(g.parm)+'%'):'';
+  $('petPws').innerHTML=has?`Power: <b>${petPowerText(k,m)}</b><br><span style="${m.pevo>=3?'':'opacity:.6'}">${m.pevo>=3?'Second power':'Second power at level 50'}: <b>${PET2[k]}</b></span>`:'';
+  const bag=(H.pitems||[]).filter(it=>pbagF==='all'||it.slot===pbagF).sort((a,b)=>b.r-a.r||b.st-a.st);
+  $('pbagN').textContent=`${(H.pitems||[]).length} / 40`;
+  $('pbagF').innerHTML=['all','collar','helm','saddle'].map(f=>`<button class="btn sm" data-act="pbagf" data-f="${f}" aria-pressed="${pbagF===f}">${f==='all'?'All':PGSL[f]+'s'}</button>`).join('');
+  $('pbag').innerHTML=bag.length?bag.map(it=>pgTile(it)).join(''):`<p class="sub">No companion gear yet. Collars, helms and saddles drop in the Frost Crypt and from fjord bosses; the Black Knight always drops one.</p>`;
 }
+function pgItemView(id){
+  const it=pgItem(id); if(!it)return; const R0=RAR[it.r], k=petSel, P=H.pet||{}, wornBy=Object.keys(P.gear||{}).find(x=>Object.values(P.gear[x]||{}).includes(id)), cur=pgItem(((P.gear||{})[k]||{})[it.slot]);
+  const lines=Object.entries(it.s).map(([s,v])=>`<li><span>+${v}% ${PGS[s]}</span>${cur&&cur.id!==id?`<span class="${v>=(cur.s[s]||0)?'up':'dn'}">${cur.s[s]?`now +${cur.s[s]}%`:'new'}</span>`:''}</li>`).join('');
+  openM(`<div class="iv" style="--rc:${R0.c}"><h3>${esc(it.name)}</h3><p class="sub">${R0.n} ${PGSL[it.slot]} · companion gear${wornBy?` · worn by your ${petName(wornBy)}`:''}</p><ul>${lines}</ul>
+    <div class="acts">${wornBy===k?`<button class="btn" data-act="punequip" data-s="${it.slot}">Take off</button>`:(P.own||[]).includes(k)?`<button class="btn go" data-act="pequip" data-id="${id}">Put on your ${petName(k)}</button>`:''}
+    ${wornBy?'':`<button class="btn" data-act="psalv" data-id="${id}">Scrap · +${R0.x*2} scrap</button>`}<button class="btn" data-act="close">Close</button></div></div>`);
+}
+const petView=()=>showView('pet');
 const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
 const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
@@ -1090,7 +1122,7 @@ function drawHome(){
   $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(v==='pet')drawPet();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
@@ -1740,14 +1772,15 @@ document.addEventListener('click',e=>{
   if(a==='fjord') return sail();
   if(a==='sailback') return sail(true);
   if(a==='crypt') return cryptOpen()?(H.pet&&H.pet.k?enter('crypt'):(say('Only animals go into the Frost Crypt. Call a companion at the den first.'),petView())):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
-  if(a==='petsel'){petSel=b.dataset.k;pgOpen='';return petView()}
-  if(a==='pgslot'){pgOpen=pgOpen===b.dataset.s?'':b.dataset.s;return petView()}
-  if(a==='pequip'){b.disabled=true;return api('pequip',{k:petSel,id}).then(()=>{pgOpen='';sfx('bell',.5);petView()}).catch(()=>petView())}
-  if(a==='punequip')return api('punequip',{k:petSel,slot:b.dataset.s}).then(()=>petView()).catch(()=>petView());
-  if(a==='psalv'){b.disabled=true;return api('psalv',{id}).then(r=>{say(`Scrapped for ${r.scrap} scrap.`);petView()}).catch(()=>petView())}
-  if(a==='pfeed'){b.disabled=true;const nm0=petName(petSel);return api('pfeed',{k:petSel,what:b.dataset.w,n:+b.dataset.n||1}).then(r=>{const f=r.fed;sfx('gem',.7);say(`${nm0} ate ${r.used}: +${f.x} XP${f.up?`, now level ${f.l}!`:''}${f.evo?` It evolved into the ${PEVO[petSel][f.evo]}!`:''}`);petView()}).catch(()=>petView())}
+  if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
+  if(a==='pgitem')return pgItemView(id);
+  if(a==='pbagf'){pbagF=b.dataset.f;return drawPet()}
+  if(a==='pequip'){b.disabled=true;return api('pequip',{k:petSel,id}).then(()=>{closeM();sfx('bell',.5);drawPet()}).catch(()=>drawPet())}
+  if(a==='punequip')return api('punequip',{k:petSel,slot:b.dataset.s}).then(()=>{closeM();drawPet()}).catch(()=>drawPet());
+  if(a==='psalv'){b.disabled=true;return api('psalv',{id}).then(r=>{closeM();say(`Scrapped for ${r.scrap} scrap.`);drawPet()}).catch(()=>drawPet())}
+  if(a==='pfeed'){b.disabled=true;const nm0=petName(petSel);return api('pfeed',{k:petSel,what:b.dataset.w,n:+b.dataset.n||1}).then(r=>{const f=r.fed;sfx('gem',.7);say(`${nm0} ate ${r.used}: +${f.x} XP${f.up?`, now level ${f.l}!`:''}${f.evo?` It evolved into the ${PEVO[petSel][f.evo]}!`:''}`);drawPet()}).catch(()=>drawPet())}
   if(a==='pets') return petView();
-  if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);petView();if(!$('homeView').hidden)drawHome()}).catch(()=>petView());return}
+  if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);drawPet();if(!$('homeView').hidden)drawHome()}).catch(()=>drawPet());return}
   if(a==='camp') return showView('home');
   if(a==='hallgo') return hallGo(b.dataset.k);
   if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
@@ -3152,6 +3185,7 @@ function pvView(id){
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick; v.full=1; v.fit=camp.fit; v.picks=camp.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
   else if(id==='fjord3'){if(!fjc)fjc=fjordCampBuild(); v.r.toneMapping=THREE.ACESFilmicToneMapping; v.r.toneMappingExposure=1.1; v.scene=fjc.scene; v.cam=fjc.cam; v.tick=fjc.tick; v.full=1; v.fit=fjc.fit; v.picks=fjc.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
   else if(id==='hall3'){if(!hall)hall=hallBuild(); v.scene=hall.scene; v.cam=hall.cam; v.tick=hall.tick; v.full=1; v.fit=hall.fit; v.picks=hall.picks; v.go=k=>AS.hallGo&&AS.hallGo(k); v.noHero=1}
+  else if(id==='petFig'){v.scene=ppv.scene; v.cam=ppv.cam; v.noHero=1; v.wide=1; v.yaw=.9; v.tick=petPvTick}
   else{v.scene=pv.scene; v.cam=id==='bigFig'?pv.cam:pv.cam.clone()}
   const c=v.r.domElement; c.className='pv3'; c.setAttribute('role','img'); c.setAttribute('aria-label',id==='scene3'?'Your hero at the volcano camp. Drag to turn.':id==='fjord3'?'Your hero at the Frozen Fjord camp. Drag to turn.':id==='hall3'?'Your hero inside the Mead Hall. Drag to turn.':'Your hero in 3D. Drag to turn.');
   c.addEventListener('pointerdown',e=>{v.drag=e.clientX;v.down=[e.clientX,e.clientY];try{c.setPointerCapture(e.pointerId)}catch(_){}});
@@ -3166,7 +3200,7 @@ function pvView(id){
   return pv.V[id]=v;
 }
 function pvSize(v){
-  if(!v||!v.host)return; const host=v.host, w=host.clientWidth||240, h=v.full?(host.clientHeight||Math.round(w*.6)):Math.round(w*4/3), sc=host.getBoundingClientRect().width/w||1;
+  if(!v||!v.host)return; const host=v.host, w=host.clientWidth||240, h=v.full?(host.clientHeight||Math.round(w*.6)):v.wide?Math.round(w*.85):Math.round(w*4/3), sc=host.getBoundingClientRect().width/w||1;
   v.r.setPixelRatio(Math.min(v.full?2:3,(devicePixelRatio||1)*Math.max(1,sc))); v.r.setSize(w,h,false); v.r.domElement.style.width=w+'px'; v.r.domElement.style.height=h+'px'; v.cam.aspect=w/h; v.cam.updateProjectionMatrix(); if(v.fit)v.fit(w/h);
 }
 function heroPose(g,inCamp,dt){
@@ -3212,7 +3246,28 @@ function pvShow(id){
   else heroLook(pv.F);
   pvLoop();
 }
-window.G3={ok:false,sync,proj,toPx,mode,clear,draw,petAttack,preview:pvShow,whenShown(id,f){const v=pv.V[id];if(v){v.frames=0;v.onReady=f}},refresh(){if(AS.HE&&AS.HE.g3){const g=AS.HE.g3;if(g.file!==MODELS[AS.H.model3||0])clearSide('hero');else heroLook(AS.HE)}}};
+/* the companion page's 3D figure: its own little scene, turned by dragging like the hero's */
+const ppv={scene:null,cam:null,g:null,key:'',k:''};
+function petPv(id,k){
+  const host=document.getElementById(id); if(!host)return;
+  if(!ppv.scene){ppv.scene=new THREE.Scene(); ppv.cam=new THREE.PerspectiveCamera(30,1.2,.1,60);
+    ppv.scene.add(new THREE.HemisphereLight(0xe8f4ff,0x1a2a38,1.7)); const key=new THREE.DirectionalLight(0xfff4e8,2.3); key.position.set(-3,6,6); key.castShadow=true; key.shadow.mapSize.set(512,512);
+    Object.assign(key.shadow.camera,{left:-3,right:3,top:4,bottom:-1,near:1,far:20}); ppv.scene.add(key); const rim=new THREE.DirectionalLight(0x7fc8ff,1.4); rim.position.set(3,3,-5); ppv.scene.add(rim);
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(1.8,40),new THREE.ShadowMaterial({opacity:.45})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; ppv.scene.add(floor)}
+  ppv.k=k; const v=pvView(id);
+  if(v.r.domElement.parentNode!==host){host.innerHTML='';host.appendChild(v.r.domElement);host.insertAdjacentHTML('beforeend','<span class="pvhint">Drag to turn</span>');v.io.disconnect();v.ro.disconnect();v.host=host;v.io.observe(host);v.ro.observe(host)}
+  pvSize(v); pvLoop();
+}
+function petPvTick(t,dt,v){
+  const key=petKey(ppv.k);
+  if(key!==ppv.key||(ppv.g&&ppv.g.userData.hw&&!ppv.g.userData.wd&&WD)){
+    if(ppv.g)ppv.scene.remove(ppv.g); const g=petModel(ppv.k), U=g.userData; if(U.hover){U.bodyY-=U.hover*.75;U.n.body.position.y=U.bodyY}
+    ppv.scene.add(g); ppv.g=g; ppv.key=key; g.rotation.y=0; g.updateMatrixWorld(true);
+    const b=new THREE.Box3().setFromObject(g), c=b.getCenter(new THREE.Vector3()), sz=b.getSize(new THREE.Vector3()), r=Math.max(sz.x,sz.y,sz.z);
+    ppv.cam.position.set(0,c.y+r*.3,r*2.1+.8); ppv.cam.lookAt(0,c.y*.9,0)}
+  ppv.g.rotation.y=v.yaw; petAnim(ppv.g,t,'Idle',0);
+}
+window.G3={ok:false,sync,proj,toPx,mode,clear,draw,petAttack,preview:pvShow,petPreview:petPv,whenShown(id,f){const v=pv.V[id];if(v){v.frames=0;v.onReady=f}},refresh(){if(AS.HE&&AS.HE.g3){const g=AS.HE.g3;if(g.file!==MODELS[AS.H.model3||0])clearSide('hero');else heroLook(AS.HE)}}};
 Promise.all([load('anims/Rig_Medium_General'),load('anims/Rig_Medium_MovementBasic'),load('chars/'+MODELS[AS.H.model3||0])]).then(async([g,m])=>{
   for(const c of [...g.animations,...m.animations])clips[c.name]=c;
   try{const c=await load('anims/Rig_Medium_CombatMelee');for(const a of c.animations)clips[a.name]=a}catch(e){}
