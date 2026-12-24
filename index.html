@@ -2357,8 +2357,12 @@ function petModel(k){
      mk(new THREE.TorusGeometry(C[3],.04,8,20),gold,C[0],C[1],C[2]); if(L.collar)mk(new THREE.OctahedronGeometry(.05,0),rune,C[0],[C[1][0],C[1][1]-C[3]*Math.cos(C[2][0])*.95,C[1][2]+C[3]*Math.sin(-C[2][0])*.95])}
    if(L.evo>=2||L.helm){mk(new THREE.SphereGeometry(HR*1.07,16,8,0,Math.PI*2,0,Math.PI*.42),steel,N.head,[0,HR*.1,-HR*.08],[-.25,0,0]);
      if(k!=='stag')for(const sd of[1,-1])mk(new THREE.ConeGeometry(HR*.12,HR*.55,8),M(0xf3ead8),N.head,[sd*HR*.78,HR*.5,-HR*.12],[0,0,-sd*.6])}
-   if(L.saddle&&k!=='raven'){const D={wolf:[.32,-.02,.27],stag:[.33,0,.33],dragon:[.3,-.06,.26]}[k];mk(new THREE.SphereGeometry(D[2],16,10),M(0x8a1c1c,{roughness:.8}),N.body,[0,D[0],D[1]],[0,0,0],[1,.24,1.2]);
-     mk(new THREE.TorusGeometry(D[2]*1.02,.018,6,24),gold,N.body,[0,D[0]-.01,D[1]],[Math.PI/2,0,0],[1,1.2,1])}}
+   // the saddle: a cloth in a colour that stands out on each animal, a leather seat and gold trim
+   if(L.saddle&&k!=='raven'){const D={wolf:[.32,-.02,.27],stag:[.33,0,.33],dragon:[.33,-.04,.27]}[k], cloth=M({wolf:0x8a1c1c,stag:0x2e6b3a,dragon:0x1f4e8a}[k],{roughness:.85});
+     mk(new THREE.SphereGeometry(D[2]*1.08,16,10),cloth,N.body,[0,D[0],D[1]],[0,0,0],[1.05,.26,1.25]);
+     mk(new THREE.TorusGeometry(D[2]*1.1,.022,6,24),gold,N.body,[0,D[0]-.015,D[1]],[Math.PI/2,0,0],[1.05,1.25,1]);
+     mk(new THREE.SphereGeometry(D[2]*.55,14,8),M(0x5a3418,{roughness:.6}),N.body,[0,D[0]+.07,D[1]],[0,0,0],[1,.45,1.15]);
+     mk(new THREE.CylinderGeometry(.03,.045,.12,8),gold,N.body,[0,D[0]+.14,D[1]+D[2]*.5])}}
   let hw=0;
   if(k==='dragon'){const it={nm:'Dragon Wings',r:3},wg=new THREE.Group(),L=wingHalf(it),Rr=wingHalf(it);Rr.scale.x=-1;L.position.x=.06;Rr.position.x=-.06;wg.add(L,Rr);
     wg.position.set(0,.3,0);wg.scale.setScalar(.85);N.body.add(wg);N.wingL=L;N.wingR=Rr;N.elbowL=L.userData.outer;N.elbowR=Rr.userData.outer;
