@@ -2380,7 +2380,8 @@ function petAnim(g,t,mode,ph){
   if(k==='raven'||k==='dragon'){
     const rv=k==='raven',fl=mode==='Hop'?(rv?22:11):mode==='Attack'?(rv?24:8):mode==='Gallop'?(rv?16:9):(rv?10:5),
       amp=rv?.7:.5,w=s(t*fl),w2=s(t*fl-.9);
-    if(U.hw){const r=mode==='Idle'?4:9,f1=s(t*r),f2=s(t*r-.6);set('wingL',0,.6+f1*.32,.12+f1*.1);set('wingR',0,-.6-f1*.32,-.12-f1*.1);set('elbowL',0,-.15+f2*.28,f2*.12);set('elbowR',0,.15-f2*.28,-f2*.12)}  // hero-style wings beat like the heroes'
+    if(U.hw){const r=mode==='Idle'?3.2:mode==='Attack'?6:8,f1=s(t*r),f2=s(t*r-.7);  // the wings hang out and down, and beat downward
+      set('wingL',0,.3+f1*.12,-.8+f1*.38);set('wingR',0,-.3-f1*.12,.8-f1*.38);set('elbowL',0,-.1+f2*.15,-.25+f2*.3);set('elbowR',0,.1-f2*.15,.25-f2*.3)}  // hero-style wings beat like the heroes'
     else if(U.perch){set('wingL',0,1.25,-.15);set('wingR',0,-1.25,.15);set('elbowL',0,.5,0);set('elbowR',0,-.5,0)}
     else{set('wingL',0,0,w*amp);set('wingR',0,0,-w*amp);set('elbowL',0,0,w2*amp*.8);set('elbowR',0,0,-w2*amp*.8)}
     by+=U.perch?0:s(t*2.2)*.08-w*.05;
@@ -2389,6 +2390,13 @@ function petAnim(g,t,mode,ph){
     if(mode==='Gallop')bx=.22;
     if(hop){bx=-.35*hop;by+=hop*.25}
     if(rv&&a){by-=a*1.05;bx=a*.75;set('head',-a*.3,0,0);set('wingL',0,.6*a,.4);set('wingR',0,-.6*a,-.4)}
+    let bz=0;
+    if(!rv){  // the dragon breathes, looks around, paddles its legs and rises with each wingbeat
+      const r=mode==='Idle'?3.2:8, beat=s(t*r-.6), look=s(t*.45), snarl=Math.pow(Math.max(0,s(t*.7)),10);
+      by+=beat*.07+s(t*1.1)*.03; bx+=(mode==='Gallop'?.18:-.04)+s(t*r)*.04; bz=s(t*.8)*.07;
+      set('neck',s(t*r+1)*.07+s(t*.7)*.08,look*.3,s(t*.6)*.06);set('head',-s(t*r+1)*.04+s(t*1.3)*.06,s(t*.45-.6)*.25,0);set('jaw',snarl*.4,0,0);
+      for(let i=0;i<4;i++){const bk=i>1,ph=t*2.4+i*1.3;set('leg'+i,(bk?.35:-.1)+s(ph)*(mode==='Gallop'?.12:.28)+(mode==='Gallop'?(bk?.5:-.4):0),0,s(ph*.5)*.12*(i%2?1:-1))}
+      U.bz=bz}
     if(!rv&&a){bx=-a*.15;set('neck',-a*.35,0,0);set('head',-a*.2,0,0);set('jaw',a*.75,0,0)}
   }else{
     const st=k==='stag',run=mode==='Gallop'?1:mode==='Walk'?.6:0,f=mode==='Gallop'?(st?11:13):8,A=run*(st?.6:.7);
@@ -2407,7 +2415,7 @@ function petAnim(g,t,mode,ph){
       for(let i=0;i<4;i++){const back=i>1;set('leg'+i,(back?.55:-.7)*hop);set('knee'+i,(back?-1:1)*hop*1.2)}}
   }
   for(const nm in R){const o=N[nm],r=R[nm],v=T[nm]||[0,0,0];o.rotation.x+=(r.x+v[0]-o.rotation.x)*ease;o.rotation.y+=(r.y+v[1]-o.rotation.y)*ease;o.rotation.z+=(r.z+v[2]-o.rotation.z)*ease}
-  body.position.y+=(by-body.position.y)*ease;body.rotation.x+=(bx-body.rotation.x)*ease;
+  body.position.y+=(by-body.position.y)*ease;body.rotation.x+=(bx-body.rotation.x)*ease;body.rotation.z+=((U.bz||0)-body.rotation.z)*ease;U.bz=0;
 }
 // Hop: the leap back after a strike (ph 0..1)
 // the dragon's fire breath: glowing embers from its mouth toward the foe
