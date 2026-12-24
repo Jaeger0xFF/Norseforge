@@ -890,7 +890,8 @@ function pgItemView(id){
     <div class="acts">${wornBy===k?`<button class="btn" data-act="punequip" data-s="${it.slot}">Take off</button>`:(P.own||[]).includes(k)?`<button class="btn go" data-act="pequip" data-id="${id}">Put on your ${petName(k)}</button>`:''}
     ${wornBy?'':`<button class="btn" data-act="psalv" data-id="${id}">Scrap · +${R0.x*2} scrap</button>`}<button class="btn" data-act="close">Close</button></div></div>`);
 }
-const petView=()=>showView('pet');
+let petFrom='';  // where the companion page was opened from, so its back button returns there
+const petView=()=>{petFrom='';showView('pet')};
 const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
 const nLooks=r=>Object.keys(H.ward||{}).filter(k=>k.endsWith('|'+r)).length, ARK=['Bronze','Silver','Gold','Einherjar',"Valhalla's Gate"];
@@ -1142,7 +1143,8 @@ function drawHome(){
   $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('cryptView').hidden=v!=='crypt';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(v==='crypt')drawCrypt();else if(v==='pet')drawPet();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('cryptView').hidden=v!=='crypt';$('battleView').hidden=v!=='battle';{const hb=document.querySelector('.herotop .btn');if(hb)hb.textContent=v==='pet'&&petFrom==='crypt'?'← Crypt':'← Camp'}
+  if(v==='home')drawHome();else if(v==='hall')drawHall();else if(v==='crypt')drawCrypt();else if(v==='pet')drawPet();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
@@ -1162,7 +1164,7 @@ function cryptPets(){
     <div class="acts"><button class="btn go" data-act="cryptgo" data-k="wall">Enter the breach</button><button class="btn" data-act="close">Close</button></div></div>`);
 }
 function cryptGo(k){
-  if(k==='bench')return showView('pet');
+  if(k==='bench'){petFrom='crypt';return showView('pet')}
   if(k==='pet')return cryptPets();
   if(k==='wall')return enter('crypt');
 }
@@ -1835,7 +1837,7 @@ document.addEventListener('click',e=>{
   if(a==='afight'){closeM();return enter('arena',{pick:+b.dataset.k})}
   if(a==='aagain'){closeM();return arenaView()}
   if(a==='ahall'){closeM();return showView('hall')}
-  if(a==='home') return showView('home');
+  if(a==='home') return showView(document.body.dataset.view==='pet'&&petFrom==='crypt'?'crypt':'home');
   if(a==='rotate'){(async()=>{const land=matchMedia('(orientation: landscape)').matches;
       try{if(land){try{screen.orientation.unlock()}catch(_){}if(document.fullscreenElement)await document.exitFullscreen()}
         else{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}}
