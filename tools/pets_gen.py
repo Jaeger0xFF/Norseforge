@@ -18,7 +18,7 @@ class A:
   def out(s): return {'col':s.col,'parts':s.parts}
 
 def wolf():
-  a=A({'a':'#7a8597','b':'#eef1f5','d':'#565f70','n':'#1d1d24','pk':'#e8a2ab','eye':'#15141a','ir':'#ffb230','w':'#ffffff','lt':'#6b3c22','au':'#e3b23c'})
+  a=A({'th':'#f4f1e6','a':'#7a8597','b':'#eef1f5','d':'#565f70','n':'#1d1d24','pk':'#e8a2ab','eye':'#15141a','ir':'#ffb230','w':'#ffffff','lt':'#6b3c22','au':'#e3b23c'})
   b=a.g('root','body',(0,.78,0))
   a.add(b,'c',[.23,.56],(0,.03,-.02),r=(PI/2,0,0),sc=(.88,1,1))       # torso, slim at the waist
   a.add(b,'s',[.26],(0,.18,-.05),sc=(.9,.55,1.6),col='d')             # darker back
@@ -36,6 +36,9 @@ def wolf():
   a.add(h,'s',[.072],(0,-.03,.53),sc=(1.35,.9,1),col='n')             # nose
   j=a.g(h,'jaw',(0,-.17,.14))
   a.add(j,'s',[.13],(0,0,.17),sc=(.85,.45,1.3),col='b')
+  for sd in(1,-1):
+    a.add(h,'k',[.022,.09],(sd*.07,-.2,.4),r=(PI,0,0),col='th')     # upper fangs
+    a.add(j,'k',[.018,.07],(sd*.06,.05,.27),col='th')              # lower fangs
   a.eye(h,.14,.07,.3,.058,'ir')
   a.lr(h,'s',[.09],(.15,.14,.28),sc=(1,.35,.7),col='d')               # brows
   a.lr(h,'k',[.15,.38],(.2,.35,-.06),r=(-.05,0,-.22))                # ears
@@ -49,6 +52,7 @@ def wolf():
     a.add(kn,'s',[.1],col='a')
     a.add(kn,'c',[.09,.12],(0,-.12,0))
     a.add(kn,'s',[.135],(0,-.29,.05),sc=(1,.6,1.3),col='b')
+    for dx in(-.06,0,.06): a.add(kn,'k',[.018,.07],(dx,-.31,.22),r=(PI/2,0,0),col='n')   # claws
   t=a.g(b,'tail',(0,.14,-.56),(-.75,0,0))
   a.add(t,'s',[.14],(0,0,-.12),sc=(1,1,1.4))
   t2=a.g(t,'tail2',(0,.01,-.22));a.add(t2,'s',[.17],(0,.01,-.11),sc=(1,1,1.4))
@@ -135,6 +139,9 @@ def dragon():
   a.lr(h,'s',[.1],(.15,.15,.22),sc=(1,.4,.8),col='d')               # brow ridges
   j=a.g(h,'jaw',(0,-.16,.12))
   a.add(j,'s',[.15],(0,0,.19),sc=(.85,.4,1.3),col='b')
+  for sd in(1,-1):
+    for x,z,hh in((.09,.44,.1),(.13,.34,.08),(.15,.24,.07)): a.add(h,'k',[.024,hh],(sd*x,-.2,z),r=(PI,0,0),col='hn')   # upper teeth
+    for x,z in((.07,.3),(.1,.2)): a.add(j,'k',[.02,.07],(sd*x,.05,z),col='hn')                                         # lower teeth
   a.eye(h,.15,.07,.23,.072,'ir')
   a.lr(h,'k',[.075,.38],(.16,.25,-.16),r=(-1.0,0,-.25),col='hn')    # horns
   a.lr(h,'k',[.05,.2],(.3,.02,-.05),r=(0,0,-1.4),col='m')           # ear frills
@@ -153,6 +160,7 @@ def dragon():
     if z<0: a.add(l,'s',[.17],(0,0,0),sc=(.8,1,1.1))
     a.add(l,'c',[.09,.12],(0,-.12,0))
     a.add(l,'s',[.11],(0,-.24,.04),sc=(1,.6,1.25),col='b')
+    for dx in(-.055,0,.055): a.add(l,'k',[.024,.1],(dx,-.26,.17),r=(PI/2+.4,0,0),col='hn')   # claws
   return a.out()
 
 SPEC={'wolf':wolf(),'raven':raven(),'stag':stag(),'dragon':dragon()}
