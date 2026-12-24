@@ -840,9 +840,11 @@ const PGS={pdmg:'damage',pspd:'attack speed',ppow:'power',plife:'life in the Cry
 const petLvl=k=>(((H.pet||{}).lv||{})[k]||{l:1,x:0});
 const petName=k=>PEVO[k]?PEVO[k][petEvo(petLvl(k).l)]:'Companion';
 const pgItem=id=>(H.pitems||[]).find(x=>x.id===id);
+const pgVal=(it,s)=>Math.round(it.s[s]*(1+.08*(it.upg||0))*10)/10, pgNm=it=>esc(it.name)+(it.upg?' +'+it.upg:'');
+const pgUpGold=it=>60*((it.upg||0)+1)*Math.ceil(RAR[it.r].x/2)*(1+Math.floor(it.st/10)), pgUpScrap=it=>8*((it.upg||0)+1)*Math.ceil(RAR[it.r].x/2), pgRerollCost=it=>Math.ceil(RAR[it.r].x/2)*4*((it.rr||0)+1), pgSalvC=it=>RAR[it.r].x*2*(1+(it.upg||0));
 function petModsC(k){
   const P=H.pet||{}, lv=petLvl(k).l, g={pdmg:0,pspd:0,ppow:0,plife:0,parm:0}, eq=(P.gear||{})[k]||{};
-  for(const sl in PGSL){const it=pgItem(eq[sl]);if(it)for(const s in it.s)g[s]+=it.s[s]}
+  for(const sl in PGSL){const it=pgItem(eq[sl]);if(it)for(const s in it.s)g[s]+=pgVal(it,s)}
   return {pl:lv,pevo:petEvo(lv),pm:(1+.04*(lv-1))*(1+g.pdmg/100),pspd:(1+.006*(lv-1))*(1+g.pspd/100),ppow:(1+(lv-1)/49)*(1+g.ppow/100),g};
 }
 function petPowerText(k,m){
@@ -855,11 +857,11 @@ let pbagF='all';
 // which companion is wearing a piece of gear, if any
 const pgWornBy=id=>{const G=(H.pet||{}).gear||{};return Object.keys(G).find(k=>Object.values(G[k]||{}).includes(id))||''};
 const pgTile=(it,slotOnly)=>{const R0=RAR[it.r],wb=pgWornBy(it.id);
-  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${esc(it.name)}</b><span>${R0.n} ${PGSL[it.slot]}${wb?` · on your ${petName(wb)}`:''}</span></button>`};
+  return `<button class="tile r${it.r}${it.r>=3?' glow':''}" data-act="pgitem" data-id="${it.id}" style="--rc:${R0.c}">${it.new?'<span class="new">NEW</span>':''}<svg><use href="#i-${PGI[it.slot]}"/></svg><b>${pgNm(it)}</b><span>${R0.n} ${PGSL[it.slot]}${wb?` · on your ${petName(wb)}`:''}</span></button>`};
 const PGI={collar:'collar',helm:'helmet',saddle:'saddle'};
 function pslotBtn(k,sl){
   const it=pgItem((((H.pet||{}).gear||{})[k]||{})[sl]);
-  return it?`<button class="gs" data-act="pgitem" data-id="${it.id}" style="--rc:${RAR[it.r].c}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${esc(it.name)}</b><span>${PGSL[sl]} · ${Object.entries(it.s).map(([s,v])=>`+${v}%`).join(' ')}</span></button>`
+  return it?`<button class="gs" data-act="pgitem" data-id="${it.id}" style="--rc:${RAR[it.r].c}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${pgNm(it)}</b><span>${PGSL[sl]} · ${Object.keys(it.s).map(s=>`+${pgVal(it,s)}%`).join(' ')}</span></button>`
     :`<button class="gs empty" data-act="pbagf" data-f="${sl}"><svg><use href="#i-${PGI[sl]}"/></svg><b>${PGSL[sl]}</b><span>Empty</span></button>`;
 }
 function drawPet(){
@@ -886,11 +888,14 @@ function drawPet(){
   $('pbag').innerHTML=bag.length?bag.map(it=>pgTile(it)).join(''):`<p class="sub">No companion gear yet. Collars, helms and saddles drop in the Frost Crypt and from fjord bosses; the Black Knight always drops one.</p>`;
 }
 function pgItemView(id){
-  const it=pgItem(id); if(!it)return; const R0=RAR[it.r], k=petSel, P=H.pet||{}, wornBy=Object.keys(P.gear||{}).find(x=>Object.values(P.gear[x]||{}).includes(id)), cur=pgItem(((P.gear||{})[k]||{})[it.slot]);
-  const lines=Object.entries(it.s).map(([s,v])=>`<li><span>+${v}% ${PGS[s]}</span>${cur&&cur.id!==id?`<span class="${v>=(cur.s[s]||0)?'up':'dn'}">${cur.s[s]?`now +${cur.s[s]}%`:'new'}</span>`:''}</li>`).join('');
-  openM(`<div class="iv" style="--rc:${R0.c}"><h3>${esc(it.name)}</h3><p class="sub">${R0.n} ${PGSL[it.slot]} · companion gear${wornBy?` · worn by your ${petName(wornBy)}`:''}</p><ul>${lines}</ul>
+  const it=pgItem(id); if(!it)return; const R0=RAR[it.r], k=petSel, P=H.pet||{}, wornBy=pgWornBy(id), cur=pgItem(((P.gear||{})[k]||{})[it.slot]), u=it.upg||0, rc=pgRerollCost(it);
+  const lines=Object.keys(it.s).map(s=>{const v=pgVal(it,s),cv=cur&&cur.id!==id&&cur.s[s]!=null?pgVal(cur,s):null;
+    return `<li><span>+${v}% ${PGS[s]}</span><span>${cur&&cur.id!==id?`<span class="${cv==null||v>=cv?'up':'dn'}" style="margin-right:8px">${cv!=null?`now +${cv}%`:'new'}</span>`:''}<button class="rr" data-act="pgreroll" data-id="${id}" data-s="${s}" title="Reroll this stat for ${rc} scrap"${H.scrap<rc?' disabled':''}>↻</button></span></li>`}).join('');
+  const up=u>=5?'<p class="sub">Fully upgraded (+5).</p>':`<div class="acts"><button class="btn go" data-act="pgup" data-id="${id}"${H.gold<pgUpGold(it)||H.scrap<pgUpScrap(it)?' disabled':''}>Upgrade to +${u+1} · ${pgUpGold(it).toLocaleString()} gold, ${pgUpScrap(it)} scrap</button></div>`;
+  openM(`<div class="iv" style="--rc:${R0.c}"><h3>${pgNm(it)}</h3><p class="sub">${R0.n} ${PGSL[it.slot]} · companion gear${wornBy?` · worn by your ${petName(wornBy)}`:''}</p><ul>${lines}</ul>
+    <p class="sub" style="margin:4px 0">Each upgrade adds 8% to every stat on this piece. ↻ rerolls one stat for ${rc} scrap. You have ${H.gold.toLocaleString()} gold and ${H.scrap.toLocaleString()} scrap.</p>${up}
     <div class="acts">${wornBy===k?`<button class="btn" data-act="punequip" data-s="${it.slot}">Take off</button>`:(P.own||[]).includes(k)?`<button class="btn go" data-act="pequip" data-id="${id}">Put on your ${petName(k)}</button>`:''}
-    ${wornBy?'':`<button class="btn" data-act="psalv" data-id="${id}">Scrap · +${R0.x*2} scrap</button>`}<button class="btn" data-act="close">Close</button></div></div>`);
+    ${wornBy?'':`<button class="btn" data-act="psalv" data-id="${id}">Scrap · +${pgSalvC(it)} scrap</button>`}<button class="btn" data-act="close">Close</button></div></div>`);
 }
 let petFrom='';  // where the companion page was opened from, so its back button returns there
 const petView=()=>{petFrom='';showView('pet')};
@@ -1869,6 +1874,8 @@ document.addEventListener('click',e=>{
   if(a==='cpick'){b.disabled=true;return api('pet',{k:b.dataset.k}).then(r=>{say(`${petName(r.pet)} is ready to go in.`);petSfx(r.pet,'call');cryptPets();if(document.body.dataset.view==='crypt')$('cryptScene').querySelectorAll('.hot').forEach(el=>{const nk=el.id.slice(3);if(nk==='pet')el.querySelector('b').textContent=petName(r.pet)})}).catch(()=>cryptPets())}
   if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
   if(a==='pgitem')return pgItemView(id);
+  if(a==='pgup'){b.disabled=true;return api('pgup',{id}).then(r=>{sfx('bell',.6);say(`Upgraded to +${r.upg}.`);pgItemView(id);drawPet()}).catch(()=>pgItemView(id))}
+  if(a==='pgreroll'){b.disabled=true;return api('pgreroll',{id,s:b.dataset.s}).then(r=>{sfx('gem',.6);say(`Rerolled: now ${PGS[r.stat]}.`);pgItemView(id);drawPet()}).catch(()=>pgItemView(id))}
   if(a==='pbagf'){pbagF=b.dataset.f;return drawPet()}
   if(a==='pequip'){b.disabled=true;return api('pequip',{k:petSel,id}).then(()=>{closeM();sfx('bell',.5);drawPet()}).catch(()=>drawPet())}
   if(a==='punequip')return api('punequip',{k:petSel,slot:b.dataset.s}).then(()=>{closeM();drawPet()}).catch(()=>drawPet());

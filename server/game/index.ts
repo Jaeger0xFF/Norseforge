@@ -559,6 +559,17 @@ function act(H: G.State, a: string, b: any): any {
       P.gear[k] = P.gear[k] || {}; P.gear[k][it.slot] = it.id; it.new = false; return {}
     }
     case 'punequip': { const P: any = (H as any).pet, k = String(b.k || ''), sl = String(b.slot || ''); if (P?.gear?.[k]) delete P.gear[k][sl]; return {} }
+    case 'pgup': {
+      const it = (H as any).pitems.find((x: any) => x.id === int(b.id, 0, 1e9)); if (!it) no('That gear is gone.'); if ((it.upg || 0) >= 5) no('Fully upgraded.')
+      const g = G.pgUpGold(it), sc = G.pgUpScrap(it); if (H.gold < g || H.scrap < sc) no('Not enough gold or scrap.')
+      H.gold -= g; H.scrap -= sc; it.upg = (it.upg || 0) + 1; return { upg: it.upg }
+    }
+    case 'pgreroll': {
+      const it = (H as any).pitems.find((x: any) => x.id === int(b.id, 0, 1e9)); if (!it) no('That gear is gone.')
+      const k = String(b.s || ''); if (it.s[k] == null) no('No such stat.'); const c = G.pgRerollCost(it); if (H.scrap < c) no('Not enough scrap.')
+      const pool = G.pgPool(it.slot).filter((x: string) => x === k || it.s[x] == null), nk = G.pick(pool); H.scrap -= c; it.rr = (it.rr || 0) + 1
+      const s2: Record<string, number> = {}; for (const x in it.s) s2[x === k ? nk : x] = x === k ? G.pgRoll(nk, it.r, it.st) : it.s[x]; it.s = s2; return { stat: nk }
+    }
     case 'psalv': {
       const P: any = (H as any).pet, id = int(b.id, 0, 1e9), it = (H as any).pitems.find((x: any) => x.id === id); if (!it) no('That gear is gone.')
       for (const kk in P.gear) for (const sl in P.gear[kk]) if (P.gear[kk][sl] === id) no('Take it off first.')

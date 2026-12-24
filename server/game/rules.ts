@@ -35,15 +35,21 @@ const PG_NAMES: Record<string, string[]> = { collar: ['Rune Collar', 'Iron Colla
 export const PG_CAP = 40
 export function genPetGear(H: any, st: number, boss: boolean, r?: number) {
   const rr = r ?? rollR(boss, false, st), slot = pick(PG_SLOTS), pool = [...PG_POOL[slot]], n = rr >= 3 ? 3 : rr >= 1 ? 2 : 1, s: Record<string, number> = {}
-  for (let i = 0; i < n; i++) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], [lo, hi] = PG_STATS[k]; s[k] = Math.round(rand(lo, hi) * (1 + .4 * rr) * (1 + Math.min(st, 150) / 150) * 10) / 10 }
+  for (let i = 0; i < n; i++) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; s[k] = pgRoll(k, rr, st) }
   const nm = pick(PG_NAMES[slot]), name = rr === 4 ? `Mythic ${nm}` : rr === 3 ? `Legendary ${nm}` : rr === 2 ? `${pick(PRE[2])} ${nm}` : `${pick(PRE[rr])} ${nm}`
   return { id: H.next++, slot, r: rr, st, nm, name, s, new: true }
 }
-export const pgSalv = (it: any) => RAR[it.r].x * 2
+export const pgRoll = (k: string, r: number, st: number) => { const [lo, hi] = PG_STATS[k]; return Math.round(rand(lo, hi) * (1 + .4 * r) * (1 + Math.min(st, 150) / 150) * 10) / 10 }
+export const pgPool = (slot: string) => PG_POOL[slot]
+// companion gear upgrades: up to +5, each adding 8% to every stat on the piece (like hero gear); rerolling one stat costs scrap
+export const pgUpGold = (it: any) => 60 * ((it.upg || 0) + 1) * Math.ceil(RAR[it.r].x / 2) * (1 + Math.floor(it.st / 10))
+export const pgUpScrap = (it: any) => 8 * ((it.upg || 0) + 1) * Math.ceil(RAR[it.r].x / 2)
+export const pgRerollCost = (it: any) => Math.ceil(RAR[it.r].x / 2) * 4 * ((it.rr || 0) + 1)
+export const pgSalv = (it: any) => RAR[it.r].x * 2 * (1 + (it.upg || 0))
 export function petLv(H: any, k: string) { const P = H.pet || {}; return (P.lv && P.lv[k] && P.lv[k].l) || 1 }
 export function petMods(H: any, k: string) {
   const P = H.pet || {}, lv = petLv(H, k), g: Record<string, number> = { pdmg: 0, pspd: 0, ppow: 0, plife: 0, parm: 0 }, eq = (P.gear && P.gear[k]) || {}
-  for (const sl of PG_SLOTS) { const it = (H.pitems || []).find((x: any) => x.id === eq[sl]); if (it) for (const st in it.s) g[st] += it.s[st] }
+  for (const sl of PG_SLOTS) { const it = (H.pitems || []).find((x: any) => x.id === eq[sl]); if (it) for (const st in it.s) g[st] += it.s[st] * (1 + .08 * (it.upg || 0)) }
   return { pl: lv, pevo: petEvo(lv), pm: (1 + .04 * (lv - 1)) * (1 + g.pdmg / 100), pspd: (1 + .006 * (lv - 1)) * (1 + g.pspd / 100), ppow: (1 + (lv - 1) / 49) * (1 + g.ppow / 100), plife: g.plife, parm: g.parm }
 }
 export const petSlots = (H: any) => { const cl = ((H.fjord && H.fjord.best) || 1) - 1; return 1 + PET_AT.filter((n) => cl >= n).length }
