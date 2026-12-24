@@ -232,6 +232,7 @@ body.busy::after{content:'';position:fixed;right:14px;top:14px;width:20px;height
   </div>
 </section>
 <section id="hallView" hidden aria-label="Mead Hall"><div class="scene" id="hallScene"></div></section>
+<section id="cryptView" hidden aria-label="Frost Crypt"><div class="scene" id="cryptScene"></div></section>
 <div id="battleView" hidden>
 <section class="arena" id="arena" aria-label="Battlefield">
   <div class="abg" id="abg"></div>
@@ -281,6 +282,10 @@ body.busy::after{content:'';position:fixed;right:14px;top:14px;width:20px;height
 .herotop{display:none;margin-top:12px}body[data-view=hero] .herotop{display:flex}
 body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sheet,body[data-view=hall] .chest{display:none}
 #hallView .scene{height:clamp(420px,74vh,660px);background:#120804}
+#cryptView .scene{height:clamp(420px,74vh,660px);background:#050b14}#cryptScene:not(:has(#crypt3)){height:auto;padding:90px 14px 18px}
+.hload.crypt{background:radial-gradient(ellipse at 50% 55%,#0e2a44,#02060c 70%);color:#cfeeff}.hload.crypt .hl-ring{border-color:rgba(120,200,255,.2);border-top-color:#8fd8ff;box-shadow:0 0 22px rgba(80,180,255,.35)}.hload.crypt .hl-bar{background:rgba(120,200,255,.15)}.hload.crypt .hl-bar i{background:#8fd8ff}
+body[data-view=crypt] .sheet,body[data-view=crypt] .chest{display:none}
+#arena.crypt #heroRig{display:none}body:has(#arena.crypt) .sheet:not(.pets),body:has(#arena.crypt) .chest:not(.pets){display:none}
 .aopp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b1410;border:1px solid #3a2a1c;border-radius:12px;padding:10px 12px;margin:8px 0}.aopp small{display:block;color:var(--mute);font-size:13px}.atag{font-size:11px;padding:1px 6px;border-radius:6px;background:#3a2a1c;color:#d8c08a;vertical-align:middle}.atag.player{background:#2a4a2a;color:#a8f0a0}.atop{margin:0 0 8px;padding-left:20px;font-size:14px}.atop li{margin:2px 0}
 .abar{position:relative;height:22px;border-radius:11px;background:#1b1410;border:1px solid #3a2a1c;overflow:hidden;margin:8px 0}.abar i{display:block;height:100%}.abar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .hback svg{width:21px;height:21px}
@@ -303,7 +308,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 .cog{width:38px;height:38px;border-radius:50%;background:rgba(12,7,5,.75);border:1px solid #6a4426;color:#ffd9a8;display:grid;place-items:center;padding:0}
 .cog svg{width:21px;height:21px}
 .cog.rot{display:none}@media (pointer:coarse){.cog.rot{display:grid}}
-@media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene,#hallView .scene{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border-radius:0;border:0}#hallView .scene h2{font-size:22px}#hallView .scene .tag{font-size:13px;top:42px}#homeView.c3 .scene h2{font-size:22px}#homeView.c3 .scene .tag{font-size:13px;top:42px}}
+@media (orientation:landscape) and (max-height:560px){#homeView.c3 .scene,#hallView .scene,#cryptView .scene{position:fixed;inset:0;z-index:40;height:auto;min-height:0;border-radius:0;border:0}#hallView .scene h2{font-size:22px}#hallView .scene .tag{font-size:13px;top:42px}#homeView.c3 .scene h2{font-size:22px}#homeView.c3 .scene .tag{font-size:13px;top:42px}}
 .hot{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-100%);visibility:hidden;background:linear-gradient(rgba(30,16,10,.82),rgba(12,7,5,.82));backdrop-filter:blur(3px);border:1px solid var(--hc,#d9782e);border-radius:8px;padding:3px 7px 4px;min-height:0;text-align:center;color:#ffe6c4;font-family:inherit;font-weight:600;font-size:9.5px;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 0 14px var(--hg,rgba(255,120,40,.35))}
 .hot b{display:block;font-family:Cinzel,serif;font-size:11px;letter-spacing:.02em;color:var(--hc2,#ffb36b)}
 .hot .hotb{all:unset;cursor:pointer;display:block}.hot .hotb[disabled]{opacity:.6;cursor:default}
@@ -794,8 +799,8 @@ function drawArena(){
   const f=R.foe;
   $('foeNm').textContent=f?f.n:'Waiting…';
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
-  const bgk=m==='crypt'?'fjord':m; if(R.bgm!==bgk){$('abg').innerHTML=arenaBG(bgk);R.bgm=bgk;if(window.G3&&G3.ok)G3.mode(bgk)}
-  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord'||m==='crypt');
+  const bgk=m; if(R.bgm!==bgk){$('abg').innerHTML=arenaBG(bgk);R.bgm=bgk;if(window.G3&&G3.ok)G3.mode(bgk)}
+  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord');$('arena').classList.toggle('crypt',m==='crypt'&&!!R.on);
   $('encLbl').textContent=m==='crypt'?`Frost Crypt · Floor ${R.floor||cryptFloor()} · ${R.enc===N-1?((R.floor||cryptFloor())%5===0?'Crypt Warden':'Crypt Guardian'):'Fight '+(R.enc+1)+' of '+N}`:m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:m==='fjord'?`Frozen Fjord · Stage ${R.fjStage||fjStage()} · ${R.enc===N-1?((R.fjStage||fjStage())%5===0?'The Black Knight':'Rime Colossus'):'Fight '+(R.enc+1)+' of '+N}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
@@ -864,7 +869,7 @@ function drawPet(){
   $('petCall').innerHTML=on?'<span class="atag player">At your side</span>':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call to your side</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Adopt at fjord stage ${nextAt}</button>`;
   if(window.G3&&G3.ok&&G3.petPreview)G3.petPreview('petFig',k); else $('petFig').innerHTML=`<p class="sub" style="text-align:center;padding:40px 0">${p.n}</p>`;
   $('pslotsL').innerHTML=has?['collar','helm'].map(sl=>pslotBtn(k,sl)).join(''):'';
-  $('pslotsR').innerHTML=has?['saddle'].map(sl=>pslotBtn(k,sl)).join('')+`<button class="gs" data-act="mode" data-m="crypt" style="--rc:#8fa8c8"${cryptOpen()&&P.k?'':' disabled'}><svg><use href="#i-skull"/></svg><b>Frost Crypt</b><span>${cryptOpen()?`Floor ${cryptFloor()}`:`After fjord ${CRYPT_AT}`}</span></button>`:'';
+  $('pslotsR').innerHTML=has?['saddle'].map(sl=>pslotBtn(k,sl)).join('')+`<button class="gs" data-act="crypt" style="--rc:#8fa8c8"${cryptOpen()?'':' disabled'}><svg><use href="#i-skull"/></svg><b>Frost Crypt</b><span>${cryptOpen()?`Floor ${cryptFloor()}`:`After fjord ${CRYPT_AT}`}</span></button>`:'';
   $('petLvl').innerHTML=!has?`<span class="sub" style="margin:0">${p.d}</span>`:
     `<div style="flex:1 1 100%"><b>Level ${L.l} / ${PET_MAX}</b>${max?' · fully grown':` · ${L.x.toLocaleString()} / ${petNeed(L.l).toLocaleString()} XP`}<span class="qbar" style="display:block;margin:4px 0"><i style="width:${max?100:100*L.x/petNeed(L.l)}%"></i></span>
       <small class="sub" style="margin:0">${nextEvo?`Evolves into the ${PEVO[k][petEvo(nextEvo)]} at level ${nextEvo}.`:'Fully evolved.'} XP comes from every fight it joins and from treats.</small></div>`+
@@ -1001,7 +1006,22 @@ function arenaBG(m){
   const em=(n,cols,x0,x1,y)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="ember" cx="${rand(x0,x1).toFixed(0)}" cy="${y}" r="${rand(.8,2.2).toFixed(1)}" fill="${pick(cols)}" style="--d:${rand(3,6).toFixed(1)}s;--dl:-${rand(0,6).toFixed(1)}s;--dx:${rand(-40,40).toFixed(0)}px"/>`;return o};
   const cr=(x,y,h,c)=>`<path d="M${x} ${y}l${-h*.2} ${-h*.7}l${h*.2} ${-h*.3}l${h*.2} ${h*.3}z" fill="${c}" opacity=".85"/><path d="M${x} ${y}l0 ${-h}" stroke="#fff" stroke-opacity=".5"/>`;
   let back='',floor='#1b120d',fl2='#2a1c14';
-  if(m==='fjord'){
+  if(m==='crypt'){
+    floor='#1c2a3a';fl2='#2c4258';
+    const st=(x,y,w)=>`<rect x="${x}" y="${y}" width="${w}" height="13" fill="#3a4658" stroke="#1a2230"/>`;let wall='';
+    for(let r=0;r<8;r++)for(let c=-1;c<14;c++){const x=c*32+(r%2?16:0),y=58+r*15,d=Math.hypot((x+15-200)*.8,(y+6-112)*1.25);if(d<58+((x*7+y*3)%13))continue;wall+=st(x,y,30)}
+    const shard=(x,y,a,l,w)=>`<path d="M${x} ${y}L${(x+Math.cos(a)*l*.5-Math.sin(a)*w).toFixed(1)} ${(y+Math.sin(a)*l*.5+Math.cos(a)*w).toFixed(1)}L${(x+Math.cos(a)*l).toFixed(1)} ${(y+Math.sin(a)*l).toFixed(1)}L${(x+Math.cos(a)*l*.5+Math.sin(a)*w).toFixed(1)} ${(y+Math.sin(a)*l*.5-Math.cos(a)*w).toFixed(1)}z" fill="url(#cice)" stroke="#e8fbff" stroke-opacity=".6"/>`;
+    let ice='';for(let i=0;i<22;i++){const a=i/22*Math.PI*2+(i%3)*.2,l=40+((i*37)%50);ice+=shard(200+Math.cos(a)*14,112+Math.sin(a)*10,a,l,6+(i%4)*2)}
+    const sn=n=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="snow" cx="${rand(0,400).toFixed(0)}" cy="0" r="${rand(.6,1.6).toFixed(1)}" fill="#cff2ff" style="--d:${rand(6,12).toFixed(1)}s;--dl:-${rand(0,12).toFixed(1)}s;--dx:${rand(-30,30).toFixed(0)}px"/>`;return o};
+    back=`<defs><linearGradient id="cice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f8ff"/><stop offset="1" stop-color="#4fb8ec"/></linearGradient><radialGradient id="cglow"><stop offset="0" stop-color="#9fe6ff" stop-opacity=".7"/><stop offset="1" stop-color="#2a7ad8" stop-opacity="0"/></radialGradient></defs>
+      <rect width="400" height="260" fill="#060d18"/><rect y="40" width="400" height="150" fill="#0c1726"/>
+      <path d="M0 0h400v46Q350 30 320 50 280 24 240 48 200 26 160 50 120 26 80 48 40 30 0 50z" fill="#03070e"/>
+      <path d="M30 46l6 22 6-22M96 48l5 16 5-16M150 50l7 26 7-26M262 48l5 18 5-18M330 50l6 24 6-24M372 46l4 14 4-14" fill="#9fdcff" opacity=".75"/>
+      ${wall}<ellipse cx="200" cy="112" rx="60" ry="46" fill="#0a3a5a"/><ellipse cx="200" cy="112" rx="120" ry="90" fill="url(#cglow)" class="glowc"/>${ice}
+      <path d="M140 186l20-36 10 36zM230 186l14-30 12 30zM96 186l10-20 8 20zM292 186l12-24 10 24z" fill="url(#cice)" opacity=".85"/>
+      <rect x="18" y="80" width="5" height="40" fill="#3e2818"/><circle cx="20" cy="76" r="9" fill="#9fe0ff" class="glowc"/><rect x="376" y="80" width="5" height="40" fill="#3e2818"/><circle cx="379" cy="76" r="9" fill="#9fe0ff" class="glowc"/>
+      ${sn(26)}`;
+  } else if(m==='fjord'){
     floor='#cfe4f0';fl2='#9fc0d8';
     const sn=n=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="snow" cx="${rand(0,400).toFixed(0)}" cy="0" r="${rand(.8,2.2).toFixed(1)}" fill="#fff" style="--d:${rand(5,10).toFixed(1)}s;--dl:-${rand(0,10).toFixed(1)}s;--dx:${rand(-40,30).toFixed(0)}px"/>`;return o};
     back=`<defs><linearGradient id="fjsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071426"/><stop offset=".7" stop-color="#1d4060"/><stop offset="1" stop-color="#5d8fb0"/></linearGradient>
@@ -1122,13 +1142,31 @@ function drawHome(){
   $('riftInfo').textContent=`${riftFree()?'Free run ready':'1 key per run'} · Best wave ${(H.endless&&H.endless.best)||0} · ${H.valor||0} Valor`;
   $('gemInfo').textContent=`Tier ${gt} · mostly ${GT[base]} crystals`;
 }
-function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(v==='pet')drawPet();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
+function showView(v){document.body.dataset.view=v;if(v!=='battle'||!R.on)musSet(atFjord()?'fjcamp':'camp');$('homeView').hidden=v!=='home';$('hallView').hidden=v!=='hall';$('cryptView').hidden=v!=='crypt';$('battleView').hidden=v!=='battle';if(v==='home')drawHome();else if(v==='hall')drawHall();else if(v==='crypt')drawCrypt();else if(v==='pet')drawPet();else if(window.G3&&G3.ok&&$('bigFig'))G3.preview();window.scrollTo({top:0})}
 const HALL=[['arena','Arena','Duel heroes · climb the ranks','#e0603a','#ffb08a','Fight a copy of another player’s hero. The server runs every duel, so it is fair and cannot be cheated. Climb the ranks to reach Valhalla’s Gate.'],
   ['war','Clan Wars','Clan against clan','#d9782e','#ffcf8a','Clans battle each other through the week. Every member’s wins add to the clan’s score, and the winners share the spoils.'],
   ['clans','Clans','Found or join a clan','#c9a24a','#ffe08a','Found a clan or join one. Fly a shared banner, chat, and earn weekly rewards together.'],
   ['friends','Mead Table','Friends & online','#c08a4a','#ffd9a8','Add friends, look at their heroes and challenge them to a friendly duel.']];
 function hallHot(three){return HALL.map(([k,n,d,c,c2])=>`<button class="hot${three?'':' hflat'}" id="hh-${k}" data-act="hallgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${n}</b>${d}${k==='arena'?'':' · Soon'}</button>`).join('')}
 function hallGo(k){if(k==='arena')return arenaView();const e=HALL.find(x=>x[0]===k);if(!e)return;openM(`<h3>${e[1]}</h3><p>${e[5]}</p><p style="color:var(--mute)">Coming soon.</p><button class="btn go" data-act="close">Got it</button>`)}
+/* the Frost Crypt view: a loading screen, then the 3D cellar with the broken wall (fight) and the workbench (companions) */
+const CRYPTHOT=[['wall','The Broken Wall','#8fd8ff','#e0f6ff'],['bench','Workbench','#e0a85a','#ffe0a8'],['pet','Companion','#7fc8ff','#d8f0ff']];
+function cryptHot(three){const P=H.pet||{},pi=PETS[P.k];
+  return CRYPTHOT.map(([k,n,c,c2])=>`<button class="hot${three?'':' hflat'}" id="ch-${k}" data-act="cryptgo" data-k="${k}" style="--hc:${c};--hc2:${c2}"><b>${k==='pet'&&pi?esc(petName(P.k)):n}</b>${k==='wall'?(P.k?`Animals only · Floor ${cryptFloor()}`:'Call a companion first'):k==='bench'?'Gear, treats and levels':'Waiting by the bench'}</button>`).join('')}
+function cryptGo(k){
+  if(k==='bench'||k==='pet')return showView('pet');
+  if(k==='wall')return enter('crypt');
+}
+function drawCrypt(){
+  const has3=!!(window.G3&&G3.ok&&!window.CAMP2D);
+  const back='<div class="ctop"><button class="cog hback" data-act="home" aria-label="Back to the fjord camp" style="grid-area:1/2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>';
+  $('cryptScene').innerHTML=(has3?'<div class="bg3" id="crypt3"></div>':'')+`<h2>Frost Crypt</h2><p class="tag">Only animals fight past the broken wall. Tune up your companion at the workbench.</p>${back}${cryptHot(has3)}`+
+    (has3?'<div class="hload crypt" id="cryptLoad" role="status"><span class="hl-ring"></span><b>Descending into the Frost Crypt…</b><span class="hl-bar"><i></i></span></div>':'');
+  if(!has3)return;
+  const t0=performance.now(),done=()=>{const el=$('cryptLoad');if(!el||el.classList.contains('out'))return;setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},Math.max(0,800-(performance.now()-t0)))};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{try{G3.preview('crypt3');G3.whenShown('crypt3',done)}catch(e){console.warn('3D crypt failed',e);done()}}));
+  setTimeout(done,9000);
+}
 function drawHall(){
   const has3=!!(window.G3&&G3.ok&&!window.CAMP2D);
   const back='<div class="ctop"><button class="cog hback" data-act="camp" aria-label="Back to camp" style="grid-area:1/2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>';
@@ -1771,7 +1809,8 @@ document.addEventListener('click',e=>{
   if(a==='hall') return showView('hall');
   if(a==='fjord') return sail();
   if(a==='sailback') return sail(true);
-  if(a==='crypt') return cryptOpen()?(H.pet&&H.pet.k?enter('crypt'):(say('Only animals go into the Frost Crypt. Call a companion at the den first.'),petView())):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
+  if(a==='crypt') return cryptOpen()?showView('crypt'):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
+  if(a==='cryptgo') return cryptGo(b.dataset.k);
   if(a==='petsel'){petSel=b.dataset.k;return drawPet()}
   if(a==='pgitem')return pgItemView(id);
   if(a==='pbagf'){pbagF=b.dataset.f;return drawPet()}
@@ -1857,7 +1896,7 @@ $('fightBtn').addEventListener('click',()=>{
 });
 function musCalm(){setTimeout(()=>{if(!R.on)musSet(atFjord()?'fjcamp':'camp')},2600)}
 function retreat(msg){musCalm();if(R.run)endRun();R.on=false;R.enc=0;R.hp=null;R.foe=null;R.und=false;R.sh=0;R.endT=0;R.timers=[];if(FO){$('foeRig').innerHTML='';if(window.G3&&G3.ok)G3.clear('foe');FO=null}if(HE&&HE.dead)HE=null;clearGore();say(msg);drawAll()}
-$('campBtn').addEventListener('click',()=>{if(R.on)retreat('You returned to camp.');R.auto=false;showView('home')});
+$('campBtn').addEventListener('click',()=>{const wasCrypt=R.mode==='crypt';if(R.on)retreat('You returned to camp.');R.auto=false;showView(wasCrypt&&cryptOpen()?'crypt':'home')});
 $('lairTier').addEventListener('change',e=>{H.lairT=+e.target.value});
 $('setX').addEventListener('click',()=>$('setM').classList.remove('on'));
 $('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.remove('on')});
@@ -1882,7 +1921,8 @@ window.AS={GY,MODELS3,SLOTS,RAR,CAPE,worn,applyApp,get H(){return H},get R(){ret
   power:()=>Object.values(worn()).filter(Boolean).reduce((a,it)=>a+ip(it),0),
   setState(r,first){setState(r,first);if(r.daily)window.DAILY=1;if(r.title)setTimeout(()=>openM(`<div class="cust"><h3 style="color:#c49bff;font-size:24px">🏆 ${esc(r.title)}</h3><p>You finished in the top 3 of last week's Endless Rift. Your new title shows next to your name. Change it any time in Customize.</p><div class="acts"><button class="btn go" data-act="close">Nice</button></div></div>`),600);if(!R.on)drawAll();if(first&&!H.made)custView(true)},
   hallGo(k){hallGo(k)},
-  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='fmain')return enter('fjord');if(k==='pets')return petView();if(k==='ship')return sail(true);if(k==='crypt')return say('The Frost Crypt is sealed with old runes. Its doors will open soon.');if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
+  cryptGo(k){cryptGo(k)},
+  campGo(k){if(k==='hero')return showView('hero');if(k==='fjord')return sail();if(k==='fmain')return enter('fjord');if(k==='pets')return petView();if(k==='ship')return sail(true);if(k==='crypt')return cryptOpen()?showView('crypt'):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);if(k==='hall')return showView('hall');if(k==='rift')return enter('endless');if(k==='boss'&&(H.stage<2||H.keys<1))return say(H.stage<2?'Clear Stage 1 to open the Boss Lair.':'You need a key for the Boss Lair. Main Path bosses drop them.');enter(k==='mine'?'gem':k)},
   onReady(){$('stage').style.display='none';try{drawSheet()}catch(e){console.warn(e)}try{if(!$('homeView').hidden)drawHome()}catch(e){console.warn(e)}if(R.bgm)G3.mode(R.bgm);if(HE&&!HE.g3)HE.g3p=0;}};
 R.mode='main'; showView('home'); drawAll(); say('Tap any gear slot or loot to see stats, compare, and socket gems.');
 }
@@ -2317,7 +2357,7 @@ function proj(list){
 const V=new THREE.Vector3();
 function toPx(x,y){const r=host.getBoundingClientRect();V.set((x-200)*U*SX,(GY-y)*U*BIG*TALL,0).project(cam);const px=(V.x+1)/2*r.width,py=(1-V.y)/2*r.height;
   V.set((x-200)*U*SX+1,(GY-y)*U*BIG*TALL,0).project(cam);return {x:px,y:py,k:((V.x+1)/2*r.width-px)*U*SX}}
-const MOOD={fjord:[0xe8f6ff,0x7fc8ff,0x1a3044],endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
+const MOOD={crypt:[0xbfe4ff,0x5fc8ff,0x0a1828],fjord:[0xe8f6ff,0x7fc8ff,0x1a3044],endless:[0xe6d8ff,0xa050ff,0x1c0c2e],main:[0xffe0c0,0xff6a2a,0x3a2418],boss:[0xffd0c8,0xff2a1a,0x2a0a0a],gem:[0xd8f8ff,0x7fe7ff,0x0a2a30]};
 function mode(m){const c=MOOD[m]||MOOD.main;sun.color.set(c[0]);rim.color.set(c[1]);hemi.groundColor.set(c[2])}
 function clear(side){clearSide(side)}
 function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
@@ -2436,7 +2476,7 @@ function petTick(){
   const key=petKey(k);
   if(PETF.k!==key||(PETF.g&&PETF.g.userData.hw&&!PETF.g.userData.wd&&WD)){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=key;PETF.g.scale.setScalar(1.2);scene.add(PETF.g);PETF.x=null}
   // in the Frost Crypt the companion fights alone: the hero stays out of sight and the companion takes its place
-  const solo=!!(AS.R.on&&AS.R.mode==='crypt'); h.grp.visible=!solo;
+  const solo=!!(AS.R.on&&AS.R.mode==='crypt'); h.grp.visible=!solo; if(h.trail)h.trail.visible=h.trail.visible&&!solo; if(h.aura)h.aura.visible=!solo;
   const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=solo?hx:hx-.9, spd=AS.R.speed||1;
   // an attack takes .85 s: gallop to the foe (arriving as the hit lands, .3 s), strike, turn and gallop back
   if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.85);
@@ -2970,7 +3010,87 @@ c=mix(c,vec3(.07,.025,.02),smoothstep(.42,.3,f)*.9);gl_FragColor=vec4(c*1.25,1.)
   tick(0,0); return {scene:sc,cam,tick,picks,fit};
 }
 /* ---------- Mead Hall: the inside of the great tent ---------- */
-let hall=null;
+let hall=null, cryptS=null;
+/* the Frost Crypt: a frozen cellar under the fjord camp. A broken wall spills ice where companions fight; a workbench for companion gear */
+function cryptBuild(){
+  const sc=new THREE.Scene(); sc.background=new THREE.Color(0x050b14); sc.fog=new THREE.Fog(0x07111e,10,26);
+  const cam=new THREE.PerspectiveCamera(48,1.6,.1,60), aim=new THREE.Vector3(0,1.7,-4), R=Math.random;
+  sc.add(new THREE.HemisphereLight(0x9fc8ff,0x0a1420,.55));
+  const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.85,flatShading:true,...o});
+  const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;sc.add(o);return o};
+  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
+  const glowTex=tex(128,128,x=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(220,250,255,1)');g.addColorStop(.35,'rgba(110,210,255,.5)');g.addColorStop(1,'rgba(40,120,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+  const fireTex=tex(128,128,x=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,230,170,1)');g.addColorStop(.35,'rgba(255,140,50,.55)');g.addColorStop(1,'rgba(255,80,10,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+  const glow=(t,s,op=1)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:op}));m.scale.setScalar(s);sc.add(m);return m};
+  const rock=M(0x2c3a4a),rock2=M(0x3a4c60),frost=M(0xcfe6f5,{roughness:.6}),ice=new THREE.MeshStandardMaterial({color:0x9fe6ff,emissive:0x2a9ad8,emissiveIntensity:.55,roughness:.15,metalness:.1,transparent:true,opacity:.82,flatShading:true});
+  const ice2=new THREE.MeshStandardMaterial({color:0xd8f6ff,emissive:0x5fc8ff,emissiveIntensity:.8,roughness:.1,transparent:true,opacity:.9,flatShading:true});
+  // flagstone floor with frost drifts
+  const flag=tex(256,256,(x,w,h)=>{x.fillStyle='#1c2836';x.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let c=0;c<4;c++){const v=36+R()*18;x.fillStyle=`rgb(${v-8},${v+4},${v+18})`;x.fillRect(c*64+3+(r%2)*20,r*64+3,58,58)}
+    for(let i=0;i<60;i++){x.fillStyle=`rgba(220,240,255,${R()*.25})`;x.beginPath();x.arc(R()*w,R()*h,2+R()*10,0,7);x.fill()}});
+  flag.wrapS=flag.wrapT=THREE.RepeatWrapping;flag.repeat.set(6,6);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(26,26),new THREE.MeshStandardMaterial({map:flag,roughness:.7}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;sc.add(floor);
+  for(let i=0;i<14;i++)add(new THREE.SphereGeometry(.5+R()*.6,8,5,0,Math.PI*2,0,Math.PI/2),frost,(R()-.5)*14,-.05,-1-R()*9).scale.y=.25;
+  // the cavern: a ring of jagged rock walls, a low vaulted ceiling and icicles
+  for(let a=0;a<44;a++){const t=a/43*Math.PI*1.15-Math.PI*1.075,rr=8.5+R()*1.2,x=Math.cos(t)*rr,z=Math.sin(t)*rr*.9-3.2;if(z>3)continue;
+    for(let y=0;y<3;y++){const s=1.1+R()*.9;add(new THREE.DodecahedronGeometry(s,0),R()<.5?rock:rock2,x+(R()-.5)*.6,y*1.6+s*.4,z,R(),R(),R())}}
+  const ceil=new THREE.Mesh(new THREE.SphereGeometry(11,18,8,0,Math.PI*2,0,Math.PI*.32),new THREE.MeshStandardMaterial({color:0x1a2534,roughness:.95,flatShading:true,side:THREE.BackSide}));ceil.position.set(0,-4.2,-3.5);ceil.scale.y=.9;sc.add(ceil);
+  for(let i=0;i<46;i++){const x=(R()-.5)*15,z=-1-R()*10,l=.4+R()*1.2;add(new THREE.ConeGeometry(.08+R()*.1,l,5),R()<.6?ice:frost,x,5.6-R()*.6-l/2,z,Math.PI,0,0)}
+  // stone stairs coming down into the cellar on the left
+  for(let i=0;i<7;i++)add(new THREE.BoxGeometry(2,.32,.7),rock2,-6.2,.16+i*.32,1.2-i*.62);
+  // the broken back wall: courses of stone blocks with a jagged hole and ice bursting out of it
+  const WZ=-8.2, blk=[M(0x3c4656),M(0x46526a),M(0x353e4c)];
+  for(let r=0;r<9;r++)for(let c=-7;c<=7;c++){const x=c*.9+(r%2?.45:0),y=.3+r*.6,d=Math.hypot(x*.8,(y-2.1)*1.05);if(d<1.7+R()*.45)continue;
+    add(new THREE.BoxGeometry(.86,.56,.7),blk[(r+c+9)%3],x,y,WZ+(R()-.5)*.08,0,(R()-.5)*.05,(R()-.5)*.04)}
+  for(let i=0;i<14;i++){const a=R()*Math.PI*2;add(new THREE.BoxGeometry(.4+R()*.4,.25+R()*.3,.4+R()*.3),blk[i%3],Math.cos(a)*(1.2+R()*1.6),.15+R()*.2,WZ+1.2+R()*1.4,R(),R(),R())}
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(1.75,20),new THREE.MeshBasicMaterial({color:0x0a3a5a}));hole.position.set(0,2.1,WZ-.3);sc.add(hole);
+  const shards=[];
+  for(let i=0;i<26;i++){const a=R()*Math.PI*2,rr=R()*1.4,l=.8+R()*2.2,o=add(new THREE.OctahedronGeometry(.25+R()*.25,0),R()<.4?ice2:ice,Math.cos(a)*rr,2.1+Math.sin(a)*rr*.9,WZ+.2+l*.35,0,0,0);
+    o.scale.set(.6,l*1.6,.6);o.lookAt(Math.cos(a)*rr*3,2.1+Math.sin(a)*rr*2.6,WZ+5);o.rotateX(Math.PI/2);shards.push(o)}
+  for(let i=0;i<12;i++){const x=(R()-.5)*5,l=.6+R()*1.4,o=add(new THREE.OctahedronGeometry(.3,0),ice,x,l*.45,WZ+1.6+R()*2.2,R()*.4,R()*3,(R()-.5)*.5);o.scale.set(.7,l*1.4,.7)}
+  const wg=glow(glowTex,7,.75);wg.position.set(0,2.1,WZ+.6);const wl=new THREE.PointLight(0x7fd8ff,14,14,1.5);wl.position.set(0,2.3,WZ+2);sc.add(wl);
+  // the fighting ground in front of the wall: a ring of frost runes
+  const runes=tex(256,256,(x,w,h)=>{x.strokeStyle='rgba(140,220,255,.95)';x.lineWidth=5;x.beginPath();x.arc(128,128,118,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(128,128,100,0,7);x.stroke();
+    x.lineWidth=4;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,cx=128+Math.cos(a)*109,cy=128+Math.sin(a)*109;x.save();x.translate(cx,cy);x.rotate(a+Math.PI/2);x.beginPath();x.moveTo(0,-7);x.lineTo(0,7);x.moveTo(0,-2);x.lineTo(5,-6);x.moveTo(0,3);x.lineTo(-5,-1);x.stroke();x.restore()}});
+  const ring=new THREE.Mesh(new THREE.CircleGeometry(2.6,40),new THREE.MeshBasicMaterial({map:runes,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.03,WZ+3.6);sc.add(ring);
+  // the workbench on the right: tools, a collar, a helm and a saddle on its stand, lit by a lantern
+  const BX=4.4,BZ=-3.2, wd=M(0x5a3a22),wd2=M(0x3e2818),iron=M(0x6b7480,{metalness:.6,roughness:.4}),gold=M(0xe3b23c,{metalness:.8,roughness:.3}),cloth=M(0x1f4e8a,{roughness:.9}),leather=M(0x6a3e1e);
+  {const bench=new THREE.Group();bench.position.set(BX,0,BZ);bench.rotation.y=-.5;sc.add(bench);const P=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;bench.add(o);return o};
+   P(new THREE.BoxGeometry(2.4,.14,1.1),wd,0,.95,0);for(const sx of[-1,1])for(const sz of[-1,1])P(new THREE.BoxGeometry(.12,.9,.12),wd2,sx*1.05,.45,sz*.42);P(new THREE.BoxGeometry(2.2,.08,.9),wd2,0,.3,0);
+   P(new THREE.BoxGeometry(.12,.08,.5),wd2,-.7,1.06,.1,0,.4,0);P(new THREE.BoxGeometry(.18,.16,.12),iron,-.55,1.1,.25,0,.4,0);                       // hammer
+   P(new THREE.TorusGeometry(.18,.04,8,18),gold,.15,1.04,.05,Math.PI/2,0,0);P(new THREE.OctahedronGeometry(.05,0),new THREE.MeshStandardMaterial({color:0x8fe8ff,emissive:0x5fd8ff,emissiveIntensity:1}),.15,1.06,.23); // a rune collar
+   P(new THREE.SphereGeometry(.22,14,8,0,Math.PI*2,0,Math.PI*.5),iron,.75,1.02,-.15);for(const sx of[-1,1])P(new THREE.ConeGeometry(.04,.2,6),M(0xf3ead8),.75+sx*.18,1.16,-.15,0,0,-sx*.6); // a horned helm
+   P(new THREE.BoxGeometry(.5,.08,.06),iron,-.2,1.04,-.3,0,1.2,0);P(new THREE.CylinderGeometry(.015,.015,.4,6),iron,.45,1.04,.3,0,0,Math.PI/2);       // tongs and a file
+   P(new THREE.BoxGeometry(.08,1.2,.08),wd2,1.6,.6,.2);P(new THREE.BoxGeometry(.7,.08,.4),wd2,1.6,1.15,.2);
+   const sd=P(new THREE.SphereGeometry(.34,14,8),cloth,1.6,1.25,.2);sd.scale.set(1,.3,1.2);P(new THREE.SphereGeometry(.2,12,6),leather,1.6,1.33,.2).scale.set(1,.45,1.1); // a saddle on its stand
+   P(new THREE.BoxGeometry(.18,.24,.18),new THREE.MeshStandardMaterial({color:0xffc070,emissive:0xff9030,emissiveIntensity:1.6}),-1.0,1.14,-.25)}
+  const lg=glow(fireTex,1.6,.8);lg.position.set(BX-.75,1.3,BZ-.45);const ll=new THREE.PointLight(0xffa050,6,7,1.6);ll.position.set(BX-.75,1.5,BZ-.3);sc.add(ll);
+  // two torches with cold blue flames on the cave wall
+  const torches=[];for(const [x,z] of[[-3.6,-6.4],[3.2,-6.6]]){add(new THREE.CylinderGeometry(.05,.06,1,6),wd2,x,1.9,z,0,0,x<0?.2:-.2);const g=glow(glowTex,1.2,.9);g.position.set(x+(x<0?-.1:.1),2.5,z);torches.push(g);const l=new THREE.PointLight(0x9fe0ff,3,6,1.6);l.position.set(x,2.6,z+.3);sc.add(l)}
+  // your companion waits by the bench
+  const petSpot=new THREE.Group();petSpot.position.set(2.3,0,-1.4);petSpot.rotation.y=-.6;sc.add(petSpot);let petG=null,petK='';
+  // drifting frost motes
+  const EN=70,ep=new Float32Array(EN*3),evv=new Float32Array(EN);const spawn=i=>{ep[i*3]=(R()-.5)*12;ep[i*3+1]=R()*.5;ep[i*3+2]=-1-R()*9;evv[i]=.15+R()*.3};for(let i=0;i<EN;i++){spawn(i);ep[i*3+1]=R()*5}
+  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
+  sc.add(new THREE.Points(eg,new THREE.PointsMaterial({color:0xcff2ff,size:.05,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false})));
+  const picks={wall:[hole,...shards],bench:sc.children.filter(o=>o.isGroup&&o.position.x===BX),pet:petSpot},anchors={wall:new THREE.Vector3(0,4.4,WZ),bench:new THREE.Vector3(BX,2.1,BZ),pet:new THREE.Vector3(2.3,1.9,-1.4)};
+  const pv3=new THREE.Vector3();
+  const labels=v=>{const host=v&&v.host;if(!host)return;const box2=host.parentNode,w=host.clientWidth,h=host.clientHeight,placed=[];cam.updateMatrixWorld();
+    for(const k in anchors){const el=box2.querySelector('#ch-'+k);if(!el)continue;if(k==='pet'&&!petG){el.style.visibility='hidden';continue}pv3.copy(anchors[k]).project(cam);
+      if(pv3.z>1){el.style.visibility='hidden';continue}
+      const ew=el.offsetWidth,eh=el.offsetHeight,hw=ew/2+6,x=Math.max(hw,Math.min(w-hw,(pv3.x*.5+.5)*w));let y=Math.max(eh+6,Math.min(h-8,(-pv3.y*.5+.5)*h));
+      for(let n=0;n<4;n++){const o=placed.find(r=>Math.abs(r.x-x)<(r.w+ew)/2+4&&y>r.y-r.h-eh-4&&y-eh<r.y+4);if(!o)break;y=o.y+eh+6}
+      placed.push({x,y,w:ew,h:eh});el.style.left=x+'px';el.style.top=y+'px';el.style.visibility='visible'}};
+  const fit=aspect=>{const tv=Math.max(Math.tan(24*Math.PI/180),.42/aspect);cam.fov=2*Math.atan(tv)*180/Math.PI;cam.aspect=aspect;cam.updateProjectionMatrix()};
+  const tick=(t,dt,v)=>{
+    const k=(AS.H.pet&&AS.H.pet.k)||'', key=k?petKey(k):'';
+    if(key!==petK){petK=key;if(petG){petSpot.remove(petG);petG=null}if(k){petG=petModel(k);const U=petG.userData;if(U.hover){U.bodyY-=U.hover*.8;U.n.body.position.y=U.bodyY}petSpot.add(petG);petGround(petG,U.hover?.15:.02);picks.pet=petG}}
+    if(petG)petAnim(petG,t,'Idle',0);
+    ring.material.opacity=.6+.3*Math.sin(t*1.6); wg.material.opacity=.6+.15*Math.sin(t*2.2); wl.intensity=12+3*Math.sin(t*2.2);
+    torches.forEach((g,i)=>g.scale.setScalar(1.1+.12*Math.sin(t*9+i*2)));
+    for(let i=0;i<EN;i++){ep[i*3+1]+=evv[i]*dt;ep[i*3]+=Math.sin(t+i)*dt*.1;if(ep[i*3+1]>5.2)spawn(i)}eg.attributes.position.needsUpdate=true;
+    cam.position.set(Math.sin(t*.12)*.35,2.6+Math.sin(t*.2)*.07,6.6);cam.lookAt(0,aim.y,-4);labels(v)};
+  tick(0,0);return {scene:sc,cam,tick,picks,fit};
+}
 function hallBuild(){
   const sc=new THREE.Scene(); sc.background=new THREE.Color(0x120804); sc.fog=new THREE.Fog(0x140904,16,36);
   const cam=new THREE.PerspectiveCamera(48,1.6,.1,80), aim=new THREE.Vector3(0,2.3,-4), R=Math.random;
@@ -3198,6 +3318,7 @@ function pvView(id){
   v.r=new THREE.WebGLRenderer({antialias:true,alpha:true}); v.r.shadowMap.enabled=true; v.r.shadowMap.type=THREE.PCFSoftShadowMap; v.r.outputColorSpace=THREE.SRGBColorSpace;
   if(id==='scene3'){if(!camp)camp=campBuild(); v.scene=camp.scene; v.cam=camp.cam; v.tick=camp.tick; v.full=1; v.fit=camp.fit; v.picks=camp.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
   else if(id==='fjord3'){if(!fjc)fjc=fjordCampBuild(); v.r.toneMapping=THREE.ACESFilmicToneMapping; v.r.toneMappingExposure=1.1; v.scene=fjc.scene; v.cam=fjc.cam; v.tick=fjc.tick; v.full=1; v.fit=fjc.fit; v.picks=fjc.picks; v.go=k=>AS.campGo&&AS.campGo(k)}
+  else if(id==='crypt3'){if(!cryptS)cryptS=cryptBuild(); v.r.toneMapping=THREE.ACESFilmicToneMapping; v.r.toneMappingExposure=1.15; v.scene=cryptS.scene; v.cam=cryptS.cam; v.tick=cryptS.tick; v.full=1; v.fit=cryptS.fit; v.picks=cryptS.picks; v.go=k=>AS.cryptGo&&AS.cryptGo(k); v.noHero=1}
   else if(id==='hall3'){if(!hall)hall=hallBuild(); v.scene=hall.scene; v.cam=hall.cam; v.tick=hall.tick; v.full=1; v.fit=hall.fit; v.picks=hall.picks; v.go=k=>AS.hallGo&&AS.hallGo(k); v.noHero=1}
   else if(id==='petFig'){v.scene=ppv.scene; v.cam=ppv.cam; v.noHero=1; v.wide=1; v.yaw=.9; v.tick=petPvTick}
   else{v.scene=pv.scene; v.cam=id==='bigFig'?pv.cam:pv.cam.clone()}
