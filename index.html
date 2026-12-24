@@ -439,7 +439,7 @@ const POW={
   crush:{n:'Crushing Blows',d:'Critical hits deal an extra 60% damage.'}};
 const GEM={ruby:{n:'Ruby',c:'#e0303a',s:'life',v:10},sapphire:{n:'Sapphire',c:'#4a78ff',s:'cdmg',v:4},emerald:{n:'Emerald',c:'#2fbf6a',s:'crit',v:1},
   topaz:{n:'Topaz',c:'#f0b030',s:'dmg',v:1},amethyst:{n:'Amethyst',c:'#a259e8',s:'arm',v:4},diamond:{n:'Diamond',c:'#dff4ff',s:'spd',v:1.5}};
-const GT=['Chipped','Flawed','Regular','Flawless','Royal'], GM=[1,2,3.5,5.5,8], ENCS={main:4,boss:1,gem:5,fjord:4};
+const GT=['Chipped','Flawed','Regular','Flawless','Royal'], GM=[1,2,3.5,5.5,8], ENCS={main:4,boss:1,gem:5,fjord:4,crypt:3};
 const gemName=k=>{const [t,i]=k.split(':');return (+i===2?'':GT[i]+' ')+GEM[t].n};
 const gemVal=k=>{const [t,i]=k.split(':');return GEM[t].v*GM[+i]};
 const gemStat=k=>GEM[k.split(':')[0]].s;
@@ -719,7 +719,7 @@ function guideHTML(){
     <table><thead><tr><th>Crystal</th><th>Stat</th>${GT.map(t=>`<th class="n">${t}</th>`).join('')}</tr></thead><tbody>
     ${Object.entries(GEM).map(([k,g])=>`<tr><td style="color:${g.c}"><b>${g.n}</b></td><td>${AF[g.s].l}</td>${GM.map(m=>`<td class="n">${AF[g.s].pct?(g.v*m).toFixed(1)+'%':Math.round(g.v*m*10)/10}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p>Combining costs ${GT.slice(0,4).map((t,i)=>`${t} → ${GT[i+1]}: ${combCost('x:'+i)} gold`).join(' · ')}.</p><p>Higher mine tiers drop better crystals.</p><h3>Too many crystals?</h3><ul><li><b>Combine all</b> merges every set of 3 up the tiers in one tap.</li><li><b>Shatter</b> breaks crystals into scrap: ${GT.map((t,i)=>`${t} ${SHATTER[i]}`).join(', ')}.</li><li><b>Blacksmith</b>: open any item to add a socket for gold + 5 crystals (your lowest crystals are used). Max sockets: Common and Magic 1, Rare 2, Legendary and Mythic 3.</li></ul>`;
-  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Stag (its blows heal you) or Dragon (its fire makes foes take 10% more damage from you). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more, then call whichever you like.</p>
+  if(itab==='modes')return `<h3>Main Path</h3><p>3 fights and a boss per stage. Clearing it opens the next stage and gives a boss key. <b>↺ Replay</b> farms the stage before yours (no key).</p><h3>Frozen Fjord</h3><p>Opens at Main Path stage ${FJ_UNLOCK}: tap the longship in camp to sail to the fjord camp, then tap its campfire. Its own stage ladder starts at tier 25 and climbs one tier per stage. Frost Skeletons and Frost Golems (whose ground-pound freezes you, slowing your attacks), a Rime Colossus closing each stage and the Black Knight every 5th stage (1 boss key). Legendary and Mythic drops here are usually Rime pieces; the Black Knight's are usually Dread.</p><h3>Companions</h3><p>At the Frozen Fjord camp's den, adopt a Wolf (bites may bleed), Raven (+6% crit chance), Stag (its blows heal you) or Dragon (its fire makes foes take 10% more damage from you). It fights beside you everywhere. The first is free; clear fjord stages 10, 20 and 30 for more. Each levels up on its own to 50 from fights and treats, getting stronger, evolving at 10, 25 and 50 (a second power at 50), and wearing a collar, helm and saddle. In the Frost Crypt (after fjord stage 10) your companion fights alone for big XP and companion gear.</p>
     <h3>Boss Lair</h3><p>One tough boss with 3 drops and the best odds. Costs 1 key. Pick any tier you have cleared.</p>
     <h3>Crystal Mine</h3><p>5 crystal golems, free to play. Drops crystals for sockets.</p>
     <h3>Endless Rift</h3><p>Waves that keep getting harder until you fall, with a boss every 10th wave. Your health carries over with a small heal between waves. One free run a day (Central time), then 1 key per run.</p>
@@ -763,13 +763,13 @@ function drawStash(){
 }
 function drawArena(){
   const g=worn(), d=R.d||calc(g);
-  $('heroNm').textContent=H.name; if(HE&&!R.on){buildRig(HE);if(window.G3&&G3.ok)G3.refresh()}
+  $('heroNm').textContent=R.mode==='crypt'&&R.on&&H.pet?petName(H.pet.k):H.name; if(HE&&!R.on){buildRig(HE);if(window.G3&&G3.ok)G3.refresh()}
   const f=R.foe;
   $('foeNm').textContent=f?f.n:'Waiting…';
   const m=R.mode, N=ENCS[m]||1, tier=R.tier||H.stage, EL=m==='endless';
-  if(R.bgm!==m){$('abg').innerHTML=arenaBG(m);R.bgm=m;if(window.G3&&G3.ok)G3.mode(m)}
-  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord');
-  $('encLbl').textContent=m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:m==='fjord'?`Frozen Fjord · Stage ${R.fjStage||fjStage()} · ${R.enc===N-1?((R.fjStage||fjStage())%5===0?'The Black Knight':'Rime Colossus'):'Fight '+(R.enc+1)+' of '+N}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
+  const bgk=m==='crypt'?'fjord':m; if(R.bgm!==bgk){$('abg').innerHTML=arenaBG(bgk);R.bgm=bgk;if(window.G3&&G3.ok)G3.mode(bgk)}
+  $('arena').classList.toggle('boss',EL?!!(R.foe&&R.foe.boss):m!=='gem'&&R.enc===N-1); $('arena').classList.toggle('mine',m==='gem'); $('arena').classList.toggle('fjord',m==='fjord'||m==='crypt');
+  $('encLbl').textContent=m==='crypt'?`Frost Crypt · Floor ${R.floor||cryptFloor()} · ${R.enc===N-1?((R.floor||cryptFloor())%5===0?'Crypt Warden':'Crypt Guardian'):'Fight '+(R.enc+1)+' of '+N}`:m==='arena'?`Arena · ${R.foe?R.foe.n:''}`:EL?`Endless Rift · Wave ${(R.encI||0)+1}${R.foe&&R.foe.boss?' · Boss':''} · needs ${kfmt(needWave((R.encI||0)+1))}, you ${kfmt(rating((R.encI||0)+1))}`:m==='boss'?`Boss Lair · Tier ${tier}`:m==='fjord'?`Frozen Fjord · Stage ${R.fjStage||fjStage()} · ${R.enc===N-1?((R.fjStage||fjStage())%5===0?'The Black Knight':'Rime Colossus'):'Fight '+(R.enc+1)+' of '+N}`:`${m==='gem'?'Crystal Mine · Tier':'Stage'} ${tier} · ${R.enc===N-1?(m==='gem'?'Crystal Colossus':'Boss fight'):'Fight '+(R.enc+1)+' of '+N}`;
   $('dots').innerHTML=EL?'':Array.from({length:N},(_,i)=>`<i class="${i<R.enc?'done':i===R.enc?'now':''}${i===N-1?' b':''}"></i>`).join('');
   bars(d);
   $('skipBtn').hidden=!(R.on&&EL);
@@ -800,14 +800,59 @@ const FJ_UNLOCK=25, fjTier=st=>st+24, fjOpen=()=>H.best>=FJ_UNLOCK, fjStage=()=>
 const PETS={wolf:{n:'Wolf',c:'#b8c0cc',d:'Pounces with open jaws; a bite may make the foe bleed.'},raven:{n:'Raven',c:'#9a9ab8',d:'Dives from above. +6% crit chance for you.'},
   stag:{n:'Stag',c:'#c89a5a',d:'Rams with its antlers; every blow heals you 3% of your life.'},dragon:{n:'Dragon',c:'#ff8a5a',d:'Breathes fire; scorched foes take 10% more damage from you for 3 s.'}};
 const PET_AT=[10,20,30], petSlots=()=>1+PET_AT.filter(n=>fjBest()-1>=n).length;
+// Companion upgrades (the server keeps the real numbers; these only show them)
+const PET_MAX=50, petNeed=l=>Math.round(20*l**1.6), petEvo=l=>l>=50?3:l>=25?2:l>=10?1:0, CRYPT_AT=10, cryptOpen=()=>fjBest()-1>=CRYPT_AT, cryptFloor=()=>(H.crypt&&H.crypt.floor)||1;
+const PEVO={wolf:['Wolf','Rune Wolf','War Wolf','Frost Wolf'],raven:['Raven','Rune Raven','War Raven','Storm Raven'],stag:['Stag','Rune Stag','War Stag','Spirit Stag'],dragon:['Dragon','Rune Dragon','War Dragon','Elder Dragon']};
+const PET2={wolf:'Bites may freeze the foe.',raven:'Every 4th dive is a lightning strike for triple damage.',stag:'Once a fight it saves you from a killing blow, healing 30%.',dragon:'Its fire leaves the foe burning.'};
+const PGS={pdmg:'damage',pspd:'attack speed',ppow:'power',plife:'life in the Crypt',parm:'armor in the Crypt'}, PGSL={collar:'Collar',helm:'Helm',saddle:'Saddle'};
+const petLvl=k=>(((H.pet||{}).lv||{})[k]||{l:1,x:0});
+const petName=k=>PEVO[k]?PEVO[k][petEvo(petLvl(k).l)]:'Companion';
+const pgItem=id=>(H.pitems||[]).find(x=>x.id===id);
+function petModsC(k){
+  const P=H.pet||{}, lv=petLvl(k).l, g={pdmg:0,pspd:0,ppow:0,plife:0,parm:0}, eq=(P.gear||{})[k]||{};
+  for(const sl in PGSL){const it=pgItem(eq[sl]);if(it)for(const s in it.s)g[s]+=it.s[s]}
+  return {pl:lv,pevo:petEvo(lv),pm:(1+.04*(lv-1))*(1+g.pdmg/100),pspd:(1+.006*(lv-1))*(1+g.pspd/100),ppow:(1+(lv-1)/49)*(1+g.ppow/100),g};
+}
+function petPowerText(k,m){
+  return k==='wolf'?`Bites may make the foe bleed (${Math.round(Math.min(45,25*m.ppow))}% chance).`:k==='raven'?`+${(6*m.ppow).toFixed(1)}% crit chance for you.`:
+    k==='stag'?`Every blow heals you ${(3*m.ppow).toFixed(1)}% of your life.`:`Scorched foes take ${Math.round(10*m.ppow)}% more damage for ${(2+m.ppow).toFixed(1)} s.`;
+}
+let petSel='', pgOpen='';
 function petView(){
   const P=H.pet||{k:'',own:[]}, own=P.own||[], slots=petSlots(), free=own.length<slots, nextAt=PET_AT[own.length-1];
-  const card=k=>{const p=PETS[k],has=own.includes(k),on=P.k===k;
-    return `<div class="petc${on?' on':''}" style="--pc:${p.c}"><div><b>${p.n}</b>${on?' <span class="atag player">At your side</span>':''}<small>${p.d}</small></div>
-      ${on?'':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Fjord stage ${nextAt}</button>`}</div>`};
+  if(!PETS[petSel])petSel=P.k||own[0]||'wolf';
+  const k=petSel, p=PETS[k], has=own.includes(k), on=P.k===k, L=petLvl(k), m=petModsC(k), max=L.l>=PET_MAX;
+  const tabs=Object.keys(PETS).map(x=>`<button class="btn sm" data-act="petsel" data-k="${x}" aria-pressed="${x===k}" style="--pc:${PETS[x].c}">${PETS[x].n}${own.includes(x)?` · Lv ${petLvl(x).l}`:''}${P.k===x?' ★':''}</button>`).join('');
+  const call=on?'<span class="atag player">At your side</span>':has?`<button class="btn sm go" data-act="petpick" data-k="${k}">Call to your side</button>`:free?`<button class="btn sm go" data-act="petpick" data-k="${k}">${own.length?'Adopt':'Adopt (free)'}</button>`:`<button class="btn sm" disabled>Adopt at fjord stage ${nextAt}</button>`;
+  const nextEvo=[10,25,50].find(n=>L.l<n);
+  const slotRow=sl=>{const it=pgItem(((P.gear||{})[k]||{})[sl]);
+    return `<li><span class="qn">${PGSL[sl]}: ${it?`<b style="color:${RAR[it.r].c}">${esc(it.name)}</b> <small>${Object.entries(it.s).map(([s,v])=>`+${v}% ${PGS[s]}`).join(' · ')}</small>`:'<span style="color:var(--mute)">empty</span>'}</span>
+      <span><button class="btn sm" data-act="pgslot" data-s="${sl}">${pgOpen===sl?'Hide':'Change'}</button>${it?` <button class="btn sm" data-act="punequip" data-s="${sl}">Remove</button>`:''}</span></li>
+      ${pgOpen===sl?pgList(sl):''}`};
+  const pgList=sl=>{const list=(H.pitems||[]).filter(x=>x.slot===sl).sort((a,b)=>b.r-a.r||b.st-a.st), worn=new Set(Object.values(P.gear||{}).flatMap(o=>Object.values(o||{})));
+    if(!list.length)return `<li class="sub">No ${PGSL[sl].toLowerCase()}s yet. They drop in the Frost Crypt and from fjord bosses.</li>`;
+    return list.map(it=>`<li style="padding-left:14px"><span class="qn"><b style="color:${RAR[it.r].c}">${esc(it.name)}</b> <small>${Object.entries(it.s).map(([s,v])=>`+${v}% ${PGS[s]}`).join(' · ')}</small></span>
+      <span>${worn.has(it.id)?'<small>worn</small>':`<button class="btn sm go" data-act="pequip" data-id="${it.id}">Equip</button> <button class="btn sm" data-act="psalv" data-id="${it.id}">Scrap +${RAR[it.r].x*2}</button>`}</span></li>`).join('')};
   openM(`<div class="cust"><h3 style="color:#9fd8ff;font-size:24px">Companions</h3>
-    <p class="sub">A companion fights beside you in every fight: it attacks on its own and adds its power. Your first is free; clear Frozen Fjord stages ${PET_AT.join(', ')} to adopt more. ${own.length}/${slots} adopted.</p>
-    ${Object.keys(PETS).map(card).join('')}<div class="acts"><button class="btn go" data-act="close">Done</button></div></div>`);
+    <p class="sub">Your companion fights beside you and grows stronger: it earns XP in every fight, evolves at levels 10, 25 and 50, and wears gear. ${own.length}/${slots} adopted; clear fjord stages ${PET_AT.join(', ')} to adopt more.</p>
+    <div class="qtabs" style="flex-wrap:wrap">${tabs}</div>
+    <div class="petc${on?' on':''}" style="--pc:${p.c};display:block">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:19px">${has?petName(k):p.n}</b>${call}</div>
+      ${has?`<div style="margin:6px 0">Level ${L.l} / ${PET_MAX}${max?'':` · ${L.x} / ${petNeed(L.l)} XP`}<span class="qbar" style="display:block;margin-top:4px"><i style="width:${max?100:100*L.x/petNeed(L.l)}%"></i></span>
+        <small>${nextEvo?`Evolves into the ${PEVO[k][petEvo(nextEvo)]} at level ${nextEvo}.`:'Fully evolved.'}</small></div>`:''}
+      <small>${p.d}</small>
+      ${has?`<p style="margin:6px 0"><b>Power:</b> ${petPowerText(k,m)} Damage ×${m.pm.toFixed(2)}, attack speed ×${m.pspd.toFixed(2)}.</p>
+      <p style="margin:6px 0;${m.pevo>=3?'':'opacity:.6'}"><b>${m.pevo>=3?'Second power':'Second power (level 50)'}:</b> ${PET2[k]}</p>`:''}
+    </div>
+    ${has?`<h4 style="margin:10px 0 4px">Gear</h4><ul class="qlist">${Object.keys(PGSL).map(slotRow).join('')}</ul>
+    <h4 style="margin:10px 0 4px">Treats</h4>${max?'<p class="sub">Fully grown: treats do nothing more.</p>':`<div class="acts" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="btn sm" data-act="pfeed" data-w="scrap" data-n="1"${H.scrap<100?' disabled':''}>100 scrap → +150 XP</button>
+      <button class="btn sm" data-act="pfeed" data-w="scrap" data-n="10"${H.scrap<1000?' disabled':''}>1,000 scrap → +1,500 XP</button>
+      <button class="btn sm" data-act="pfeed" data-w="gems"${Object.values(H.gems||{}).some(c=>c>0)?'':' disabled'}>Feed 10 lowest crystals</button></div>
+      <p class="sub">You have ${H.scrap} scrap. Crystals give 40 / 90 / 200 / 450 / 1,000 XP each by tier.</p>`}`:''}
+    <h4 style="margin:10px 0 4px">Frost Crypt</h4>
+    <p class="sub">Only animals go into the crypt: your companion fights alone, earns lots of XP and finds companion gear. ${cryptOpen()?`Floor ${cryptFloor()} is next.`:`Opens after fjord stage ${CRYPT_AT}.`}</p>
+    <div class="acts"><button class="btn go" data-act="mode" data-m="crypt"${cryptOpen()&&P.k?'':' disabled'}>Enter the Frost Crypt</button><button class="btn" data-act="close">Done</button></div></div>`);
 }
 const activeQ=()=>QUESTS.filter(q=>q.k!=='fjord'||fjOpen());
 const questDay=()=>H.daily&&H.daily.day===new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'})?H.daily:{p:{},got:{}};
@@ -872,7 +917,7 @@ function fjordHot(){
   return `<button class="hot" id="hot-hero" data-act="hero" style="--hc:#c9a24a;--hc2:#ffe08a"><b>${esc(H.name)}</b>Lv ${H.lvl} · Gear${H.pts>0?` · <span style="color:#7fe08a">+${H.pts}</span>`:''}</button>`+
    `<div class="hot" id="hot-fmain" style="--hc:#ff9a4a;--hc2:#ffd27a"><button class="hotb" data-act="mode" data-m="fjord"><b>Main Path</b>Fjord stage ${st}${st%5===0?' · Black Knight':''} · ${rline(rating(t),needMain(t))}</button></div>`+
    `<button class="hot" id="hot-pets" data-act="pets" style="--hc:#7fc8ff;--hc2:#d8f0ff;--hg:rgba(120,200,255,.35)"><b>Companions</b>${pi?`${pi.n} at your side`:'Choose your first, free'}</button>`+
- `<button class="hot" id="hot-crypt" data-act="crypt" style="--hc:#8fa8c8;--hc2:#dce8ff;--hg:rgba(140,170,220,.35)"><b>Frost Crypt</b>Sealed · Coming soon</button>`+
+ `<button class="hot" id="hot-crypt" data-act="crypt" style="--hc:#8fa8c8;--hc2:#dce8ff;--hg:rgba(140,170,220,.35)"><b>Frost Crypt</b>${cryptOpen()?`Animals only · Floor ${cryptFloor()}`:`Opens at fjord stage ${CRYPT_AT}`}</button>`+
    `<button class="hot" id="hot-ship" data-act="sailback" style="--hc:#d9a441;--hc2:#ffd27a;--hg:rgba(255,190,80,.35)"><b>Longship</b>Sail home to Norseforge</button>`;
 }
 function campHot(three){
@@ -965,7 +1010,11 @@ function arenaBG(m){
 }
 function setReach(){const a=$('heroBox').getBoundingClientRect(),b=$('foeBox').getBoundingClientRect();if(a.width)$('arena').style.setProperty('--reach',Math.max(30,(b.left+b.width/2-a.left-a.width/2)*.55)+'px')}
 /* What's new: shown once per update on the camp screen; the newest entry goes first */
-const NEWS=[{id:6,date:'Dec 23 (night)',items:[
+const NEWS=[{id:7,date:'Dec 24',items:[
+  ['Companions grow up','Each companion now levels up on its own, to level 50, from every fight it joins. Higher levels mean harder hits, faster attacks and a stronger power. At level 10 it gains rune marks and a gold collar, at 25 a steel war helm, and at 50 its legendary form (Frost Wolf, Storm Raven, Spirit Stag or Elder Dragon) with a second power.'],
+  ['Treats and companion gear','At the den, feed treats (scrap or crystals) for quick XP. Collars, helms and saddles drop in the Frost Crypt and from fjord bosses (the Black Knight always drops one). Gear shows on your animal.'],
+  ['The Frost Crypt opens','An animals-only dungeon: your companion goes in alone, floor by floor, for lots of XP and companion gear. A Crypt Warden guards every 5th floor. Opens after fjord stage 10.']]},
+ {id:6,date:'Dec 23 (night)',items:[
   ['New companions','The companions were rebuilt to match the heroes: a Wolf, a Raven, an antlered Stag and a new fire-breathing Dragon. They gallop to the foe, strike, and run back to your side. The Bear, Arctic Fox and Husky have left; if you had one, a Wolf takes its place. Slots open at fjord stages 10, 20 and 30.']]},
  {id:5,date:'Dec 23 (evening)',items:[
   ['Frozen Fjord camp','The longship now sails to a camp of its own: snowy tundra by a frozen fjord under the northern lights. Its campfire starts the fjord stages, and the longship takes you home.'],
@@ -1185,14 +1234,17 @@ function enter(m,extra){
   if(rp&&H.stage<2)return;
   if(m==='endless'&&!riftFree()&&H.keys<1)return say('Your free Endless run today is used. Extra runs cost 1 key.');
   if(m==='fjord'&&!fjOpen())return say(`Reach Main Path stage ${FJ_UNLOCK} to sail to the Frozen Fjord.`);
+  if(m==='crypt'&&!cryptOpen())return say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
+  if(m==='crypt'&&!(H.pet&&H.pet.k))return say('Only animals go into the Frost Crypt. Call a companion at the den first.');
+  if(m==='crypt')closeM();
   R.asking=true; say('Heading out…');
   if(m==='arena')R.auto=false;
   api('fight',{mode:m,tier:H.lairT,...(extra||{})},true).then(r=>{
     R.asking=false;
     const mm=r.mode, tier=r.tier;
     if(mm==='boss'||mm==='endless'&&r.endless.paid)H.keys=Math.max(0,H.keys-1); if(mm==='endless'){H.endless=H.endless||{};H.endless.day=chiDay();R.auto=false}
-    Object.assign(R,{mode:mm,tier,fjStage:r.stage,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
-    showView('battle'); say(mm==='arena'?`Arena: ${r.encs[0].foe.n} steps into the ring.`:mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:mm==='fjord'?`Frozen Fjord, stage ${r.stage}. Frost gathers on your blade…`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
+    Object.assign(R,{mode:mm,tier,floor:r.floor,fjStage:r.stage,replay:r.replay,run:r,finalH:r.state,encI:0,enc:0,hp:null,und:false,sh:0,foe:null,on:true});
+    showView('battle'); say(mm==='arena'?`Arena: ${r.encs[0].foe.n} steps into the ring.`:mm==='endless'?'The Endless Rift opens. Survive as long as you can!':mm==='boss'?`Boss Lair, tier ${tier}. A key turns in the lock…`:mm==='gem'?`Crystal Mine, tier ${tier}. Smash the golems!`:mm==='crypt'?`The Frost Crypt, floor ${r.floor}. ${petName(r.pet)} goes in alone.`:mm==='fjord'?`Frozen Fjord, stage ${r.stage}. Frost gathers on your blade…`:`${r.replay?'Replaying stage':'Stage'} ${tier}. Fight!`);
     drawAll(); startEnc();
   }).catch(()=>{R.asking=false;R.auto=false;drawArena()});
 }
@@ -1579,7 +1631,7 @@ function foeStrike(mult,o={}){
   if(o.fire)fireBurst(anchor('hero').x,anchor('hero').y,anchor('hero').g);
   react(HE,o.k||1);
   if(out.th){f.hp=out.fh;fxAt(FO,String(out.th),'thorn');if(f.hp<=0)return kill(FO)}
-  if(out.u)fxAt(HE,'Undying!','heal'); if(out.fz&&R.hp>0){fxAt(HE,'Frozen','blk');sfx('gem',.6)} if(out.fear&&R.hp>0)fxAt(HE,'Fear!','blk');
+  if(out.u)fxAt(HE,'Undying!','heal'); if(out.sv)fxAt(HE,'Spirit Stag!','heal'); if(out.fz&&R.hp>0){fxAt(HE,'Frozen','blk');sfx('gem',.6)} if(out.fear&&R.hp>0)fxAt(HE,'Fear!','blk');
   if(R.hp<=0) kill(HE);
 }
 function react(F,k){
@@ -1596,11 +1648,11 @@ function kill(F){
 // the companion's attacks: it lunges, and its hit lands a moment later (as the server timed it); bleed ticks land at once
 function petEv(e){
   const o=e.o&&e.o[0]; if(!o||!FO||FO.dead)return;
-  if(e.a==='bleed'){land(o,'Bleed');return}
+  if(e.a==='bleed'||e.a==='burn'){land(o,e.a==='burn'?'Burn':'Bleed');return}
   if(window.G3&&G3.ok&&G3.petAttack)G3.petAttack();
   later(.3,()=>land(o));
   function land(o,tag){const f=R.foe;if(!f||!FO||FO.dead)return;if(o.d==null){fxAt(FO,'Miss','blk');return}
-    f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(o.heal&&HE&&!HE.dead){R.hp=o.hh;fxAt(HE,'+'+o.heal,'heal')}if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(o.sc)fxAt(FO,'Scorched','blk');if(f.hp<=0)kill(FO)}
+    f.hp=o.fh;fxAt(FO,(tag?tag+' ':'')+o.d+(o.c?'!':''),o.c?'crit':'dmg');if(o.heal&&HE&&!HE.dead){R.hp=o.hh;fxAt(HE,'+'+o.heal,'heal')}if(!tag)hitSound(f.k,!!o.c);if(o.frz)fxAt(FO,'Frozen','blk');if(o.bl)fxAt(FO,'Bleeding','blk');if(o.sc)fxAt(FO,'Scorched','blk');if(o.lt)fxAt(FO,'Lightning!','crit');if(f.hp<=0)kill(FO)}
 }
 function logic(dt){
   if(!HE||!FO||HE.dead||FO.dead||!R.script) return;
@@ -1632,7 +1684,7 @@ function startEnc(){
   if(window.G3&&G3.ok)G3.clear('foe');
   FO=fighter('foe',f); engage(); buildRig(HE); buildRig(FO); drawArena();
   if(R.enc===0){R.stageDmg=0;vo(R.mode==='boss'?'prepare_yourself':'fight')}else if(f.boss)vo('final_round');
-  musSet(f.boss||R.mode==='boss'?'boss':R.mode==='fjord'?'fjord':'battle');
+  musSet(f.boss||R.mode==='boss'?'boss':R.mode==='fjord'||R.mode==='crypt'?'fjord':'battle');
   if(window.G3&&G3.ok&&FO.kind!=='ogre'&&!f.fk){FO.x=FO.ex;doAct(FO,'spawn')}
   ensureLoop();
 }
@@ -1653,14 +1705,17 @@ function win(){
   (rw.kept||[]).forEach(id=>R.recent.unshift(id)); R.recent=R.recent.slice(0,6);
   if(rw.gems&&rw.gems.length)sfx('gem',.8);
   const best=rw.best; if(best&&best.r>=3)beam(best);
-  const loot=[best?`Dropped: ${best.name}${best.n>1?` and ${best.n-1} more`:''}`:'',rw.gems&&rw.gems.length?`Crystals: ${rw.gems.join(', ')}`:'',rw.key?'+1 key':''].filter(Boolean).join('. ');
+  const px=rw.pxp; if(px&&px.up){if(H.pet){H.pet.lv=H.pet.lv||{};H.pet.lv[px.k]={l:px.l,x:0}}fxAt(HE,`${PEVO[px.k][petEvo(px.l)]} Lv ${px.l}!`,'heal');if(px.evo){sfx('bell',.9);const bm=$('beam');bm.style.setProperty('--rc','#7fd8ff');bm.innerHTML=`<span>EVOLVED</span><b>${PEVO[px.k][px.evo]}</b>`;bm.classList.remove('on');void bm.offsetWidth;bm.classList.add('on')}}
+  (rw.pgear||[]).forEach(g=>{if(g.r>=3)beam(g)});
+  const loot=[best?`Dropped: ${best.name}${best.n>1?` and ${best.n-1} more`:''}`:'',rw.gems&&rw.gems.length?`Crystals: ${rw.gems.join(', ')}`:'',rw.key?'+1 key':'',
+    (rw.pgear||[]).length?`Companion gear: ${rw.pgear.map(g=>g.name+(g.scrapped?' (scrapped, gear bag full)':'')).join(', ')}`:'',px&&px.x?`${PEVO[px.k][petEvo(px.l)]} +${px.x} XP${px.up?` (level ${px.l})`:''}`:''].filter(Boolean).join('. ');
   say(`${f.n} defeated. +${rw.gold} gold, +${rw.xp} XP${loot?'. '+loot:''}${rw.auto?`. Auto-scrapped ${rw.auto} weaker item${rw.auto>1?'s':''} (+${rw.sv} scrap)`:''}${rw.ups?`. Level ${H.lvl}! Spend your points.`:''}.`);
   if(last){
     vo(!R.stageDmg?'flawless_victory':'you_win');musCalm();
     R.enc=0; R.hp=null; R.und=false; R.foe=null; R.on=false;
     const mode=R.replay&&m==='main'?'replay':m;
     endRun(); drawAll();
-    if(!R.run)say(m==='fjord'?`Fjord stage ${R.fjStage} cleared! Stage ${fjStage()} is next.${loot?' '+loot+'.':''}`:m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`);
+    if(!R.run)say(m==='crypt'?`Crypt floor ${R.floor} cleared! Floor ${cryptFloor()} is next.${loot?' '+loot+'.':''}`:m==='fjord'?`Fjord stage ${R.fjStage} cleared! Stage ${fjStage()} is next.${loot?' '+loot+'.':''}`:m==='main'?(R.replay?`Stage ${st} cleared again. Keep farming or push on to stage ${H.stage}.`:`Stage ${st} cleared! +1 key. Stage ${H.stage} is next.`):m==='boss'?`Boss slain! ${loot}.`:`Mine cleared! ${loot}.`);
     if(R.auto&&(m!=='boss'||H.keys>0))setTimeout(()=>{if(!R.on&&R.auto&&!$('battleView').hidden)enter(mode)},900);
   } else {
     R.encI++; drawAll(); setTimeout(()=>{if(R.on)startEnc()},400/R.speed);
@@ -1671,7 +1726,7 @@ function lose(){
   if(R.mode==='endless'){vo('game_over');musCalm();R.on=false;R.hp=null;R.foe=null;return endRiftRun()}
   vo(R.mode==='boss'?'game_over':'you_lose');musCalm();
   R.on=false; R.auto=false; R.enc=0; R.hp=null; R.und=false; R.sh=0; R.foe=null; endRun();
-  say(R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
+  say(R.mode==='crypt'?'Your companion was beaten and limps out of the crypt. Level it up, give it gear, or feed it treats at the den.':R.mode==='boss'?'The boss was too strong, and the key is spent. Try a lower tier or upgrade your gear.':'You fell. Upgrade your gear, socket crystals, or try the Crystal Mine, then try again.'); drawAll();
 }
 
 /* ---------- events ---------- */
@@ -1684,7 +1739,13 @@ document.addEventListener('click',e=>{
   if(a==='hall') return showView('hall');
   if(a==='fjord') return sail();
   if(a==='sailback') return sail(true);
-  if(a==='crypt') return say('The Frost Crypt is sealed with old runes. Its doors will open soon.');
+  if(a==='crypt') return cryptOpen()?(H.pet&&H.pet.k?enter('crypt'):(say('Only animals go into the Frost Crypt. Call a companion at the den first.'),petView())):say(`The Frost Crypt opens after Frozen Fjord stage ${CRYPT_AT}.`);
+  if(a==='petsel'){petSel=b.dataset.k;pgOpen='';return petView()}
+  if(a==='pgslot'){pgOpen=pgOpen===b.dataset.s?'':b.dataset.s;return petView()}
+  if(a==='pequip'){b.disabled=true;return api('pequip',{k:petSel,id}).then(()=>{pgOpen='';sfx('bell',.5);petView()}).catch(()=>petView())}
+  if(a==='punequip')return api('punequip',{k:petSel,slot:b.dataset.s}).then(()=>petView()).catch(()=>petView());
+  if(a==='psalv'){b.disabled=true;return api('psalv',{id}).then(r=>{say(`Scrapped for ${r.scrap} scrap.`);petView()}).catch(()=>petView())}
+  if(a==='pfeed'){b.disabled=true;const nm0=petName(petSel);return api('pfeed',{k:petSel,what:b.dataset.w,n:+b.dataset.n||1}).then(r=>{const f=r.fed;sfx('gem',.7);say(`${nm0} ate ${r.used}: +${f.x} XP${f.up?`, now level ${f.l}!`:''}${f.evo?` It evolved into the ${PEVO[petSel][f.evo]}!`:''}`);petView()}).catch(()=>petView())}
   if(a==='pets') return petView();
   if(a==='petpick'){b.disabled=true;api('pet',{k:b.dataset.k}).then(r=>{say(`${PETS[r.pet].n} is now at your side.`);sfx('bell',.6);petView();if(!$('homeView').hidden)drawHome()}).catch(()=>petView());return}
   if(a==='camp') return showView('home');
@@ -2235,11 +2296,16 @@ function draw(){try{petTick()}catch(e){}renderer.render(scene,cam)}
 // PSPEC rows: name, parent, shape (g pivot, s sphere, c capsule, k cone, y cylinder, b box, t torus, p flat shape), size, position, rotation, scale, colour.
 const PSPEC={"wolf":{"col":{"a":"#7a8597","b":"#eef1f5","d":"#565f70","n":"#1d1d24","pk":"#e8a2ab","eye":"#15141a","ir":"#ffb230","w":"#ffffff","lt":"#6b3c22","au":"#e3b23c"},"parts":[["body","root","g",[],[0,0.78,0],[0,0,0],[1,1,1],"a"],["_2","body","c",[0.23,0.56],[0,0.03,-0.02],[1.5708,0,0],[0.88,1,1],"a"],["_3","body","s",[0.26],[0,0.18,-0.05],[0,0,0],[0.9,0.55,1.6],"d"],["_4","body","s",[0.33],[0,0.06,0.36],[0,0,0],[1.05,1.08,0.95],"a"],["_5","body","s",[0.28],[0,-0.06,0.5],[0,0,0],[0.95,1.05,0.75],"b"],["_6","body","s",[0.27],[0,0.02,-0.36],[0,0,0],[0.92,0.95,0.9],"a"],["_7","body","t",[0.27,0.055],[0,0.24,0.56],[-0.75,0,0],[1,1,1],"lt"],["_8","body","s",[0.065],[0,0.1,0.78],[0,0,0],[1,1,1],"au"],["neck","body","g",[],[0,0.25,0.5],[0,0,0],[1,1,1],"a"],["head","neck","g",[],[0,0.23,0.2],[0,0,0],[1,1,1],"a"],["_11","head","s",[0.37],[0,0,0],[0,0,0],[1,0.9,0.95],"a"],["_12","head","s",[0.25],[0,0.18,-0.08],[0,0,0],[1,0.6,1.1],"d"],["_13","head","s",[0.17],[0,-0.11,0.3],[0,0,0],[0.95,0.72,1.35],"b"],["_14","head","s",[0.072],[0,-0.03,0.53],[0,0,0],[1.35,0.9,1],"n"],["jaw","head","g",[],[0,-0.17,0.14],[0,0,0],[1,1,1],"a"],["_16","jaw","s",[0.13],[0,0,0.17],[0,0,0],[0.85,0.45,1.3],"b"],["_17","head","s",[0.058],[0.14,0.07,0.3],[0,0,0],[1,1,1],"eye"],["_18","head","s",[0.03596],[0.14,0.0729,0.329],[0,0,0],[1,1,1],"ir"],["_19","head","s",[0.01392],[0.1528,0.0886,0.3476],[0,0,0],[1,1,1],"w"],["_20","head","s",[0.058],[-0.14,0.07,0.3],[0,0,0],[1,1,1],"eye"],["_21","head","s",[0.03596],[-0.14,0.0729,0.329],[0,0,0],[1,1,1],"ir"],["_22","head","s",[0.01392],[-0.1272,0.0886,0.3476],[0,0,0],[1,1,1],"w"],["_23","head","s",[0.09],[0.15,0.14,0.28],[0,0,0],[1,0.35,0.7],"d"],["_24","head","s",[0.09],[-0.15,0.14,0.28],[0,0,0],[1,0.35,0.7],"d"],["_25","head","k",[0.15,0.38],[0.2,0.35,-0.06],[-0.05,0,-0.22],[1,1,1],"a"],["_26","head","k",[0.15,0.38],[-0.2,0.35,-0.06],[-0.05,0,0.22],[1,1,1],"a"],["_27","head","k",[0.085,0.25],[0.195,0.33,-0.01],[-0.05,0,-0.22],[1,1,1],"pk"],["_28","head","k",[0.085,0.25],[-0.195,0.33,-0.01],[-0.05,0,0.22],[1,1,1],"pk"],["_29","head","k",[0.11,0.26],[0.32,-0.1,0.02],[0,0,-1.2708],[1,1,1],"b"],["_30","head","k",[0.11,0.26],[-0.32,-0.1,0.02],[0,0,1.2708],[1,1,1],"b"],["leg0","body","g",[],[0.2,-0.14,0.34],[0,0,0],[1,1,1],"a"],["_32","leg0","c",[0.105,0.14],[0,-0.13,0],[0,0,0],[1,1,1],"a"],["knee0","leg0","g",[],[0,-0.28,0],[0,0,0],[1,1,1],"a"],["_34","knee0","s",[0.1],[0,0,0],[0,0,0],[1,1,1],"a"],["_35","knee0","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_36","knee0","s",[0.135],[0,-0.29,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg1","body","g",[],[-0.2,-0.14,0.34],[0,0,0],[1,1,1],"a"],["_38","leg1","c",[0.105,0.14],[0,-0.13,0],[0,0,0],[1,1,1],"a"],["knee1","leg1","g",[],[0,-0.28,0],[0,0,0],[1,1,1],"a"],["_40","knee1","s",[0.1],[0,0,0],[0,0,0],[1,1,1],"a"],["_41","knee1","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_42","knee1","s",[0.135],[0,-0.29,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg2","body","g",[],[0.2,-0.14,-0.34],[0,0,0],[1,1,1],"a"],["_44","leg2","s",[0.2],[0,-0.04,0],[0,0,0],[0.8,1.15,1.15],"a"],["_45","leg2","c",[0.105,0.14],[0,-0.13,0],[0,0,0],[1,1,1],"a"],["knee2","leg2","g",[],[0,-0.28,0],[0,0,0],[1,1,1],"a"],["_47","knee2","s",[0.1],[0,0,0],[0,0,0],[1,1,1],"a"],["_48","knee2","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_49","knee2","s",[0.135],[0,-0.29,0.05],[0,0,0],[1,0.6,1.3],"b"],["leg3","body","g",[],[-0.2,-0.14,-0.34],[0,0,0],[1,1,1],"a"],["_51","leg3","s",[0.2],[0,-0.04,0],[0,0,0],[0.8,1.15,1.15],"a"],["_52","leg3","c",[0.105,0.14],[0,-0.13,0],[0,0,0],[1,1,1],"a"],["knee3","leg3","g",[],[0,-0.28,0],[0,0,0],[1,1,1],"a"],["_54","knee3","s",[0.1],[0,0,0],[0,0,0],[1,1,1],"a"],["_55","knee3","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_56","knee3","s",[0.135],[0,-0.29,0.05],[0,0,0],[1,0.6,1.3],"b"],["tail","body","g",[],[0,0.14,-0.56],[-0.75,0,0],[1,1,1],"a"],["_58","tail","s",[0.14],[0,0,-0.12],[0,0,0],[1,1,1.4],"a"],["tail2","tail","g",[],[0,0.01,-0.22],[0,0,0],[1,1,1],"a"],["_60","tail2","s",[0.17],[0,0.01,-0.11],[0,0,0],[1,1,1.4],"a"],["tail3","tail2","g",[],[0,0.01,-0.22],[0,0,0],[1,1,1],"a"],["_62","tail3","s",[0.13],[0,0,-0.09],[0,0,0],[1,1,1.3],"b"]]},"raven":{"col":{"a":"#1f1d2e","b":"#34314a","bk":"#3e3d48","eye":"#15141a","ir":"#ffc23a","w":"#ffffff","au":"#e3b23c","ft":"#4a4650"},"parts":[["body","root","g",[],[0,0,0],[0,0,0],[1,1,1],"a"],["_2","body","s",[0.3],[0,0,0],[0,0,0],[0.9,0.85,1.25],"a"],["_3","body","s",[0.24],[0,-0.08,0.08],[0,0,0],[0.85,0.8,1.2],"b"],["head","body","g",[],[0,0.26,0.3],[0,0,0],[1,1,1],"a"],["_5","head","s",[0.27],[0,0,0],[0,0,0],[1,1,1],"a"],["_6","head","k",[0.1,0.36],[0,-0.03,0.33],[1.5708,0,0],[1,1,0.8],"bk"],["_7","head","k",[0.06,0.14],[0,0.2,-0.16],[-1.1,0,0],[1,1,1],"a"],["_8","head","s",[0.062],[0.13,0.06,0.18],[0,0,0],[1,1,1],"eye"],["_9","head","s",[0.03844],[0.13,0.0631,0.211],[0,0,0],[1,1,1],"ir"],["_10","head","s",[0.014879999999999999],[0.1436,0.0798,0.2308],[0,0,0],[1,1,1],"w"],["_11","head","s",[0.062],[-0.13,0.06,0.18],[0,0,0],[1,1,1],"eye"],["_12","head","s",[0.03844],[-0.13,0.0631,0.211],[0,0,0],[1,1,1],"ir"],["_13","head","s",[0.014879999999999999],[-0.1164,0.0798,0.2308],[0,0,0],[1,1,1],"w"],["wingL","body","g",[],[0.22,0.1,0.02],[0,0,0],[1,1,1],"a"],["_15","wingL","s",[0.3],[0.3,0,-0.04],[0,0,0],[1.4,0.2,0.85],"a"],["elbowL","wingL","g",[],[0.45,0,-0.04],[0,0,0],[1,1,1],"a"],["_17","elbowL","s",[0.16],[0.06,0,-0.02],[0,0,0],[1.3,0.2,0.8],"a"],["_18","elbowL","s",[0.13],[0.05,-0.01,-0.1],[0,0.35,0],[2.4,0.18,0.6],"a"],["_19","elbowL","s",[0.13],[0.14,-0.01,-0.17],[0,0.53,0],[2.4,0.18,0.6],"b"],["_20","elbowL","s",[0.13],[0.23,-0.01,-0.24],[0,0.71,0],[2.4,0.18,0.6],"a"],["_21","elbowL","s",[0.13],[0.32,-0.01,-0.31],[0,0.89,0],[2.4,0.18,0.6],"b"],["wingR","body","g",[],[-0.22,0.1,0.02],[0,0,0],[1,1,1],"a"],["_23","wingR","s",[0.3],[-0.3,0,-0.04],[0,0,0],[1.4,0.2,0.85],"a"],["elbowR","wingR","g",[],[-0.45,0,-0.04],[0,0,0],[1,1,1],"a"],["_25","elbowR","s",[0.16],[-0.06,0,-0.02],[0,0,0],[1.3,0.2,0.8],"a"],["_26","elbowR","s",[0.13],[-0.05,-0.01,-0.1],[0,-0.35,0],[2.4,0.18,0.6],"a"],["_27","elbowR","s",[0.13],[-0.14,-0.01,-0.17],[0,-0.53,0],[2.4,0.18,0.6],"b"],["_28","elbowR","s",[0.13],[-0.23,-0.01,-0.24],[0,-0.71,0],[2.4,0.18,0.6],"a"],["_29","elbowR","s",[0.13],[-0.32,-0.01,-0.31],[0,-0.89,0],[2.4,0.18,0.6],"b"],["tail","body","g",[],[0,-0.02,-0.3],[0,0,0],[1,1,1],"a"],["_31","tail","s",[0.1],[-0.0274,0,-0.18],[0,-0.35,0],[0.85,0.22,2.6],"a"],["_32","tail","s",[0.1],[0.0,0,-0.18],[0,0,0],[0.85,0.22,2.6],"a"],["_33","tail","s",[0.1],[0.0274,0,-0.18],[0,0.35,0],[0.85,0.22,2.6],"a"],["_34","body","y",[0.025,0.025,0.18],[0.09,-0.3,-0.05],[0,0,0],[1,1,1],"ft"],["_35","body","y",[0.025,0.025,0.18],[-0.09,-0.3,-0.05],[0,0,0],[1,1,1],"ft"],["_36","body","t",[0.035,0.012],[0.09,-0.33,-0.05],[1.5708,0,0],[1,1,1],"au"],["_37","body","t",[0.035,0.012],[-0.09,-0.33,-0.05],[1.5708,0,0],[1,1,1],"au"]],"sc":1.4},"stag":{"col":{"a":"#9a6a3e","b":"#efdcba","d":"#6e4a2a","n":"#2a1d16","pk":"#e0a49a","eye":"#15141a","ir":"#4a2c16","w":"#ffffff","an":"#dcc8a0","hf":"#3a2a20","fr":"#9fe4ff"},"parts":[["body","root","g",[],[0,1.0,0],[0,0,0],[1,1,1],"a"],["_2","body","c",[0.33,0.66],[0,0,0],[1.5708,0,0],[1,1,1],"a"],["_3","body","s",[0.3],[0,-0.15,0],[0,0,0],[0.9,0.55,1.75],"b"],["_4","body","s",[0.24],[0,0.04,-0.52],[0,0,0],[1,1.05,0.55],"b"],["_5","body","s",[0.3],[0,0.08,0.42],[0,0,0],[1,1.1,0.95],"a"],["_6","body","s",[0.26],[0,0.12,0.5],[0,0,0],[1.05,1,0.8],"d"],["neck","body","g",[],[0,0.3,0.5],[0,0,0],[1,1,1],"a"],["_8","neck","c",[0.17,0.4],[0,0.15,0.08],[0.5,0,0],[1,1,1],"a"],["head","neck","g",[],[0,0.52,0.28],[0,0,0],[1,1,1],"a"],["_10","head","s",[0.3],[0,0,0],[0,0,0],[0.92,0.9,1],"a"],["_11","head","s",[0.175],[0,-0.11,0.3],[0,0,0],[0.85,0.75,1.35],"b"],["_12","head","s",[0.07],[0,-0.07,0.52],[0,0,0],[1.3,0.9,1],"n"],["_13","head","s",[0.062],[0.15,0.05,0.21],[0,0,0],[1,1,1],"eye"],["_14","head","s",[0.03844],[0.15,0.0531,0.241],[0,0,0],[1,1,1],"ir"],["_15","head","s",[0.014879999999999999],[0.1636,0.0698,0.2608],[0,0,0],[1,1,1],"w"],["_16","head","s",[0.062],[-0.15,0.05,0.21],[0,0,0],[1,1,1],"eye"],["_17","head","s",[0.03844],[-0.15,0.0531,0.241],[0,0,0],[1,1,1],"ir"],["_18","head","s",[0.014879999999999999],[-0.1364,0.0698,0.2608],[0,0,0],[1,1,1],"w"],["_19","head","k",[0.11,0.28],[0.29,0.1,-0.05],[0,0,-1.05],[1,1,1],"a"],["_20","head","k",[0.11,0.28],[-0.29,0.1,-0.05],[0,0,1.05],[1,1,1],"a"],["_21","head","k",[0.065,0.18],[0.29,0.1,-0.02],[0,0,-1.05],[1,1,1],"pk"],["_22","head","k",[0.065,0.18],[-0.29,0.1,-0.02],[0,0,1.05],[1,1,1],"pk"],["antlers","head","g",[],[0,0.22,-0.04],[0,0,0],[1,1,1],"a"],["_24","antlers","y",[0.055,0.065,0.14],[0.13,0.03,0],[0,0,-0.2],[1,1,1],"an"],["_25","antlers","y",[0.045,0.055,0.45],[0.24,0.25,-0.05],[-0.25,0,-0.5],[1,1,1],"an"],["_26","antlers","y",[0.038,0.045,0.38],[0.4,0.6,-0.14],[-0.3,0,-0.25],[1,1,1],"an"],["_27","antlers","y",[0.03,0.038,0.28],[0.5,0.9,-0.24],[-0.2,0,-0.5],[1,1,1],"an"],["_28","antlers","y",[0.03,0.04,0.26],[0.27,0.36,0.1],[0.95,0,-0.2],[1,1,1],"an"],["_29","antlers","y",[0.028,0.036,0.24],[0.43,0.68,0.03],[0.8,0,-0.15],[1,1,1],"an"],["_30","antlers","y",[0.025,0.032,0.22],[0.37,0.92,-0.25],[-0.1,0,0.25],[1,1,1],"an"],["_31","antlers","s",[0.04],[0.58,1.02,-0.3],[0,0,0],[1,1,1],"fr"],["_32","antlers","s",[0.04],[0.28,0.47,0.2],[0,0,0],[1,1,1],"fr"],["_33","antlers","s",[0.04],[0.45,0.8,0.12],[0,0,0],[1,1,1],"fr"],["_34","antlers","s",[0.04],[0.35,1.03,-0.27],[0,0,0],[1,1,1],"fr"],["_35","antlers","y",[0.055,0.065,0.14],[-0.13,0.03,0],[0,0,0.2],[1,1,1],"an"],["_36","antlers","y",[0.045,0.055,0.45],[-0.24,0.25,-0.05],[-0.25,0,0.5],[1,1,1],"an"],["_37","antlers","y",[0.038,0.045,0.38],[-0.4,0.6,-0.14],[-0.3,0,0.25],[1,1,1],"an"],["_38","antlers","y",[0.03,0.038,0.28],[-0.5,0.9,-0.24],[-0.2,0,0.5],[1,1,1],"an"],["_39","antlers","y",[0.03,0.04,0.26],[-0.27,0.36,0.1],[0.95,0,0.2],[1,1,1],"an"],["_40","antlers","y",[0.028,0.036,0.24],[-0.43,0.68,0.03],[0.8,0,0.15],[1,1,1],"an"],["_41","antlers","y",[0.025,0.032,0.22],[-0.37,0.92,-0.25],[-0.1,0,-0.25],[1,1,1],"an"],["_42","antlers","s",[0.04],[-0.58,1.02,-0.3],[0,0,0],[1,1,1],"fr"],["_43","antlers","s",[0.04],[-0.28,0.47,0.2],[0,0,0],[1,1,1],"fr"],["_44","antlers","s",[0.04],[-0.45,0.8,0.12],[0,0,0],[1,1,1],"fr"],["_45","antlers","s",[0.04],[-0.35,1.03,-0.27],[0,0,0],[1,1,1],"fr"],["leg0","body","g",[],[0.19,-0.16,0.4],[0,0,0],[1,1,1],"a"],["_47","leg0","c",[0.095,0.24],[0,-0.2,0],[0,0,0],[1,1,1],"a"],["knee0","leg0","g",[],[0,-0.4,0],[0,0,0],[1,1,1],"a"],["_49","knee0","s",[0.088],[0,0,0],[0,0,0],[1,1,1],"a"],["_50","knee0","c",[0.08,0.26],[0,-0.17,0],[0,0,0],[1,1,1],"a"],["_51","knee0","y",[0.08,0.095,0.12],[0,-0.4,0.01],[0,0,0],[1,1,1],"hf"],["leg1","body","g",[],[-0.19,-0.16,0.4],[0,0,0],[1,1,1],"a"],["_53","leg1","c",[0.095,0.24],[0,-0.2,0],[0,0,0],[1,1,1],"a"],["knee1","leg1","g",[],[0,-0.4,0],[0,0,0],[1,1,1],"a"],["_55","knee1","s",[0.088],[0,0,0],[0,0,0],[1,1,1],"a"],["_56","knee1","c",[0.08,0.26],[0,-0.17,0],[0,0,0],[1,1,1],"a"],["_57","knee1","y",[0.08,0.095,0.12],[0,-0.4,0.01],[0,0,0],[1,1,1],"hf"],["leg2","body","g",[],[0.19,-0.16,-0.4],[0,0,0],[1,1,1],"a"],["_59","leg2","s",[0.19],[0,-0.05,0],[0,0,0],[0.75,1.2,1.1],"a"],["_60","leg2","c",[0.095,0.24],[0,-0.2,0],[0,0,0],[1,1,1],"a"],["knee2","leg2","g",[],[0,-0.4,0],[0,0,0],[1,1,1],"a"],["_62","knee2","s",[0.088],[0,0,0],[0,0,0],[1,1,1],"a"],["_63","knee2","c",[0.08,0.26],[0,-0.17,0],[0,0,0],[1,1,1],"a"],["_64","knee2","y",[0.08,0.095,0.12],[0,-0.4,0.01],[0,0,0],[1,1,1],"hf"],["leg3","body","g",[],[-0.19,-0.16,-0.4],[0,0,0],[1,1,1],"a"],["_66","leg3","s",[0.19],[0,-0.05,0],[0,0,0],[0.75,1.2,1.1],"a"],["_67","leg3","c",[0.095,0.24],[0,-0.2,0],[0,0,0],[1,1,1],"a"],["knee3","leg3","g",[],[0,-0.4,0],[0,0,0],[1,1,1],"a"],["_69","knee3","s",[0.088],[0,0,0],[0,0,0],[1,1,1],"a"],["_70","knee3","c",[0.08,0.26],[0,-0.17,0],[0,0,0],[1,1,1],"a"],["_71","knee3","y",[0.08,0.095,0.12],[0,-0.4,0.01],[0,0,0],[1,1,1],"hf"],["tail","body","g",[],[0,0.12,-0.6],[0,0,0],[1,1,1],"a"],["_73","tail","s",[0.1],[0,0,-0.06],[0,0,0],[1,1.2,0.8],"b"]],"sc":0.88},"dragon":{"col":{"a":"#c23b2a","b":"#f2c26b","d":"#7a2219","hn":"#f3ead8","m":"#e8713c","eye":"#15141a","ir":"#ffe14a","w":"#ffffff","n":"#3a1410"},"parts":[["body","root","g",[],[0,0,0],[0,0,0],[1,1,1],"a"],["_2","body","s",[0.31],[0,0.06,0.16],[0,0,0],[0.92,1,1.05],"a"],["_3","body","c",[0.19,0.36],[0,0.02,-0.12],[1.5708,0,0],[0.9,1,1],"a"],["_4","body","s",[0.23],[0,0,-0.34],[0,0,0],[0.9,0.95,1],"a"],["_5","body","s",[0.25],[0,-0.06,0.15],[0,0,0],[0.8,0.8,1.05],"b"],["neck","body","g",[],[0,0.2,0.25],[0,0,0],[1,1,1],"a"],["_7","neck","c",[0.17,0.22],[0,0.1,0.11],[0.65,0,0],[1,1,1],"a"],["_8","body","k",[0.07,0.17],[0,0.34,0.18],[-0.45,0,0],[1,1,1],"d"],["_9","body","k",[0.062000000000000006,0.17],[0,0.328,-0.04],[-0.45,0,0],[1,1,1],"d"],["_10","body","k",[0.054000000000000006,0.17],[0,0.292,-0.26],[-0.45,0,0],[1,1,1],"d"],["_11","body","k",[0.046000000000000006,0.17],[0,0.232,-0.46],[-0.45,0,0],[1,1,1],"d"],["head","neck","g",[],[0,0.38,0.33],[0,0,0],[1,1,1],"a"],["_13","head","s",[0.32],[0,0,0],[0,0,0],[1,0.9,1.05],"a"],["_14","head","s",[0.2],[0,-0.08,0.3],[0,0,0],[0.92,0.7,1.2],"a"],["_15","head","s",[0.04],[0.07,-0.02,0.52],[0,0,0],[1,1,1],"n"],["_16","head","s",[0.04],[-0.07,-0.02,0.52],[0,0,0],[1,1,1],"n"],["_17","head","s",[0.1],[0.15,0.15,0.22],[0,0,0],[1,0.4,0.8],"d"],["_18","head","s",[0.1],[-0.15,0.15,0.22],[0,0,0],[1,0.4,0.8],"d"],["jaw","head","g",[],[0,-0.16,0.12],[0,0,0],[1,1,1],"a"],["_20","jaw","s",[0.15],[0,0,0.19],[0,0,0],[0.85,0.4,1.3],"b"],["_21","head","s",[0.072],[0.15,0.07,0.23],[0,0,0],[1,1,1],"eye"],["_22","head","s",[0.04464],[0.15,0.0736,0.266],[0,0,0],[1,1,1],"ir"],["_23","head","s",[0.017279999999999997],[0.1658,0.093,0.289],[0,0,0],[1,1,1],"w"],["_24","head","s",[0.072],[-0.15,0.07,0.23],[0,0,0],[1,1,1],"eye"],["_25","head","s",[0.04464],[-0.15,0.0736,0.266],[0,0,0],[1,1,1],"ir"],["_26","head","s",[0.017279999999999997],[-0.1342,0.093,0.289],[0,0,0],[1,1,1],"w"],["_27","head","k",[0.075,0.38],[0.16,0.25,-0.16],[-1.0,0,-0.25],[1,1,1],"hn"],["_28","head","k",[0.075,0.38],[-0.16,0.25,-0.16],[-1.0,0,0.25],[1,1,1],"hn"],["_29","head","k",[0.05,0.2],[0.3,0.02,-0.05],[0,0,-1.4],[1,1,1],"m"],["_30","head","k",[0.05,0.2],[-0.3,0.02,-0.05],[0,0,1.4],[1,1,1],"m"],["tail","body","g",[],[0,0,-0.5],[-0.25,0,0],[1,1,1],"a"],["_32","tail","s",[0.16],[0,0,0],[0,0,0],[1,1,1],"a"],["_33","tail","y",[0.11,0.16,0.34],[0,0,-0.17],[-1.5708,0,0],[1,1,1],"a"],["_34","tail","k",[0.04,0.13],[0,0.13,-0.12],[-0.5,0,0],[1,1,1],"d"],["tail2","tail","g",[],[0,0,-0.34],[0.12,0,0],[1,1,1],"a"],["_36","tail2","s",[0.11],[0,0,0],[0,0,0],[1,1,1],"a"],["_37","tail2","y",[0.07,0.11,0.34],[0,0,-0.17],[-1.5708,0,0],[1,1,1],"a"],["_38","tail2","k",[0.032,0.1],[0,0.09,-0.12],[-0.5,0,0],[1,1,1],"d"],["tail3","tail2","g",[],[0,0,-0.34],[0.15,0,0],[1,1,1],"a"],["_40","tail3","s",[0.07],[0,0,0],[0,0,0],[1,1,1],"a"],["_41","tail3","y",[0.02,0.07,0.34],[0,0,-0.17],[-1.5708,0,0],[1,1,1],"a"],["_42","tail3","k",[0.025,0.08],[0,0.06,-0.1],[-0.5,0,0],[1,1,1],"d"],["_43","tail3","p",[[0,-0.02],[0.15,0.1],[0.05,0.14],[0,0.34],[-0.05,0.14],[-0.15,0.1]],[0,0,-0.32],[-1.5708,0,0],[1,1,1],"d"],["leg0","body","g",[],[0.19,-0.22,0.2],[0,0,0],[1,1,1],"a"],["_45","leg0","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_46","leg0","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg1","body","g",[],[-0.19,-0.22,0.2],[0,0,0],[1,1,1],"a"],["_48","leg1","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_49","leg1","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg2","body","g",[],[0.19,-0.22,-0.3],[0,0,0],[1,1,1],"a"],["_51","leg2","s",[0.17],[0,0,0],[0,0,0],[0.8,1,1.1],"a"],["_52","leg2","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_53","leg2","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"],["leg3","body","g",[],[-0.19,-0.22,-0.3],[0,0,0],[1,1,1],"a"],["_55","leg3","s",[0.17],[0,0,0],[0,0,0],[0.8,1,1.1],"a"],["_56","leg3","c",[0.09,0.12],[0,-0.12,0],[0,0,0],[1,1,1],"a"],["_57","leg3","s",[0.11],[0,-0.24,0.04],[0,0,0],[1,0.6,1.25],"b"]],"sc":1.15}};
 const PHOVER={raven:1.7,dragon:1.1}, petGeo={};
+// how a companion looks: its evolution (levels 10, 25, 50) and the gear it wears
+function petLook(k){const P=(AS.H&&AS.H.pet)||{},lv=((P.lv||{})[k]||{}).l||1,eq=((P.gear||{})[k])||{};return {evo:lv>=50?3:lv>=25?2:lv>=10?1:0,collar:!!eq.collar,helm:!!eq.helm,saddle:!!eq.saddle}}
+const petKey=k=>{const L=petLook(k);return k+'|'+L.evo+'|'+(+L.collar)+(+L.helm)+(+L.saddle)};
+// fully evolved colours: Frost Wolf, Storm Raven, Spirit Stag, Elder Dragon
+const EVO3={wolf:{a:'#dfe8f2',d:'#9fb6cf',b:'#ffffff',ir:'#7fe8ff'},raven:{a:'#1b2a55',b:'#2f4a8a',ir:'#8ff0ff'},stag:{a:'#cfe0e2',d:'#9fbcc4',b:'#f4fbff',ir:'#7fd8ff',an:'#e8f8ff'},dragon:{a:'#5a1414',d:'#2a0808',b:'#ffcf5a',ir:'#ffef7a'}};
 function petModel(k){
-  const S=PSPEC[k]||PSPEC.wolf, g=new THREE.Group(), root=new THREE.Group(); root.scale.setScalar(S.sc||1); g.add(root);
+  const S=PSPEC[k]||PSPEC.wolf, L=petLook(k), COL={...S.col,...(L.evo>=3?EVO3[k]:{})}, g=new THREE.Group(), root=new THREE.Group(); root.scale.setScalar((S.sc||1)*(1+.06*L.evo)); g.add(root);
   const N={root}, rest={}, mats={};
-  const mat=(c,two)=>{const key=c+(two?'2':'');if(mats[key])return mats[key];const col=S.col[c],glow=c==='ir'||c==='fr';
-    return mats[key]=new THREE.MeshStandardMaterial({color:col,roughness:c==='eye'?.25:.72,metalness:0,emissive:glow?col:0x000000,emissiveIntensity:glow?.45:0,side:two?THREE.DoubleSide:THREE.FrontSide})};
+  const mat=(c,two)=>{const key=c+(two?'2':'');if(mats[key])return mats[key];const col=COL[c],glow=c==='ir'||c==='fr',aura=L.evo>=3&&(c==='a'||c==='b');
+    return mats[key]=new THREE.MeshStandardMaterial({color:col,roughness:c==='eye'?.25:.72,metalness:0,emissive:glow||aura?col:0x000000,emissiveIntensity:glow?.45:aura?.14:0,side:two?THREE.DoubleSide:THREE.FrontSide})};
   const geo=(sh,a)=>{const key=sh+JSON.stringify(a);if(petGeo[key])return petGeo[key];let G;
     if(sh==='s')G=new THREE.SphereGeometry(a[0],16,12);else if(sh==='c')G=new THREE.CapsuleGeometry(a[0],a[1],6,12);else if(sh==='k')G=new THREE.ConeGeometry(a[0],a[1],a[2]||12);
     else if(sh==='y')G=new THREE.CylinderGeometry(a[0],a[1],a[2],12);else if(sh==='b')G=new THREE.BoxGeometry(a[0],a[1],a[2]);else if(sh==='t')G=new THREE.TorusGeometry(a[0],a[1],8,20);
@@ -2249,6 +2315,17 @@ function petModel(k){
     const o=sh==='g'?new THREE.Group():new THREE.Mesh(geo(sh,a),mat(c,sh==='p'));
     o.position.fromArray(pos);o.rotation.set(rot[0],rot[1],rot[2]);o.scale.fromArray(sc);if(o.isMesh)o.castShadow=true;
     (N[par]||root).add(o);N[nm]=o;if(sh==='g')rest[nm]=o.rotation.clone()}
+  // evolution and gear: rune marks (10), a gold collar (10, or a worn collar), a steel helm (25, or a worn helm), a saddle when worn
+  {const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.4,...o}), gold=M(0xe3b23c,{metalness:.8,roughness:.3}), steel=M(0x6b7480,{metalness:.75,roughness:.35}),
+     rune=new THREE.MeshStandardMaterial({color:0x8fe8ff,emissive:0x5fd8ff,emissiveIntensity:1.1}), mk=(G,m,par,p,r=[0,0,0],sc=[1,1,1])=>{const o=new THREE.Mesh(G,m);o.position.fromArray(p);o.rotation.set(...r);o.scale.fromArray(sc);o.castShadow=true;(par||N.body).add(o);return o};
+   const W={wolf:.25,raven:.24,stag:.31,dragon:.24}[k], HR={wolf:.37,raven:.27,stag:.3,dragon:.32}[k];
+   if(L.evo>=1)for(const sd of[1,-1])for(const z of[.12,-.08])mk(new THREE.BoxGeometry(.015,.16,.035),rune,N.body,[sd*W,.06,z],[0,0,sd*.25]);
+   if(L.evo>=1||L.collar){const C=k==='wolf'?[N.body,[0,.24,.56],[-.75,0,0],.29]:k==='raven'?[N.body,[0,.18,.24],[-.9,0,0],.17]:k==='stag'?[N.neck,[0,.08,.04],[-1.07,0,0],.19]:[N.neck,[0,.06,.08],[-.92,0,0],.19];
+     mk(new THREE.TorusGeometry(C[3],.04,8,20),gold,C[0],C[1],C[2]); if(L.collar)mk(new THREE.OctahedronGeometry(.05,0),rune,C[0],[C[1][0],C[1][1]-C[3]*Math.cos(C[2][0])*.95,C[1][2]+C[3]*Math.sin(-C[2][0])*.95])}
+   if(L.evo>=2||L.helm){mk(new THREE.SphereGeometry(HR*1.07,16,8,0,Math.PI*2,0,Math.PI*.42),steel,N.head,[0,HR*.1,-HR*.08],[-.25,0,0]);
+     if(k!=='stag')for(const sd of[1,-1])mk(new THREE.ConeGeometry(HR*.12,HR*.55,8),M(0xf3ead8),N.head,[sd*HR*.78,HR*.5,-HR*.12],[0,0,-sd*.6])}
+   if(L.saddle&&k!=='raven'){const D={wolf:[.32,-.02,.27],stag:[.33,0,.33],dragon:[.3,-.06,.26]}[k];mk(new THREE.SphereGeometry(D[2],16,10),M(0x8a1c1c,{roughness:.8}),N.body,[0,D[0],D[1]],[0,0,0],[1,.24,1.2]);
+     mk(new THREE.TorusGeometry(D[2]*1.02,.018,6,24),gold,N.body,[0,D[0]-.01,D[1]],[Math.PI/2,0,0],[1,1.2,1])}}
   let hw=0;
   if(k==='dragon'){const it={nm:'Dragon Wings',r:3},wg=new THREE.Group(),L=wingHalf(it),Rr=wingHalf(it);Rr.scale.x=-1;L.position.x=.06;Rr.position.x=-.06;wg.add(L,Rr);
     wg.position.set(0,.3,0);wg.scale.setScalar(.85);N.body.add(wg);N.wingL=L;N.wingR=Rr;N.elbowL=L.userData.outer;N.elbowR=Rr.userData.outer;
@@ -2309,8 +2386,11 @@ const PETF={g:null,k:'',lunge:0,last:0};
 function petTick(){
   const k=(AS.H.pet&&AS.H.pet.k)||'', h=figs.hero, now=performance.now()/1000, dt=Math.min(.05,now-(PETF.last||now)); PETF.last=now;
   if(!k||!h||!AS.R.on&&!AS.HE){if(PETF.g){scene.remove(PETF.g);PETF.g=null;PETF.k=''}return}
-  if(PETF.k!==k||(PETF.g&&PETF.g.userData.hw&&!PETF.g.userData.wd&&WD)){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=k;PETF.g.scale.setScalar(1.2);scene.add(PETF.g);PETF.x=null}
-  const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=hx-.9, spd=AS.R.speed||1;
+  const key=petKey(k);
+  if(PETF.k!==key||(PETF.g&&PETF.g.userData.hw&&!PETF.g.userData.wd&&WD)){if(PETF.g)scene.remove(PETF.g);PETF.g=petModel(k);PETF.k=key;PETF.g.scale.setScalar(1.2);scene.add(PETF.g);PETF.x=null}
+  // in the Frost Crypt the companion fights alone: the hero stays out of sight and the companion takes its place
+  const solo=!!(AS.R.on&&AS.R.mode==='crypt'); h.grp.visible=!solo;
+  const g=PETF.g, hx=h.grp.position.x, f=figs.foe, fx=f?f.grp.position.x:hx+3, base=solo?hx:hx-.9, spd=AS.R.speed||1;
   // an attack takes .85 s: gallop to the foe (arriving as the hit lands, .3 s), strike, turn and gallop back
   if(PETF.lunge>0)PETF.lunge=Math.max(0,PETF.lunge-dt*spd/.85);
   const p=PETF.lunge?1-PETF.lunge:0, reach=Math.max(0,fx-1.5-base)*(k==='dragon'?.4:1), ease=(x)=>x*x*(3-2*x);
@@ -2322,7 +2402,7 @@ function petTick(){
     const px=PETF.x==null?x:PETF.x, v=(x-px)/Math.max(dt,1e-3); x=px+(x-px)*Math.min(1,dt*8)
     if(Math.abs(v)>.25)clip=Math.abs(v)>3?(v<0?'Hop':'Gallop'):'Walk'  // the foe is always ahead: never turn away, back up or hop back instead
   }
-  PETF.x=x; g.position.set(x,0,-.7);  // a step behind the hero, so it neither hides the hero nor leaves the screen
+  PETF.x=x; g.position.set(x,0,solo?0:-.7);  // a step behind the hero, so it neither hides the hero nor leaves the screen
   const ry=face>0?Math.PI/2:-Math.PI/2; g.rotation.y+=(ry-g.rotation.y)*Math.min(1,dt*14);
   if(clip==='Hop'&&!p)PETF.hop=Math.min(1,(PETF.hop||0)+dt*spd*2.5);else if(!p)PETF.hop=0;
   petAnim(g,now*spd,clip||'Idle',clip==='Attack'?(p-.35)/.25:clip==='Hop'?(p?(p-.6)/.4:PETF.hop):0);
@@ -2452,7 +2532,7 @@ gl_FragColor=vec4(c,1.);}`})));
   const runeG=spr(glowTex,{color:0x7fd0ff,opacity:.55});runeG.scale.setScalar(1.6);runeG.position.set(-1.35,1.3,.25);den.add(runeG);
   const dl=new THREE.PointLight(0x8fd8ff,5,5,1.6);dl.position.set(PX-1.1,1.5,PZ+.4);sc.add(dl);
   let denPet=null,denK='';
-  const setPet=k=>{if(k===denK)return;denK=k;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){const U=denPet.userData;U.perch=true;U.bodyY-=U.hover;denPet.position.set(-1.35,2.98,.1)}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(1);den.add(denPet)};
+  const setPet=k=>{const key=k?petKey(k):'';if(key===denK)return;denK=key;if(denPet){den.remove(denPet);denPet=null}if(!k)return;denPet=petModel(k);if(k==='raven'){const U=denPet.userData;U.perch=true;U.bodyY-=U.hover;denPet.position.set(-1.35,2.98,.1)}else{denPet.position.set(0,.13,-.25)}denPet.scale.setScalar(1);den.add(denPet)};
   // a wooden pier and the longship moored in the open channel: the way home
   const SHX=-5.2,SHZ=-13, plank=wd2;
   const pierZ0=shoreZ(-3.6)+1.4;

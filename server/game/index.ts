@@ -44,6 +44,7 @@ function norm(H: any) {
   for (const k in F) if (H[k] === undefined) H[k] = F[k]
   H.items = Array.isArray(H.items) ? H.items : []; H.gear = H.gear || {}; H.gems = H.gems || {}; H.app = H.app || {}; H.ward = H.ward || {}; H.bonus = H.bonus || {}
   // companions that have left (bear, arctic fox, husky) become a wolf
+  H.pitems = Array.isArray(H.pitems) ? H.pitems : []; if (H.pet) { H.pet.lv = H.pet.lv || {}; H.pet.gear = H.pet.gear || {} }
   if (H.pet && Array.isArray(H.pet.own)) { const own = [...new Set(H.pet.own.map((k: string) => G.PETS[k] ? k : 'wolf'))]; H.pet.own = own; if (!G.PETS[H.pet.k]) H.pet.k = own[0] || '' }
   return H as G.State
 }
@@ -134,7 +135,7 @@ function runEndless(H: G.State) {
     if (!sim.end.win) break
     const go = Math.round(G.rand(3, 6) * tier * (boss ? 4 : 1)), gx = Math.round(8 * tier * (boss ? 4 : 1)), v = 1 + Math.floor(w / 10)
     H.gold += go; gold += go; xp += gx; ups += gainXP(H, gx); H.valor += v; valor += v
-    const rw: any = { gold: go, xp: gx, valor: v }
+    const rw: any = { gold: go, xp: gx, valor: v, pxp: petXP(H, tier * (boss ? 3 : 1)) }
     if (w % 5 === 0) { const k = G.rollGem(tier); H.gems[k] = (H.gems[k] || 0) + 1; gems.push(k); rw.gem = G.gemName(k) }
     // no keys from the Rift: they paid for runs, which made an endless loop. Every 20 waves gives a bonus crystal instead.
     if (w % 20 === 0) { const k = G.rollGem(tier + 8); H.gems[k] = (H.gems[k] || 0) + 1; gems.push(k); rw.gem2 = G.gemName(k) }
@@ -344,6 +345,41 @@ async function achClaim(uid: string, H: G.State, k: string, cache: any) {
 /* ---------- actions ---------- */
 function gainXP(H: G.State, x: number) { H.xp += x; let up = 0; while (H.xp >= G.need(H.lvl)) { H.xp -= G.need(H.lvl); H.lvl++; H.pts += 5; up++ } return up }
 
+function petXP(H: any, x: number) {
+  const P = H.pet, k = P && P.k; if (!k || !G.PETS[k]) return null
+  const L = P.lv[k] = P.lv[k] || { l: 1, x: 0 }, e0 = G.petEvo(L.l); let up = 0
+  if (L.l >= G.PET_MAX) return { k, l: L.l, x: 0, up: 0 }
+  L.x += Math.round(x); while (L.l < G.PET_MAX && L.x >= G.petNeed(L.l)) { L.x -= G.petNeed(L.l); L.l++; up++ }
+  if (L.l >= G.PET_MAX) L.x = 0
+  const r: any = { k, l: L.l, x: Math.round(x), up }; if (G.petEvo(L.l) > e0) r.evo = G.petEvo(L.l); return r
+}
+// companion gear: kept up to the cap, past it salvaged for scrap
+function keepPG(H: any, it: any) { if (H.pitems.length >= G.PG_CAP) { const v = G.pgSalv(it); H.scrap += v; return { name: it.name, r: it.r, scrapped: true } } H.pitems.push(it); return { name: it.name, r: it.r, id: it.id } }
+
+function runCrypt(H: G.State) {
+  const Fj: any = (H as any).fjord || { best: 1 }
+  if ((Fj.best || 1) - 1 < G.CRYPT_AT) no(`Clear Frozen Fjord stage ${G.CRYPT_AT} to open the Frost Crypt.`)
+  const P: any = (H as any).pet; if (!P || !G.PETS[P.k]) no('Call a companion at the den first: only animals go into the Frost Crypt.')
+  const C: any = (H as any).crypt = (H as any).crypt || { floor: 1, best: 1 }, floor = C.floor, tier = G.cryptTier(floor)
+  const d = G.soloStats(H, G.calc(H, G.worn(H), tier)), N = 3, encs: any[] = []
+  let hp = d.maxLife, won = true
+  for (let e = 0; e < N; e++) {
+    const last = e === N - 1, f = G.spawnCrypt(tier, floor, last)
+    const sim = G.fight(d, f, hp, false, false)
+    const enc: any = { foe: { k: f.k, n: f.n, boss: f.boss, max: f.max }, hp0: Math.round(hp * 100) / 100, sh0: 0, ev: sim.ev, end: sim.end }
+    encs.push(enc)
+    if (!sim.end.win) { won = false; break }
+    const gold = Math.round(G.rand(3, 6) * tier * (last ? 4 : 1)); H.gold += gold
+    const px = petXP(H, tier * 6 * (last ? 3 : 1))
+    const gear: any[] = []
+    if (Math.random() < (last ? (floor % 5 === 0 ? 1 : .35) : .12)) gear.push(keepPG(H, G.genPetGear(H, tier, last, floor % 5 === 0 && last ? 2 + (Math.random() < .3 ? 1 : 0) + (Math.random() < .03 ? 1 : 0) : undefined)))
+    enc.rew = { gold, xp: 0, ups: 0, pxp: px, pgear: gear, snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap } }
+    if (!last) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .3)
+  }
+  if (won) { C.floor++; C.best = Math.max(C.best, C.floor) }
+  return { mode: 'crypt', tier, floor, won, encs, maxLife: d.maxLife, pet: P.k }
+}
+
 function runFjord(H: G.State) {
   if (H.best < G.FJ_UNLOCK) no(`Reach Main Path stage ${G.FJ_UNLOCK} to sail to the Frozen Fjord.`)
   const F: any = H.fjord = H.fjord || { stage: 1, best: 1 }, stage = F.stage, tier = G.fjTier(stage)
@@ -371,7 +407,9 @@ function runFjord(H: G.State) {
     })
     H.scrap += sv
     const best = [...drops].sort((a, b) => b.r - a.r)[0]
-    enc.rew = { gold, xp, ups, key, auto, sv, gems: gems.map(G.gemName), kept, best: best ? { name: best.name, r: best.r, n: drops.length } : null,
+    const pxp = petXP(H, tier * 2 * (last ? 3 : 1)), pgear: any[] = []
+    if ((H as any).pet?.k && (knight || (last && Math.random() < .3))) pgear.push(keepPG(H, G.genPetGear(H, tier, true)))
+    enc.rew = { gold, xp, ups, key, auto, sv, gems: gems.map(G.gemName), kept, best: best ? { name: best.name, r: best.r, n: drops.length } : null, pxp, pgear,
       snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap } }
     if (!last) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .25)
   }
@@ -383,6 +421,7 @@ function runFight(H: G.State, body: any): any {
   let m = String(body.mode || 'main'), replay = false, tier: number
   if (m === 'endless') return runEndless(H)
   if (m === 'fjord') return runFjord(H)
+  if (m === 'crypt') return runCrypt(H)
   if (m === 'replay') { if (H.stage < 2) no('Clear stage 1 first.'); m = 'main'; replay = true }
   if (!['main', 'boss', 'gem'].includes(m)) no('Unknown mode.')
   if (m === 'main') tier = replay ? H.stage - 1 : H.stage
@@ -418,7 +457,8 @@ function runFight(H: G.State, body: any): any {
     })
     H.scrap += sv
     const best = [...drops].sort((a, b) => b.r - a.r)[0]
-    enc.rew = { gold, xp, ups, key, auto, sv, gems: gems.map(G.gemName), kept, best: best ? { name: best.name, r: best.r, n: drops.length } : null,
+    const pxp = petXP(H, tier * (f.boss ? 3 : 1))
+    enc.rew = { gold, xp, ups, key, auto, sv, gems: gems.map(G.gemName), kept, best: best ? { name: best.name, r: best.r, n: drops.length } : null, pxp,
       snap: { gold: H.gold, xp: H.xp, lvl: H.lvl, pts: H.pts, keys: H.keys, scrap: H.scrap } }
     if (e < N - 1) hp = Math.min(d.maxLife, sim.hp + d.maxLife * .25)
   }
@@ -482,6 +522,32 @@ function act(H: G.State, a: string, b: any): any {
       const P: any = (H as any).pet = (H as any).pet || { k: '', own: [] }
       if (!P.own.includes(k)) { if (P.own.length >= G.petSlots(H)) no(`Clear Frozen Fjord stage ${G.PET_AT[P.own.length - 1]} to adopt another companion.`); P.own.push(k) }
       P.k = k; return { pet: k }
+    }
+    case 'pfeed': {
+      // treats: 100 scrap = 150 XP, or the 10 lowest crystals (40 / 90 / 200 / 450 / 1000 XP each by tier)
+      const P: any = (H as any).pet, k = String(b.k || ''); if (!P || !P.own.includes(k)) no('Adopt that companion first.')
+      if (G.petLv(H, k) >= G.PET_MAX) no('That companion is already level 50.')
+      const was = P.k; P.k = k; let xp = 0, used = ''
+      if (b.what === 'gems') {
+        const have = Object.entries(H.gems).filter(([, c]) => c > 0).sort((a, c) => +a[0].split(':')[1] - +c[0].split(':')[1]); let left = 10, n = 0
+        for (const [g, c] of have) { const u = Math.min(c, left); H.gems[g] -= u; left -= u; n += u; xp += u * [40, 90, 200, 450, 1000][+g.split(':')[1]]; if (!left) break }
+        if (!n) { P.k = was; no('You have no crystals to feed.') } used = `${n} crystal${n > 1 ? 's' : ''}`
+      } else {
+        const packs = int(b.n ?? 1, 1, 100); if (H.scrap < packs * 100) { P.k = was; no('Not enough scrap.') } H.scrap -= packs * 100; xp = packs * 150; used = `${packs * 100} scrap`
+      }
+      const r = petXP(H, xp); P.k = was; return { fed: r, used }
+    }
+    case 'pequip': {
+      const P: any = (H as any).pet, k = String(b.k || ''); if (!P || !P.own.includes(k)) no('Adopt that companion first.')
+      const it = (H as any).pitems.find((x: any) => x.id === int(b.id, 0, 1e9)); if (!it) no('That gear is gone.')
+      for (const kk in P.gear) for (const sl in P.gear[kk]) if (P.gear[kk][sl] === it.id) delete P.gear[kk][sl]
+      P.gear[k] = P.gear[k] || {}; P.gear[k][it.slot] = it.id; it.new = false; return {}
+    }
+    case 'punequip': { const P: any = (H as any).pet, k = String(b.k || ''), sl = String(b.slot || ''); if (P?.gear?.[k]) delete P.gear[k][sl]; return {} }
+    case 'psalv': {
+      const P: any = (H as any).pet, id = int(b.id, 0, 1e9), it = (H as any).pitems.find((x: any) => x.id === id); if (!it) no('That gear is gone.')
+      for (const kk in P.gear) for (const sl in P.gear[kk]) if (P.gear[kk][sl] === id) no('Take it off first.')
+      const v = G.pgSalv(it); H.scrap += v; (H as any).pitems = (H as any).pitems.filter((x: any) => x.id !== id); return { scrap: v }
     }
     case 'points': {
       // several attribute points at once (the game batches quick clicks)

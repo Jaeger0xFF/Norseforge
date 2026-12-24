@@ -22,6 +22,30 @@ const BN3: Record<string, string[]> = { helmet: ['Dread Helm', 'Rime Helm'], che
 // dragon: fire breath scorches the foe, which then takes 10% more damage from you for 3 s
 export const PETS: Record<string, { iv: number, m: number }> = { wolf: { iv: 1.1, m: .3 }, raven: { iv: 1.6, m: .45 }, stag: { iv: 1.8, m: .55 }, dragon: { iv: 2.0, m: .6 } }
 export const PET_AT = [10, 20, 30]
+// Companion upgrades: each companion levels up on its own (to 50) from fights and treats, evolves at 10, 25 and 50,
+// and wears gear (collar, helm, saddle). Levels raise its damage, speed and power; level 50 unlocks a second power:
+// wolf bites may freeze · raven every 4th dive is a lightning strike (x3) · stag saves its master once a fight · dragon fire burns
+export const PET_MAX = 50
+export const petNeed = (l: number) => Math.round(20 * l ** 1.6)
+export const petEvo = (l: number) => l >= 50 ? 3 : l >= 25 ? 2 : l >= 10 ? 1 : 0
+export const PG_SLOTS = ['collar', 'helm', 'saddle']
+export const PG_STATS: Record<string, [number, number]> = { pdmg: [4, 10], pspd: [3, 6], ppow: [4, 10], plife: [5, 12], parm: [4, 10] }
+const PG_POOL: Record<string, string[]> = { collar: ['pdmg', 'ppow', 'pspd'], helm: ['plife', 'parm', 'pdmg'], saddle: ['pspd', 'plife', 'ppow'] }
+const PG_NAMES: Record<string, string[]> = { collar: ['Rune Collar', 'Iron Collar', 'Wolfhide Band'], helm: ['Iron Helm', 'Horned Helm', 'Frost Mask'], saddle: ['War Saddle', 'Rune Saddle', 'Bone Harness'] }
+export const PG_CAP = 40
+export function genPetGear(H: any, st: number, boss: boolean, r?: number) {
+  const rr = r ?? rollR(boss, false, st), slot = pick(PG_SLOTS), pool = [...PG_POOL[slot]], n = rr >= 3 ? 3 : rr >= 1 ? 2 : 1, s: Record<string, number> = {}
+  for (let i = 0; i < n; i++) { const k = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], [lo, hi] = PG_STATS[k]; s[k] = Math.round(rand(lo, hi) * (1 + .4 * rr) * (1 + Math.min(st, 150) / 150) * 10) / 10 }
+  const nm = pick(PG_NAMES[slot]), name = rr === 4 ? `Mythic ${nm}` : rr === 3 ? `Legendary ${nm}` : rr === 2 ? `${pick(PRE[2])} ${nm}` : `${pick(PRE[rr])} ${nm}`
+  return { id: H.next++, slot, r: rr, st, nm, name, s, new: true }
+}
+export const pgSalv = (it: any) => RAR[it.r].x * 2
+export function petLv(H: any, k: string) { const P = H.pet || {}; return (P.lv && P.lv[k] && P.lv[k].l) || 1 }
+export function petMods(H: any, k: string) {
+  const P = H.pet || {}, lv = petLv(H, k), g: Record<string, number> = { pdmg: 0, pspd: 0, ppow: 0, plife: 0, parm: 0 }, eq = (P.gear && P.gear[k]) || {}
+  for (const sl of PG_SLOTS) { const it = (H.pitems || []).find((x: any) => x.id === eq[sl]); if (it) for (const st in it.s) g[st] += it.s[st] }
+  return { pl: lv, pevo: petEvo(lv), pm: (1 + .04 * (lv - 1)) * (1 + g.pdmg / 100), pspd: (1 + .006 * (lv - 1)) * (1 + g.pspd / 100), ppow: (1 + (lv - 1) / 49) * (1 + g.ppow / 100), plife: g.plife, parm: g.parm }
+}
 export const petSlots = (H: any) => { const cl = ((H.fjord && H.fjord.best) || 1) - 1; return 1 + PET_AT.filter((n) => cl >= n).length }
 export const SETS = ['Dread', 'Rime']
 export const setOf = (it: any) => it && it.r >= 3 && typeof it.nm === 'string' ? SETS.find((k) => it.nm.startsWith(k + ' ')) || null : null
@@ -92,7 +116,8 @@ export function fresh() {
     valor: 0, endless: { day: '', best: 0 }, cos: {} as Record<string, boolean>, fx: { aura: false, trail: false }, titles: {} as Record<string, string>, title: '', vkeyDay: '',
     arena: { day: '', tix: 5, pts: 0, rank: 0, top: 0, wins: 0, losses: 0, offers: [] as any[] },
     daily: { day: '', p: {} as Record<string, number>, got: {} as Record<string, boolean> }, guide: {} as Record<string, boolean>, ach: {} as Record<string, boolean>,
-    fjord: { stage: 1, best: 1 }, pet: { k: '', own: [] as string[] } }
+    fjord: { stage: 1, best: 1 }, pet: { k: '', own: [] as string[], lv: {} as Record<string, { l: number, x: number }>, gear: {} as Record<string, Record<string, number>> },
+    pitems: [] as any[], crypt: { floor: 1, best: 1 } }
 }
 export type State = ReturnType<typeof fresh>
 export const capN = (H: State) => CAP + (H.stashBonus || 0)
@@ -148,7 +173,7 @@ export function calc(H: State, g: Record<string, any>, tier: number) {
     (it.sock || []).forEach((gm: string | null) => { if (gm) s[gemStat(gm)] += gemVal(gm) })
   }
   s.set = setCount(g); if (s.set.Dread >= 2) s.leech += 10; if (s.set.Rime >= 2) s.arm *= 1.15
-  s.pet = (H as any).pet && PETS[(H as any).pet.k] ? (H as any).pet.k : null; if (s.pet === 'raven') s.crit += 6
+  s.pet = (H as any).pet && PETS[(H as any).pet.k] ? (H as any).pet.k : null; if (s.pet) Object.assign(s, petMods(H, s.pet)); if (s.pet === 'raven') s.crit += 6 * s.ppow
   s.maxLife = Math.round(60 + s.vit * 8 + s.life + H.lvl * 12)
   s.hit = (3 + s.dmg) * (1 + s.str / 100)
   s.aps = 1 + s.spd / 100
@@ -198,6 +223,18 @@ export function heroFoe(HS: any, t: number, name: string) {
   return { k: 'duel', n: name, boss: false, hp: d.maxLife, max: d.maxLife, dmg: d.hit * PVP_K, aps: d.aps,
     dr: d.dr, blk: d.blk, dodge: d.dodge, pvp: { critC: d.critC, critD: d.critD, leech: d.leech, pow: d.pow as string[], set: d.set } }
 }
+export function soloStats(H: any, d: any) {
+  const m = petMods(H, d.pet)
+  return { ...d, ...m, solo: true, maxLife: Math.round(d.maxLife * .55 * (1 + .02 * (m.pl - 1)) * (1 + m.plife / 100)), dr: Math.min(.8, d.dr * .85 + m.parm / 200), blk: 0, dodge: 0, pow: [], leech: 0, set: {} }
+}
+// the Frost Crypt: frost foes sized for a companion fighting alone; a Crypt Warden ends each floor
+export const CRYPT_AT = 10
+export const cryptTier = (floor: number) => floor + 24
+export function spawnCrypt(tier: number, floor: number, last: boolean) {
+  const f = last ? { k: 'fgolem', n: floor % 5 === 0 ? 'Crypt Warden' : 'Crypt Guardian' } : pick([{ k: 'fskel', n: 'Crypt Skeleton' }, { k: 'skel', n: 'Restless Dead' }])
+  const life = Math.round(34 * grow(tier, 1.22, 1.12) * (last ? 2.6 : 1) * 0.32 * (floor % 5 === 0 && last ? 1.3 : 1))
+  return { k: f.k, n: f.n, boss: last, hp: life, max: life, frost: null, dmg: 3.5 * grow(tier, 1.17, 1.10) * (last ? 1.35 : 1) * 0.55, aps: f.k === 'fgolem' ? .65 : .9 }
+}
 export function rollGem(st: number) { const b = Math.min(4, Math.floor((st - 1) / 4) + (Math.random() < .15 ? 1 : 0)); return `${pick(Object.keys(GEM))}:${b}` }
 
 /* ---------- the fight, simulated on the server ----------
@@ -226,7 +263,8 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
   const He: any = { act: null, cd: { leap: 3, whirl: 6.5, bash: 4.5 }, ht: .3, combo: 0, fz: 0, stun: 0, frz: 0 }
   const Fo: any = { act: null, t: .9, sp: f.boss ? 3.5 : 5.5, stun: 0, cd: { leap: 3, whirl: 6.5 }, combo: 0, fz: 0, frz: 0, sc: 0 }
   const HS = d.set || {}, PS = (P && P.set) || {}, PET = d.pet ? PETS[d.pet] : null
-  let pt = PET ? PET.iv * .8 : 0
+  const PIV = PET ? PET.iv / (d.pspd || 1) : 0, PM = d.pm || 1, PW = d.ppow || 1, EVO = d.pevo || 0
+  let pt = PET ? PIV * .8 : 0, dives = 0, saved = false
   // the opponent hero's moves, as enemy animations: combo = slash, thrust, chop; leap = lunge; whirlwind = pound
   const PVPM: Record<string, number> = { fslash: 1, thrust: 1, fchop: 1.5, lunge: 2.5, pound: 2.9 }
   const later: { at: number, fn: () => void }[] = []
@@ -240,7 +278,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
     if ((f.dodge && Math.random() * 100 < f.dodge) || (f.blk && Math.random() * 100 < f.blk)) return { d: null }
     let x = d.hit * mult; const c = Math.random() * 100 < d.critC; if (c) x *= 1 + (d.critD + (HS.Rime >= 6 && Fo.frz > 0 ? 50 : 0)) / 100
     if (HS.Dread >= 6 && hhp < d.maxLife * .5) x *= 1.4
-    if (Fo.sc > 0) x *= 1.1
+    if (Fo.sc > 0) x *= 1 + .1 * PW
     if (d.pow.includes('rage')) x *= 1 + .6 * (1 - hhp / d.maxLife)
     if (d.pow.includes('execute') && fhp < f.max * .25) x *= 3
     if (f.dr) x *= 1 - f.dr
@@ -261,24 +299,34 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
   const petHit = (): any => {
     if (fhp <= 0 || over) return { d: null }
     if (f.dodge && Math.random() * 100 < f.dodge) return { d: null }
-    let x = d.hit * PET!.m; const c = Math.random() * 100 < d.critC; if (c) x *= 1 + d.critD / 100
+    let x = d.hit * PET!.m * PM; const c = Math.random() * 100 < d.critC; if (c) x *= 1 + d.critD / 100
+    if (Fo.sc > 0) x *= 1 + .1 * PW
+    let bolt = 0; if (d.pet === 'raven' && EVO >= 3 && ++dives % 4 === 0) { x *= 3; bolt = 1 }
     if (f.dr) x *= 1 - f.dr
     x = Math.max(1, Math.round(x))
     let rest = x; if (fsh > 0) { const a = Math.min(fsh, rest); fsh -= a; rest -= a }
     fhp = Math.max(0, fhp - rest)
     if (fhp <= 0 && fp('undying') && !fund) { fund = true; fhp = Math.round(f.max * .4) }
-    const out: any = { d: x, c: c ? 1 : 0, fh: fhp }
+    const out: any = { d: x, c: c ? 1 : 0, fh: fhp }; if (bolt) out.lt = 1
     if (fhp <= 0) { over = { t, win: true }; return out }
-    if (d.pet === 'wolf' && Math.random() < .25) {
+    if (d.pet === 'wolf' && Math.random() < Math.min(.45, .25 * PW)) {
       out.bl = 1
       for (let i = 1; i <= 3; i++) later.push({ at: t + i, fn: () => {
         if (fhp <= 0 || over) return
-        const b = Math.max(1, Math.round(d.hit * .12 * (1 - (f.dr || 0)))); fhp = Math.max(0, fhp - b)
+        const b = Math.max(1, Math.round(d.hit * .12 * PW * PM * (1 - (f.dr || 0)))); fhp = Math.max(0, fhp - b)
         ev.push({ t: r2(t), w: 'p', a: 'bleed', o: [{ d: b, fh: fhp }] }); if (fhp <= 0) over = { t, win: true }
       } })
     }
-    if (d.pet === 'dragon') { Fo.sc = 3; out.sc = 1 }
-    if (d.pet === 'stag') { const h = Math.round(d.maxLife * .03); hhp = Math.min(d.maxLife, hhp + h); out.heal = h; out.hh = r2(hhp) }
+    if (d.pet === 'wolf' && EVO >= 3 && Math.random() < .15) { Fo.frz = Math.max(Fo.frz, 2); out.frz = 1 }
+    if (d.pet === 'dragon') {
+      Fo.sc = 3 + (PW - 1); out.sc = 1
+      if (EVO >= 3) for (let i = 1; i <= 3; i++) later.push({ at: t + i * .8, fn: () => {
+        if (fhp <= 0 || over) return
+        const b = Math.max(1, Math.round(d.hit * PET!.m * PM * .2 * (1 - (f.dr || 0)))); fhp = Math.max(0, fhp - b)
+        ev.push({ t: r2(t), w: 'p', a: 'burn', o: [{ d: b, fh: fhp }] }); if (fhp <= 0) over = { t, win: true }
+      } })
+    }
+    if (d.pet === 'stag') { const h = Math.round(d.maxLife * .03 * PW); hhp = Math.min(d.maxLife, hhp + h); out.heal = h; out.hh = r2(hhp) }
     return out
   }
   const foeHit = (mult: number, frost = false): any => {
@@ -302,6 +350,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
     if (P) out.fh = Math.round(fhp)
     if (d.pow.includes('thorns')) { const th = Math.max(1, Math.round(x * .4)); fhp = Math.max(0, fhp - th); out.th = th; out.fh = fhp; if (fhp <= 0) { over = { t, win: true }; out.hh = r2(Math.max(0, hhp)); return out } }
     if (hhp <= 0 && d.pow.includes('undying') && !und) { und = true; hhp = Math.round(d.maxLife * .4); out.u = 1 }
+    if (hhp <= 0 && d.pet === 'stag' && EVO >= 3 && !saved) { saved = true; hhp = Math.round(d.maxLife * .3); out.sv = 1 }
     hhp = Math.max(0, hhp); out.hh = r2(hhp)
     if (hhp <= 0) over = { t, win: false }
     else {
@@ -331,7 +380,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
     for (const k in He.cd) He.cd[k] -= dt * hk; He.ht -= dt * hk
     if (He.act && t >= He.act.start + He.act.A.dur) He.act = null
     if (Fo.act && t >= Fo.act.start + Fo.act.A.dur) Fo.act = null
-    if (!He.act && !(He.stun > 0)) {
+    if (!He.act && !(He.stun > 0) && !d.solo) {
       const tele = !P && Fo.act && Fo.act.A.tele && (t - Fo.act.start) / Fo.act.A.dur < Fo.act.A.tele
       if (He.cd.bash <= 0 && hasSh && tele) { He.cd.bash = 9; start('h', 'bash') }
       else if (He.cd.leap <= 0) { He.cd.leap = 8; start('h', 'leap') }
@@ -340,7 +389,7 @@ export function fight(d: any, f: any, hp0: number, und0: boolean, hasSh: boolean
       else if (He.ht <= 0) { He.ht = 1 / (d.aps * (1 + .04 * He.fz)); start('h', ['slash', 'back', 'chop'][He.combo++ % 3]) }
     }
     // the companion attacks on its own timer
-    if (PET && !over) { pt -= dt; if (pt <= 0) { pt = PET.iv; const slot: any = { d: null }; ev.push({ t: r2(t), w: 'p', a: d.pet, o: [slot] }); later.push({ at: t + .3, fn: () => Object.assign(slot, petHit()) }) } }
+    if (PET && !over) { pt -= dt; if (pt <= 0) { pt = PIV; const slot: any = { d: null }; ev.push({ t: r2(t), w: 'p', a: d.pet, o: [slot] }); later.push({ at: t + .3, fn: () => Object.assign(slot, petHit()) }) } }
     // foe decides
     if (P) { for (const k in Fo.cd) Fo.cd[k] -= dt * fk }
     if (Fo.stun > 0) Fo.stun -= dt
