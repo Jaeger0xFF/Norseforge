@@ -285,7 +285,7 @@ body[data-view=home] .sheet,body[data-view=home] .chest,body[data-view=hall] .sh
 #cryptView .scene{height:clamp(420px,74vh,660px);background:#050b14}#cryptScene:not(:has(#crypt3)){height:auto;padding:90px 14px 18px}
 .hload.crypt{background:radial-gradient(ellipse at 50% 55%,#0e2a44,#02060c 70%);color:#cfeeff}.hload.crypt .hl-ring{border-color:rgba(120,200,255,.2);border-top-color:#8fd8ff;box-shadow:0 0 22px rgba(80,180,255,.35)}.hload.crypt .hl-bar{background:rgba(120,200,255,.15)}.hload.crypt .hl-bar i{background:#8fd8ff}
 body[data-view=crypt] .sheet,body[data-view=crypt] .chest{display:none}
-#arena.crypt #heroRig{display:none}body:has(#arena.crypt) .sheet:not(.pets),body:has(#arena.crypt) .chest:not(.pets){display:none}
+#arena.crypt #heroRig{display:none}body[data-view=battle]:has(#arena.crypt) .sheet:not(.pets),body[data-view=battle]:has(#arena.crypt) .chest:not(.pets){display:none}
 .aopp{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1b1410;border:1px solid #3a2a1c;border-radius:12px;padding:10px 12px;margin:8px 0}.aopp small{display:block;color:var(--mute);font-size:13px}.atag{font-size:11px;padding:1px 6px;border-radius:6px;background:#3a2a1c;color:#d8c08a;vertical-align:middle}.atag.player{background:#2a4a2a;color:#a8f0a0}.atop{margin:0 0 8px;padding-left:20px;font-size:14px}.atop li{margin:2px 0}
 .abar{position:relative;height:22px;border-radius:11px;background:#1b1410;border:1px solid #3a2a1c;overflow:hidden;margin:8px 0}.abar i{display:block;height:100%}.abar span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 .hback svg{width:21px;height:21px}
